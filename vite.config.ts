@@ -10,7 +10,6 @@ export default defineConfig(() => {
       tailwindcss(),
     ],
     build: {
-      copyPublicDir: false,
       sourcemap: false,
     },
     resolve: {

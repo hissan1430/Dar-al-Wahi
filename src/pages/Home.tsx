@@ -24,28 +24,28 @@ export function Home() {
       return matchTranslator && matchTag;
     });
 
-    if (activeType === 'all') {
-      const typePriority: Record<string, number> = {
-        'pdf': 1,
-        'short treatise': 1,
-        'quote': 2,
-        'poem': 2,
-        'article': 2,
-        'video': 3,
-        'audio': 3,
-      };
+    const typePriority: Record<string, number> = {
+      'pdf': 1,
+      'short treatise': 1,
+      'quote': 2,
+      'poem': 2,
+      'article': 2,
+      'video': 3,
+      'audio': 3,
+    };
 
-      return [...list].sort((a, b) => {
+    return [...list].sort((a, b) => {
+      if (activeType === 'all') {
         const pA = typePriority[a.type] ?? 99;
         const pB = typePriority[b.type] ?? 99;
         if (pA !== pB) {
           return pA - pB;
         }
-        return new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime();
-      });
-    }
-
-    return list;
+      }
+      const dateDiff = new Date(b.dateAdded || 0).getTime() - new Date(a.dateAdded || 0).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return Number(b.id) - Number(a.id);
+    });
   }, [activeType, activeTranslator]);
 
   const formattedTime = useMemo(() => {

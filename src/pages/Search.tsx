@@ -147,6 +147,12 @@ export function Search() {
       const idxB = semanticResultIds.indexOf(b.id);
       return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
     });
+  } else {
+    displayData.sort((a, b) => {
+      const dateDiff = new Date(b.dateAdded || 0).getTime() - new Date(a.dateAdded || 0).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return Number(b.id) - Number(a.id);
+    });
   }
 
   return (

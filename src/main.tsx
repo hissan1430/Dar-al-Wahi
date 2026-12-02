@@ -3,8 +3,18 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-// Register service worker and auto-update when a new version activates
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Clear any legacy workbox precaches and keep service worker updated
+if ('serviceWorker' in navigator) {
+  if ('caches' in window) {
+    caches.keys().then((keys) => {
+      keys.forEach((k) => {
+        if (k.startsWith('workbox-')) {
+          caches.delete(k);
+        }
+      });
+    });
+  }
+
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!refreshing) {
