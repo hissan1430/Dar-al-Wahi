@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { FileText, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toCurlyQuotes } from '../utils/typography';
 import { getPdfJs } from '../utils/pdfjs';
+import { VERTICAL_CALLIGRAPHY_URL } from './Logo';
 
 interface PdfCoverPreviewProps {
   pdfUrl: string;
@@ -11,7 +12,6 @@ interface PdfCoverPreviewProps {
   className?: string;
 }
 
-// In-memory cache across component re-renders and routes
 const thumbnailMemoryCache = new Map<string, string>();
 
 export function PdfCoverPreview({
@@ -19,7 +19,7 @@ export function PdfCoverPreview({
   id,
   title,
   category,
-  className = ''
+  className = '',
 }: PdfCoverPreviewProps) {
   const [coverUrl, setCoverUrl] = useState<string | null>(() => {
     return thumbnailMemoryCache.get(pdfUrl) || sessionStorage.getItem(`pdf_cover_${id}`);
@@ -46,7 +46,6 @@ export function PdfCoverPreview({
         if (isCancelled) return;
 
         const unscaledViewport = page.getViewport({ scale: 1 });
-        // Target high-res width for retina & sharp banner preview
         const targetWidth = 640;
         const scale = targetWidth / unscaledViewport.width;
         const viewport = page.getViewport({ scale });
@@ -62,7 +61,7 @@ export function PdfCoverPreview({
 
         const renderTask = page.render({
           canvasContext: ctx,
-          viewport: viewport
+          viewport,
         });
 
         await renderTask.promise;
@@ -73,7 +72,7 @@ export function PdfCoverPreview({
         try {
           sessionStorage.setItem(`pdf_cover_${id}`, dataUrl);
         } catch {
-          // ignore potential storage quota issues
+          // ignore storage quota errors
         }
 
         setCoverUrl(dataUrl);
@@ -99,38 +98,37 @@ export function PdfCoverPreview({
       <img
         src={coverUrl}
         alt={title}
-        className={`w-full h-full object-cover object-top group-hover/thumb:scale-105 transition-transform duration-300 ${className}`}
+        className={`w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300 ${className}`}
         loading="lazy"
       />
     );
   }
 
-  // Fallback while loading or if pdfjs render fails: elegant classical manuscript cover
   return (
-    <div className={`w-full h-full bg-linear-to-br from-[#0c2e24] via-[#103a2e] to-[#081f18] flex flex-col items-center justify-center p-4 relative overflow-hidden text-center select-none ${className}`}>
-      {/* Decorative inner golden borders */}
-      <div className="absolute inset-2 sm:inset-3 border border-amber-400/25 rounded-md pointer-events-none" />
-      <div className="absolute inset-3 sm:inset-4 border border-amber-400/10 rounded-xs pointer-events-none" />
-      
-      {/* Subtle corner ornaments */}
-      <div className="absolute top-3 left-3 w-2 h-2 border-t border-l border-amber-400/60" />
-      <div className="absolute top-3 right-3 w-2 h-2 border-t border-r border-amber-400/60" />
-      <div className="absolute bottom-3 left-3 w-2 h-2 border-b border-l border-amber-400/60" />
-      <div className="absolute bottom-3 right-3 w-2 h-2 border-b border-r border-amber-400/60" />
-
+    <div
+      className={`w-full h-full bg-[#222222] flex flex-col items-center justify-center p-5 relative overflow-hidden text-center select-none ${className}`}
+    >
+      <div className="absolute inset-3 border border-[#B2A07A]/30 pointer-events-none" />
       <div className="relative z-10 flex flex-col items-center max-w-[85%]">
-        <div className="w-8 h-8 rounded-lg bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300 mb-1.5 shadow-sm">
+        <div className="mb-2.5 flex items-center justify-center">
           {loading && !hasError ? (
-            <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+            <Loader2 className="w-4 h-4 text-[#B2A07A] animate-spin" />
           ) : (
-            <FileText className="w-4 h-4 text-amber-300" />
+            <div className="relative overflow-hidden w-7 h-11 flex items-center justify-center">
+              <img
+                src={VERTICAL_CALLIGRAPHY_URL}
+                alt=""
+                aria-hidden="true"
+                className="h-[104%] w-auto max-w-none object-contain opacity-90"
+              />
+            </div>
           )}
         </div>
-        <p className="text-xs font-serif font-semibold text-amber-100 line-clamp-2 leading-tight">
+        <p className="text-xs font-heading font-semibold text-white line-clamp-2 leading-snug">
           {toCurlyQuotes(title)}
         </p>
-        <span className="text-[10px] text-emerald-300/80 uppercase tracking-widest font-semibold mt-1">
-          {category} • Classical Treatise
+        <span className="text-[10px] text-[#B2A07A] uppercase tracking-[0.14em] font-semibold mt-1.5">
+          {category} &middot; PDF Treatise
         </span>
       </div>
     </div>

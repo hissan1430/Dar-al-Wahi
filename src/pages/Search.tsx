@@ -1,28 +1,57 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { MOCK_DATA, Translator, CATEGORIES, ContentType } from '../data';
 import { ItemCard } from '../components/ItemCard';
 import { SearchBar } from '../components/SearchBar';
-import { ArrowLeft, Columns, LayoutGrid, LayoutList } from 'lucide-react';
-import Fuse from 'fuse.js';
+import { Columns, LayoutGrid, LayoutList, X, ChevronDown, Check } from 'lucide-react';
 import { useAllNotes } from '../hooks/useNotes';
+import { SmartSearchEngine } from '../utils/smartSearch';
 
 type Tag = 'all' | ContentType;
+
+const TAG_TABS: { id: Tag; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'pdf', label: 'PDFs' },
+  { id: 'short treatise', label: 'Treatises' },
+  { id: 'quote', label: 'Quotes' },
+  { id: 'poem', label: 'Poems' },
+  { id: 'article', label: 'Articles' },
+  { id: 'video', label: 'Videos' },
+  { id: 'audio', label: 'Audios' },
+];
 
 export function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
   const navigate = useNavigate();
   const { notes } = useAllNotes();
-  
+
   const activeTranslator = (searchParams.get('translator') as Translator | 'all') || 'all';
   const activeTag = (searchParams.get('tag') as Tag) || 'all';
   const activeCategory = searchParams.get('category') || 'all';
-  
+
   const [isSearching, setIsSearching] = useState(false);
   const [semanticResultIds, setSemanticResultIds] = useState<string[] | null>(null);
-  
-  const [gridCols, setGridCols] = useState<1 | 2 | 4>(2);
+  const [gridCols, setGridCols] = useState<1 | 2 | 3>(3);
+  const [isSubjectMenuOpen, setIsSubjectMenuOpen] = useState(false);
+  const subjectMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (subjectMenuRef.current && !subjectMenuRef.current.contains(event.target as Node)) {
+        setIsSubjectMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSubjectMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const updateFilter = (key: string, value: string) => {
     const params = new URLSearchParams(searchParams);
@@ -34,105 +63,44 @@ export function Search() {
     setSearchParams(params);
   };
 
-  const searchableData = useMemo(() => {
-    return MOCK_DATA.map(item => {
-      const note = notes.find(n => n.documentId === item.id);
-      const noteContentStr = note ? note.content.replace(/<[^>]*>?/gm, ' ') : '';
-      const htmlTextStr = item.htmlText ? item.htmlText.replace(/<[^>]*>?/gm, ' ') : '';
-
-      const rawArabic = item.arabicText || '';
-      const cleanArabic = rawArabic
-        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
-        .replace(/[إأآا]/g, 'ا')
-        .replace(/ى/g, 'ي')
-        .replace(/ـ/g, '');
-
-      return {
-        id: item.id,
-        title: item.title,
-        summary: item.summary || '',
-        category: item.category,
-        author: item.author || '',
-        speaker: item.speaker || '',
-        englishText: item.englishText || '',
-        arabicText: rawArabic,
-        cleanArabic,
-        htmlTextStr,
-        noteContent: noteContentStr,
-      };
-    });
+  const searchEngine = useMemo(() => {
+    return new SmartSearchEngine(MOCK_DATA, notes);
   }, [notes]);
 
-  const fuse = useMemo(() => new Fuse(searchableData, {
-    keys: [
-      { name: 'cleanArabic', weight: 3.5 },
-      { name: 'arabicText', weight: 3 },
-      { name: 'title', weight: 3 },
-      { name: 'author', weight: 2.5 },
-      { name: 'speaker', weight: 2.5 },
-      { name: 'category', weight: 1.5 },
-      { name: 'noteContent', weight: 2 },
-      { name: 'summary', weight: 1.2 },
-      { name: 'englishText', weight: 1 },
-      { name: 'htmlTextStr', weight: 0.8 }
-    ],
-    threshold: 0.3,
-    ignoreLocation: true,
-    minMatchCharLength: 2,
-    useExtendedSearch: true
-  }), [searchableData]);
-
   useEffect(() => {
-    if (!query) {
+    if (!query.trim()) {
       setSemanticResultIds(null);
+      setIsSearching(false);
       return;
     }
-    
+
     setIsSearching(true);
-    
+
     const timeoutId = setTimeout(() => {
-      // Extended search pattern: replace spaces with ' to allow matching both words anywhere
-      const queryPattern = query.trim().split(/\s+/).map(t => `'${t}`).join(' ');
-      let results = fuse.search(queryPattern);
-      
-      // If extended search fails or yields too few results, try normal search as fallback
-      if (results.length === 0) {
-        results = fuse.search(query);
-      }
-
-      // If still no results and query contains Arabic, try normalized diacritic-stripped Arabic search
-      if (results.length === 0) {
-        const cleanQuery = query
-          .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
-          .replace(/[إأآا]/g, 'ا')
-          .replace(/ى/g, 'ي')
-          .replace(/ـ/g, '')
-          .trim();
-        if (cleanQuery && cleanQuery !== query) {
-          results = fuse.search(cleanQuery);
-        }
-      }
-
-      setSemanticResultIds(results.map(r => r.item.id));
+      const results = searchEngine.search(query);
+      setSemanticResultIds(results.map((r) => r.item.id));
       setIsSearching(false);
-    }, 50);
+    }, 40);
 
     return () => clearTimeout(timeoutId);
-  }, [query, fuse]);
+  }, [query, searchEngine]);
 
   const handleSearch = (newQuery: string) => {
+    const params = new URLSearchParams(searchParams);
     if (newQuery) {
-      setSearchParams({ q: newQuery });
+      params.set('q', newQuery);
+      setSearchParams(params);
     } else {
-      navigate('/');
+      params.delete('q');
+      setSearchParams(params);
     }
   };
 
-  const filteredData = MOCK_DATA.filter(item => {
+  const filteredData = MOCK_DATA.filter((item) => {
     const matchTranslator = activeTranslator === 'all' || item.translator === activeTranslator;
     const matchTag = activeTag === 'all' || item.type === activeTag;
     const matchCategory = activeCategory === 'all' || item.category === activeCategory;
-    
+
     if (semanticResultIds !== null) {
       return semanticResultIds.includes(item.id) && matchTranslator && matchTag && matchCategory;
     }
@@ -156,133 +124,219 @@ export function Search() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 max-w-5xl mx-auto">
-      <button 
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-[#231C16] hover:text-accent transition-colors py-2 px-4 rounded-xl bg-[#FFFDF9] shadow-2xs border border-[#E7DFC9] hover:border-[#C19B53]/80 w-max cursor-pointer"
-      >
-        <ArrowLeft className="w-5 h-5" />
-        <span className="font-medium text-sm">Go Back</span>
-      </button>
+    <div className="space-y-8">
+      {/* Page Masthead */}
+      <header className="pb-6 border-b border-[#E5E5E5] space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end">
+          <div className="lg:col-span-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E7B55] mb-1.5">
+              Complete Catalog
+            </p>
+            <h1 className="font-heading text-3xl sm:text-4xl font-semibold text-[#222222]">
+              Library &amp; Search
+            </h1>
+            <div className="w-12 h-[2px] bg-[#B2A07A] mt-2.5" aria-hidden="true" />
+          </div>
 
-      <section className="text-center space-y-8">
-        <div className="max-w-xl mx-auto">
-          <SearchBar initialQuery={query} onSearch={handleSearch} isSearching={isSearching} />
+          <div className="lg:col-span-6">
+            <SearchBar initialQuery={query} onSearch={handleSearch} isSearching={isSearching} />
+          </div>
         </div>
 
-        {semanticResultIds !== null && !isSearching && (
-          <p className="text-lg font-heading font-medium text-[#231C16]">
-            {filteredData.length} result{filteredData.length !== 1 ? 's' : ''} found for "{query}"
-          </p>
-        )}
+        {/* Format Tabs */}
+        <div className="border-b border-[#E5E5E5] overflow-x-auto pt-2">
+          <div className="flex items-center gap-6 min-w-max">
+            {TAG_TABS.map((tab) => {
+              const active = activeTag === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  id={`search-filter-tag-${tab.id.replace(/\s+/g, '-')}`}
+                  type="button"
+                  onClick={() => updateFilter('tag', tab.id)}
+                  className={`pb-3 text-xs font-semibold uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'border-[#B2A07A] text-[#222222]'
+                      : 'border-transparent text-[#666666] hover:text-[#222222]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        {/* Filters */}
-        <div className="space-y-4 pt-4 border-t border-[#E7DFC9]/80">
-          {/* Primary Content Type Toggles */}
-          <div className="flex flex-wrap justify-center gap-2 sm:gap-2.5">
-            {(['all', 'article', 'video', 'audio', 'pdf', 'quote', 'poem', 'short treatise'] as Tag[]).map(tag => (
+        {/* Secondary Controls: Subject, Translator, Layout */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Custom Anchored Subject Dropdown */}
+            <div ref={subjectMenuRef} className="relative">
               <button
-                key={tag}
-                id={`search-filter-tag-${tag.replace(/\s+/g, '-')}`}
-                onClick={() => updateFilter('tag', tag)}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${
-                  activeTag === tag
-                    ? 'bg-accent text-white shadow-2xs font-semibold'
-                    : 'bg-[#F5EFE3] text-[#5A493B] hover:bg-[#EAE1D0] hover:text-[#231C16] border border-[#DDD2B8]'
+                type="button"
+                aria-label="Filter by subject"
+                aria-haspopup="listbox"
+                aria-expanded={isSubjectMenuOpen}
+                onClick={() => setIsSubjectMenuOpen((prev) => !prev)}
+                className={`inline-flex items-center justify-between gap-2.5 min-w-[150px] px-3 py-1.5 border rounded-[2px] text-xs font-semibold transition-colors cursor-pointer ${
+                  isSubjectMenuOpen || activeCategory !== 'all'
+                    ? 'bg-white border-[#222222] text-[#222222]'
+                    : 'bg-[#F8F8F8] border-[#E5E5E5] text-[#222222] hover:border-[#BDBDBD]'
                 }`}
               >
-                {tag === 'all' ? 'All' : tag === 'article' ? 'Articles' : tag === 'video' ? 'Videos' : tag === 'audio' ? 'Audios' : tag === 'pdf' ? 'PDFs' : tag === 'quote' ? 'Quotes' : tag === 'poem' ? 'Poems' : 'Short Treatises'}
+                <span className="truncate">
+                  {activeCategory === 'all' ? 'All Subjects' : activeCategory}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#666666] transition-transform duration-150 shrink-0 ${
+                    isSubjectMenuOpen ? 'rotate-180 text-[#222222]' : ''
+                  }`}
+                />
               </button>
-            ))}
-            
-            {activeCategory !== 'all' && (
+
+              {isSubjectMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Subjects"
+                  className="absolute left-0 top-full mt-1 w-52 bg-white border border-[#E5E5E5] rounded-[2px] shadow-md py-1 z-40"
+                >
+                  {['all', ...CATEGORIES].map((cat) => {
+                    const isSelected = activeCategory === cat;
+                    const label = cat === 'all' ? 'All Subjects' : cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          updateFilter('category', cat);
+                          setIsSubjectMenuOpen(false);
+                        }}
+                        className={`flex items-center justify-between w-full px-3.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#222222] text-white font-semibold'
+                            : 'text-[#292929] hover:bg-[#F8F8F8]'
+                        }`}
+                      >
+                        <span className="truncate">{label}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#B2A07A] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Translator Segmented Toggle */}
+            <div className="inline-flex items-center border border-[#E5E5E5] rounded-[2px] bg-[#F8F8F8]">
+              {[
+                { id: 'all', label: 'All Translators' },
+                { id: 'Abu_Talhah', label: 'Abū Ṭalḥah' },
+                { id: 'Abu_Mundhir', label: 'Abū Mundhir' },
+              ].map((tr) => (
+                <button
+                  key={tr.id}
+                  type="button"
+                  onClick={() => updateFilter('translator', tr.id)}
+                  className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    activeTranslator === tr.id
+                      ? 'bg-[#222222] text-white'
+                      : 'text-[#666666] hover:text-[#222222]'
+                  }`}
+                >
+                  {tr.label}
+                </button>
+              ))}
+            </div>
+
+            {(query || activeCategory !== 'all' || activeTag !== 'all' || activeTranslator !== 'all') && (
               <button
-                onClick={() => updateFilter('category', 'all')}
-                className="px-4 py-1.5 rounded-full text-sm font-medium transition-colors bg-amber-100 text-amber-900 hover:bg-amber-200 flex items-center gap-1 border border-amber-300 cursor-pointer"
-                title="Clear category filter"
+                type="button"
+                onClick={() => navigate('/search')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#666666] hover:text-[#222222] cursor-pointer"
               >
-                Category: {activeCategory} 
-                <span className="ml-1 text-amber-700 font-bold">&times;</span>
+                <X className="w-3.5 h-3.5" />
+                <span>Reset</span>
               </button>
             )}
           </div>
 
-          {/* Secondary Translator Sub-Toggles */}
-          <div className="flex flex-wrap justify-center items-center gap-2 pt-1">
-            <button
-              onClick={() => updateFilter('translator', 'all')}
-              className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeTranslator === 'all' 
-                  ? 'bg-primary text-white shadow-2xs' 
-                  : 'bg-[#FFFDF9] border border-[#E7DFC9] text-[#6D5C4F] hover:bg-[#F5EFE3] hover:text-[#231C16]'
-              }`}
-            >
-              All Works
-            </button>
-            <button
-              onClick={() => updateFilter('translator', 'Abu_Talhah')}
-              className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeTranslator === 'Abu_Talhah' 
-                  ? 'bg-primary text-white shadow-2xs' 
-                  : 'bg-[#FFFDF9] border border-[#E7DFC9] text-[#6D5C4F] hover:bg-[#F5EFE3] hover:text-[#231C16]'
-              }`}
-            >
-              Abū Ṭalḥah al-ʾAfġhānī
-            </button>
-            <button
-              onClick={() => updateFilter('translator', 'Abu_Mundhir')}
-              className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeTranslator === 'Abu_Mundhir' 
-                  ? 'bg-primary text-white shadow-2xs' 
-                  : 'bg-[#FFFDF9] border border-[#E7DFC9] text-[#6D5C4F] hover:bg-[#F5EFE3] hover:text-[#231C16]'
-              }`}
-            >
-              Abū Mundhir ar-Ruwāndī
-            </button>
+          <div className="flex items-center gap-4">
+            <span className="text-xs text-[#666666] tabular-nums">
+              {semanticResultIds !== null && !isSearching
+                ? `${displayData.length} result${displayData.length !== 1 ? 's' : ''} for “${query}”`
+                : `${displayData.length} publication${displayData.length !== 1 ? 's' : ''}`}
+            </span>
+
+            <div className="hidden sm:flex items-center border border-[#E5E5E5] rounded-[2px] bg-white">
+              <button
+                type="button"
+                onClick={() => setGridCols(1)}
+                title="1 column"
+                className={`p-1.5 transition-colors cursor-pointer ${
+                  gridCols === 1 ? 'bg-[#222222] text-white' : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <LayoutList className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setGridCols(2)}
+                title="2 columns"
+                className={`p-1.5 transition-colors cursor-pointer ${
+                  gridCols === 2 ? 'bg-[#222222] text-white' : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <Columns className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setGridCols(3)}
+                title="3 columns"
+                className={`p-1.5 transition-colors cursor-pointer ${
+                  gridCols === 3 ? 'bg-[#222222] text-white' : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* Content Categories Display */}
-      <div className="space-y-6">
-        <div className="flex justify-end items-center mb-6">
-          <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-1 shadow-sm">
-            <button
-              onClick={() => setGridCols(1)}
-              title="1 per row"
-              className={`p-1.5 rounded-md transition-colors ${gridCols === 1 ? 'bg-slate-100 text-primary' : 'text-slate-400 hover:text-slate-600'}`}
-            >
-              <LayoutList className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setGridCols(2)}
-              title="2 per row"
-              className={`p-1.5 rounded-md transition-colors ${gridCols === 2 ? 'bg-slate-100 text-primary' : 'text-slate-400 hover:text-slate-600'}`}
-            >
-              <Columns className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setGridCols(4)}
-              title="4 per row"
-              className={`p-1.5 rounded-md transition-colors ${gridCols === 4 ? 'bg-slate-100 text-primary' : 'text-slate-400 hover:text-slate-600'}`}
-            >
-              <LayoutGrid className="w-5 h-5" />
-            </button>
-          </div>
+      {/* Results Grid */}
+      {displayData.length === 0 ? (
+        <div className="text-center py-16 bg-[#F8F8F8] border border-[#E5E5E5] rounded-[2px]">
+          <p className="font-heading text-lg text-[#222222] font-semibold">
+            No matching publications found
+          </p>
+          <p className="text-sm text-[#666666] mt-1">
+            Try adjusting your keywords, diacritics, or active filters.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/search')}
+            className="mt-4 px-4 py-2 bg-[#222222] text-white text-xs font-semibold uppercase tracking-[0.08em] rounded-[2px] hover:bg-[#333333] cursor-pointer"
+          >
+            View All Publications
+          </button>
         </div>
-
-        {displayData.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-slate-500 text-lg">No documents found matching your search and filters.</p>
-          </div>
-        ) : (
-          <div className={`grid gap-6 ${gridCols === 1 ? 'grid-cols-1' : gridCols === 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'}`}>
-            {displayData.map(item => (
-              <ItemCard key={item.id} item={item} />
-            ))}
-          </div>
-        )}
-      </div>
+      ) : (
+        <div
+          className={`grid gap-6 ${
+            gridCols === 1
+              ? 'grid-cols-1 max-w-3xl'
+              : gridCols === 2
+                ? 'grid-cols-1 md:grid-cols-2'
+                : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          {displayData.map((item) => (
+            <ItemCard key={item.id} item={item} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

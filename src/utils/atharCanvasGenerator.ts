@@ -294,7 +294,7 @@ export async function generateAtharCanvas(
     ctx.strokeRect(marginX, marginY, W - marginX * 2, H - marginY * 2);
 
     // Giant decorative quotation mark in background watermark
-    ctx.font = 'bold 260px "Playfair Display", Georgia, serif';
+    ctx.font = 'bold 260px "EB Garamond", Georgia, serif';
     ctx.fillStyle = palette.quoteMarkColor || 'rgba(255, 255, 255, 0.08)';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -311,23 +311,23 @@ export async function generateAtharCanvas(
 
   if (template === 'traditional') {
     // Traditional Banner Pill
-    ctx.font = 'bold 18px "Playfair Display", "Times New Roman", serif';
+    ctx.font = 'bold 18px "EB Garamond", "Times New Roman", serif';
     ctx.fillStyle = palette.headerTag;
     ctx.textAlign = 'center';
     ctx.letterSpacing = '3px';
     ctx.fillText('DĀR AL-WAḤĪ  •  ĀTHĀR AS-SALAF', W / 2, headerY - 10);
 
-    ctx.font = 'italic 17px "Lora", Georgia, serif';
+    ctx.font = 'italic 17px "EB Garamond", Georgia, serif';
     ctx.fillStyle = palette.headerCategory;
     ctx.fillText(`— ${athar.category} —`, W / 2, headerY + 16);
   } else {
-    ctx.font = 'bold 19px "Playfair Display", "Times New Roman", serif';
+    ctx.font = 'bold 19px "EB Garamond", "Times New Roman", serif';
     ctx.fillStyle = palette.headerTag;
     ctx.textAlign = 'left';
     ctx.letterSpacing = '3px';
     ctx.fillText('DĀR AL-WAḤĪ  •  ĀTHĀR AS-SALAF', contentLeft, headerY);
 
-    ctx.font = '500 18px "Lora", Georgia, serif';
+    ctx.font = '500 18px "EB Garamond", Georgia, serif';
     ctx.fillStyle = palette.headerCategory;
     ctx.textAlign = 'right';
     ctx.letterSpacing = '1px';
@@ -380,7 +380,7 @@ export async function generateAtharCanvas(
     engLineHeight = isStory ? 46 : 42;
   }
 
-  ctx.font = `italic ${engFontSize}px "Lora", "Playfair Display", Georgia, serif`;
+  ctx.font = `italic ${engFontSize}px "EB Garamond", Georgia, serif`;
   ctx.direction = 'ltr';
   const cleanEnglish = athar.englishText.replace(/^[“"]|[”"]$/g, '');
   const englishLines = wrapText(ctx, `“${toCurlyQuotes(cleanEnglish)}”`, maxContentWidth - 30);
@@ -431,7 +431,7 @@ export async function generateAtharCanvas(
   currentY += Math.round(dividerGap / 2) + 20;
   ctx.textAlign = 'center';
   ctx.fillStyle = palette.englishColor;
-  ctx.font = `italic ${engFontSize}px "Lora", "Playfair Display", Georgia, serif`;
+  ctx.font = `italic ${engFontSize}px "EB Garamond", Georgia, serif`;
 
   for (const line of englishLines) {
     ctx.fillText(line, W / 2, currentY);
@@ -451,13 +451,13 @@ export async function generateAtharCanvas(
 
   // Speaker Name (Left)
   ctx.textAlign = 'left';
-  ctx.font = 'bold 28px "Playfair Display", "Times New Roman", serif';
+  ctx.font = 'bold 28px "EB Garamond", "Times New Roman", serif';
   ctx.fillStyle = palette.speakerColor;
   ctx.fillText(toCurlyQuotes(athar.speaker), contentLeft, footerLine1Y);
 
   // Speaker Title / Era (Left)
   if (athar.speakerTitle) {
-    ctx.font = 'italic 19px "Lora", Georgia, serif';
+    ctx.font = 'italic 19px "EB Garamond", Georgia, serif';
     ctx.fillStyle = palette.speakerTitleColor;
     ctx.fillText(toCurlyQuotes(athar.speakerTitle), contentLeft, footerLine2Y);
   }
@@ -465,13 +465,13 @@ export async function generateAtharCanvas(
   // Classical Reference Source (Right)
   ctx.textAlign = 'right';
   const sourceFontSize = athar.source.length > 55 ? 17 : athar.source.length > 38 ? 19 : 21;
-  ctx.font = `italic ${sourceFontSize}px "Lora", Georgia, serif`;
+  ctx.font = `italic ${sourceFontSize}px "EB Garamond", Georgia, serif`;
   ctx.fillStyle = palette.sourceColor;
   ctx.fillText(toCurlyQuotes(athar.source), contentRight, footerLine1Y);
 
   // Brand Watermark (Right)
   ctx.textAlign = 'right';
-  ctx.font = 'bold 15px "Playfair Display", serif';
+  ctx.font = 'bold 15px "EB Garamond", serif';
   ctx.fillStyle = palette.brandingColor;
   ctx.letterSpacing = '2px';
   ctx.fillText('DĀR AL-WAḤĪ', contentRight, footerLine2Y);

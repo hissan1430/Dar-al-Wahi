@@ -11,13 +11,13 @@ export function useAllNotes() {
 
   useEffect(() => {
     const loadNotes = () => {
-      const savedNotes = localStorage.getItem('dar_al_wahi_notes');
-      if (savedNotes) {
-        try {
+      try {
+        const savedNotes = localStorage.getItem('dar_al_wahi_notes');
+        if (savedNotes) {
           setNotes(JSON.parse(savedNotes) as Note[]);
-        } catch (e) {
-          console.error('Failed to parse notes');
         }
+      } catch (e) {
+        console.error('Failed to parse notes', e);
       }
     };
     loadNotes();
@@ -26,14 +26,16 @@ export function useAllNotes() {
   }, []);
 
   const deleteNote = (documentId: string) => {
-    const savedNotes = localStorage.getItem('dar_al_wahi_notes');
-    if (savedNotes) {
-      try {
+    try {
+      const savedNotes = localStorage.getItem('dar_al_wahi_notes');
+      if (savedNotes) {
         let parsed = JSON.parse(savedNotes) as Note[];
         parsed = parsed.filter(n => n.documentId !== documentId);
         localStorage.setItem('dar_al_wahi_notes', JSON.stringify(parsed));
         setNotes(parsed);
-      } catch (e) {}
+      }
+    } catch {
+      // ignore storage errors
     }
   };
 
@@ -44,48 +46,47 @@ export function useNotes(documentId: string) {
   const [noteContent, setNoteContent] = useState<string>('');
   
   useEffect(() => {
-    const savedNotes = localStorage.getItem('dar_al_wahi_notes');
-    if (savedNotes) {
-      try {
+    try {
+      const savedNotes = localStorage.getItem('dar_al_wahi_notes');
+      if (savedNotes) {
         const parsed = JSON.parse(savedNotes) as Note[];
         const docNote = parsed.find(n => n.documentId === documentId);
-        if (docNote) {
-          setNoteContent(docNote.content);
-        } else {
-          setNoteContent('');
-        }
-      } catch (e) {
-        console.error('Failed to parse notes from local storage');
+        setNoteContent(docNote ? docNote.content : '');
+      } else {
+        setNoteContent('');
       }
-    } else {
+    } catch (e) {
+      console.error('Failed to parse notes from local storage', e);
       setNoteContent('');
     }
   }, [documentId]);
 
   const saveNote = (content: string) => {
     setNoteContent(content);
-    
-    const savedNotes = localStorage.getItem('dar_al_wahi_notes');
-    let parsed: Note[] = [];
-    if (savedNotes) {
-      try {
+
+    try {
+      const savedNotes = localStorage.getItem('dar_al_wahi_notes');
+      let parsed: Note[] = [];
+      if (savedNotes) {
         parsed = JSON.parse(savedNotes);
-      } catch (e) {}
+      }
+
+      const existingIdx = parsed.findIndex(n => n.documentId === documentId);
+      if (existingIdx !== -1) {
+        parsed[existingIdx].content = content;
+        parsed[existingIdx].lastUpdated = new Date().toISOString();
+      } else {
+        parsed.push({
+          documentId,
+          content,
+          lastUpdated: new Date().toISOString()
+        });
+      }
+
+      localStorage.setItem('dar_al_wahi_notes', JSON.stringify(parsed));
+    } catch {
+      // ignore storage errors
     }
-    
-    const existingIdx = parsed.findIndex(n => n.documentId === documentId);
-    if (existingIdx !== -1) {
-      parsed[existingIdx].content = content;
-      parsed[existingIdx].lastUpdated = new Date().toISOString();
-    } else {
-      parsed.push({
-        documentId,
-        content,
-        lastUpdated: new Date().toISOString()
-      });
-    }
-    
-    localStorage.setItem('dar_al_wahi_notes', JSON.stringify(parsed));
   };
 
   return {

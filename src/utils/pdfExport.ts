@@ -29,7 +29,7 @@ export async function exportNotesToPdf(notes: NoteToExport[], filename?: string)
   container.style.fontFamily = 'serif';
   container.style.zIndex = '-9999';
 
-  const notesHtml = notes.map((note, index) => `
+  const notesHtml = notes.map((note) => `
     <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 24px; margin-bottom: 24px; background: #ffffff; page-break-inside: avoid;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
         <span style="font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; color: #b91c1c;">
@@ -153,33 +153,8 @@ export async function exportNotesToPdf(notes: NoteToExport[], filename?: string)
 
     pdf.save(outputName);
   } catch (err) {
-    console.error('HTML2Canvas/jsPDF export error, falling back to window print', err);
-    // Fallback printable view in case canvas fails
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>${outputName}</title>
-            <style>
-              body { font-family: Georgia, serif; padding: 40px; color: #111; }
-              ul { list-style-type: disc !important; padding-left: 24px !important; }
-              ol { list-style-type: decimal !important; padding-left: 24px !important; }
-              li { display: list-item !important; margin-bottom: 4px !important; }
-            </style>
-          </head>
-          <body>
-            ${container.innerHTML}
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 500);
-    }
+    console.error('HTML2Canvas/jsPDF export error, falling back to browser print', err);
+    window.print();
   } finally {
     if (document.body.contains(container)) {
       document.body.removeChild(container);

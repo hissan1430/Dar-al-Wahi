@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { DailyAthar } from '../data/dailyAthar';
 import { toCurlyQuotes } from '../utils/typography';
+import { copyTextToClipboard } from '../utils/clipboard';
 import {
   X,
   Download,
   Copy,
   Check,
   Share2,
-  Sparkles,
   ExternalLink,
   Smartphone,
   Square,
   RectangleVertical,
   Maximize2,
-  AlertCircle
+  AlertCircle,
 } from 'lucide-react';
 import {
   generateAtharCanvas,
@@ -21,7 +21,7 @@ import {
   PosterTheme,
   CardAspect,
   CardTemplate,
-  ASPECT_CONFIGS
+  ASPECT_CONFIGS,
 } from '../utils/atharCanvasGenerator';
 
 interface AtharShareModalProps {
@@ -31,7 +31,7 @@ interface AtharShareModalProps {
 }
 
 export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps) {
-  const [selectedTheme, setSelectedTheme] = useState<PosterTheme>('emerald');
+  const [selectedTheme, setSelectedTheme] = useState<PosterTheme>('midnight');
   const [selectedAspect, setSelectedAspect] = useState<CardAspect>('square');
   const [selectedTemplate, setSelectedTemplate] = useState<CardTemplate>('classical');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -54,7 +54,7 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
       const canvas = await generateAtharCanvas(athar, {
         theme: selectedTheme,
         aspect: selectedAspect,
-        template: selectedTemplate
+        template: selectedTemplate,
       });
 
       const cleanSpeaker = athar.speaker.replace(/[^a-zA-Z0-9]/g, '_');
@@ -66,11 +66,11 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
       }
 
       setDownloadSuccess(true);
-      setStatusMessage('Download started! If your browser blocks downloads, use "Open Image in Tab" below.');
+      setStatusMessage('Download started. You can also right-click or long-press the card below.');
       setTimeout(() => setDownloadSuccess(false), 4000);
     } catch (err) {
       console.error('Failed to export poster:', err);
-      setStatusMessage('Could not trigger download. Try opening the image in a new tab or copying text.');
+      setStatusMessage('Could not trigger download. Try rendering the preview below or copying text.');
     } finally {
       setIsGenerating(false);
     }
@@ -82,69 +82,65 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
       const canvas = await generateAtharCanvas(athar, {
         theme: selectedTheme,
         aspect: selectedAspect,
-        template: selectedTemplate
+        template: selectedTemplate,
       });
 
-      canvas.toBlob(async (blob) => {
-        if (!blob) return;
-        let url = '';
-        try {
-          url = URL.createObjectURL(blob);
-          setGeneratedImageUrl(url);
+      canvas.toBlob(
+        async (blob) => {
+          if (!blob) return;
+          let url = '';
+          try {
+            url = URL.createObjectURL(blob);
+            setGeneratedImageUrl(url);
 
-          if (navigator.clipboard && window.ClipboardItem) {
-            await navigator.clipboard.write([
-              new ClipboardItem({ 'image/png': blob })
-            ]);
-            setCopiedImage(true);
-            setTimeout(() => setCopiedImage(false), 2500);
-          } else {
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `Athar_${athar.speaker.replace(/[^a-zA-Z0-9]/g, '_')}_${selectedAspect}.png`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            if (navigator.clipboard && window.ClipboardItem) {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              setCopiedImage(true);
+              setTimeout(() => setCopiedImage(false), 2500);
+            } else {
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `Athar_${athar.speaker.replace(/[^a-zA-Z0-9]/g, '_')}_${selectedAspect}.png`;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+            }
+          } catch (copyErr) {
+            console.warn('Clipboard write failed:', copyErr);
+            setStatusMessage('Card rendered below — right-click or long-press to copy.');
+          } finally {
+            setIsGenerating(false);
           }
-        } catch (copyErr) {
-          console.warn('Clipboard write failed, opening URL:', copyErr);
-          if (url) {
-            window.open(url, '_blank');
-          }
-        } finally {
-          setIsGenerating(false);
-        }
-      }, 'image/png', 1.0);
+        },
+        'image/png',
+        1.0
+      );
     } catch (e) {
       console.error('Failed to copy image:', e);
       setIsGenerating(false);
     }
   };
 
-  const handleOpenImageInNewTab = async () => {
+  const handlePreviewFullRes = async () => {
     try {
       setIsGenerating(true);
       const canvas = await generateAtharCanvas(athar, {
         theme: selectedTheme,
         aspect: selectedAspect,
-        template: selectedTemplate
+        template: selectedTemplate,
       });
 
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        setGeneratedImageUrl(url);
-        setStatusMessage('High-resolution card generated! See preview below or right-click / long-press to save.');
-        try {
-          const newWin = window.open(url, '_blank');
-          if (!newWin) {
-            // popup blocked or restricted by iframe
-          }
-        } catch {
-          // ignore iframe restriction
-        }
-        setIsGenerating(false);
-      }, 'image/png', 1.0);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          setGeneratedImageUrl(url);
+          setStatusMessage('High-resolution card generated below — right-click or long-press to save.');
+          setIsGenerating(false);
+        },
+        'image/png',
+        1.0
+      );
     } catch (err) {
       console.error(err);
       setIsGenerating(false);
@@ -153,7 +149,7 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
 
   const handleCopyText = () => {
     const formatted = `${athar.arabicText}\n\n${athar.englishText}\n\n— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}\nReference: ${athar.source}\n\n[Dār al-Waḥī - Translations & Athār]`;
-    navigator.clipboard.writeText(formatted);
+    void copyTextToClipboard(formatted);
     setCopiedText(true);
     setTimeout(() => setCopiedText(false), 2000);
   };
@@ -164,7 +160,7 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
         await navigator.share({
           title: `Athār from ${athar.speaker}`,
           text: `${athar.englishText}\n\n— ${athar.speaker}\n${athar.source}`,
-          url: window.location.origin
+          url: window.location.origin,
         });
       } catch {
         // User cancelled
@@ -175,437 +171,302 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs animate-in fade-in duration-200">
-      <div 
-        className="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[95vh] overflow-y-auto"
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/70"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-[2px] max-w-2xl w-full shadow-2xl border border-[#E5E5E5] flex flex-col max-h-[95vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Top Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-50 rounded-xl text-amber-700">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-heading text-lg font-bold text-slate-900">
-                Download & Share Athār Card
-              </h3>
-              <p className="text-xs text-slate-500">
-                Custom templates, app sizes, and typography for social apps
-              </p>
-            </div>
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 bg-[#222222] text-white border-b border-[#333333] shrink-0">
+          <div>
+            <h3 className="font-heading text-base sm:text-lg font-semibold">
+              Share Athār of the Day
+            </h3>
+            <p className="text-xs text-white/65">
+              Download formatted quotation cards or share the narration
+            </p>
           </div>
-
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
+            className="p-1.5 text-white/70 hover:text-white transition-colors cursor-pointer"
             title="Close"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* 1. Size / Aspect Ratio Selector */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-              <Smartphone className="w-3.5 h-3.5 text-primary" />
-              Size & Platform:
-            </label>
-            <span className="text-[11px] font-medium text-slate-500">
-              {currentAspectCfg.width} × {currentAspectCfg.height}px ({currentAspectCfg.sublabel})
-            </span>
-          </div>
+        {/* Body */}
+        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto bg-[#F8F8F8]">
+          {/* Aspect Ratio */}
+          <div className="bg-white p-4 rounded-[2px] border border-[#E5E5E5] space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#666666]">
+                Size &amp; Format
+              </span>
+              <span className="text-xs text-[#666666] tabular-nums">
+                {currentAspectCfg.width} &times; {currentAspectCfg.height}px
+              </span>
+            </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button
-              onClick={() => {
-                setSelectedAspect('square');
-                setGeneratedImageUrl(null);
-              }}
-              className={`p-2.5 rounded-xl text-left border transition-all flex flex-col justify-between ${
-                selectedAspect === 'square'
-                  ? 'bg-primary/5 border-primary ring-2 ring-primary/20 text-slate-900 shadow-2xs'
-                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <Square className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">1:1</span>
-              </div>
-              <span className="text-xs font-bold block">Square</span>
-              <span className="text-[10px] text-slate-500 truncate">Instagram Post</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setSelectedAspect('portrait');
-                setGeneratedImageUrl(null);
-              }}
-              className={`p-2.5 rounded-xl text-left border transition-all flex flex-col justify-between ${
-                selectedAspect === 'portrait'
-                  ? 'bg-primary/5 border-primary ring-2 ring-primary/20 text-slate-900 shadow-2xs'
-                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <RectangleVertical className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">4:5</span>
-              </div>
-              <span className="text-xs font-bold block">Portrait</span>
-              <span className="text-[10px] text-slate-500 truncate">Feed Max Size</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setSelectedAspect('story');
-                setGeneratedImageUrl(null);
-              }}
-              className={`p-2.5 rounded-xl text-left border transition-all flex flex-col justify-between ${
-                selectedAspect === 'story'
-                  ? 'bg-primary/5 border-primary ring-2 ring-primary/20 text-slate-900 shadow-2xs'
-                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <Smartphone className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">9:16</span>
-              </div>
-              <span className="text-xs font-bold block">Story / Reel</span>
-              <span className="text-[10px] text-slate-500 truncate">TikTok, IG Story</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setSelectedAspect('landscape');
-                setGeneratedImageUrl(null);
-              }}
-              className={`p-2.5 rounded-xl text-left border transition-all flex flex-col justify-between ${
-                selectedAspect === 'landscape'
-                  ? 'bg-primary/5 border-primary ring-2 ring-primary/20 text-slate-900 shadow-2xs'
-                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <Maximize2 className="w-4 h-4 text-primary" />
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">16:9</span>
-              </div>
-              <span className="text-xs font-bold block">Landscape</span>
-              <span className="text-[10px] text-slate-500 truncate">Twitter / Wide</span>
-            </button>
-          </div>
-        </div>
-
-        {/* 2. Template & Theme Controls */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
-          {/* Template Style */}
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
-              Card Template:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
-                { id: 'classical', label: 'Classical Frame' },
-                { id: 'modern', label: 'Modern Clean' },
-                { id: 'spotlight', label: 'Quote Spotlight' },
-                { id: 'traditional', label: 'Crest Banner' }
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => {
-                    setSelectedTemplate(t.id as CardTemplate);
-                    setGeneratedImageUrl(null);
-                  }}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                    selectedTemplate === t.id
-                      ? 'bg-slate-900 text-white font-semibold shadow-2xs'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+                { id: 'square', label: 'Square', ratio: '1:1', sub: 'Feed Post', icon: Square },
+                { id: 'portrait', label: 'Portrait', ratio: '4:5', sub: 'Tall Feed', icon: RectangleVertical },
+                { id: 'story', label: 'Story / Reel', ratio: '9:16', sub: 'Vertical', icon: Smartphone },
+                { id: 'landscape', label: 'Landscape', ratio: '16:9', sub: 'Wide', icon: Maximize2 },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                const active = selectedAspect === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedAspect(opt.id as CardAspect);
+                      setGeneratedImageUrl(null);
+                    }}
+                    className={`p-2.5 rounded-[2px] text-left border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#222222] border-[#222222] text-white'
+                        : 'bg-[#F8F8F8] border-[#E5E5E5] hover:border-[#222222] text-[#292929]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#B2A07A]' : 'text-[#666666]'}`} />
+                      <span className={`text-[10px] font-mono ${active ? 'text-[#B2A07A]' : 'text-[#666666]'}`}>
+                        {opt.ratio}
+                      </span>
+                    </div>
+                    <span className="text-xs font-semibold block">{opt.label}</span>
+                    <span className={`text-[10px] block truncate ${active ? 'text-white/65' : 'text-[#666666]'}`}>
+                      {opt.sub}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Palette Theme */}
-          <div className="space-y-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-600 block">
-              Color Palette:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                onClick={() => {
-                  setSelectedTheme('emerald');
-                  setGeneratedImageUrl(null);
-                }}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                  selectedTheme === 'emerald'
-                    ? 'bg-emerald-950 text-amber-300 ring-2 ring-amber-400 font-semibold shadow-2xs'
-                    : 'bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-[#d4af37]" />
-                Emerald Gold
-              </button>
+          {/* Template & Palette */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white p-4 rounded-[2px] border border-[#E5E5E5]">
+            <div className="space-y-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#666666] block">
+                Template
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'classical', label: 'Classical Frame' },
+                  { id: 'modern', label: 'Modern Clean' },
+                  { id: 'spotlight', label: 'Quote Spotlight' },
+                  { id: 'traditional', label: 'Crest Banner' },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplate(t.id as CardTemplate);
+                      setGeneratedImageUrl(null);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-[2px] text-xs font-semibold border transition-colors cursor-pointer ${
+                      selectedTemplate === t.id
+                        ? 'bg-[#222222] text-white border-[#222222]'
+                        : 'bg-[#F8F8F8] text-[#292929] border-[#E5E5E5] hover:border-[#222222]'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-              <button
-                onClick={() => {
-                  setSelectedTheme('parchment');
-                  setGeneratedImageUrl(null);
-                }}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                  selectedTheme === 'parchment'
-                    ? 'bg-[#f4ebd0] text-amber-950 ring-2 ring-amber-700 font-semibold shadow-2xs'
-                    : 'bg-amber-50 text-amber-900 hover:bg-amber-100'
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-[#8a5322]" />
-                Parchment
-              </button>
-
-              <button
-                onClick={() => {
-                  setSelectedTheme('midnight');
-                  setGeneratedImageUrl(null);
-                }}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                  selectedTheme === 'midnight'
-                    ? 'bg-slate-950 text-white ring-2 ring-slate-400 font-semibold shadow-2xs'
-                    : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-[#e0b85c]" />
-                Midnight
-              </button>
-
-              <button
-                onClick={() => {
-                  setSelectedTheme('burgundy');
-                  setGeneratedImageUrl(null);
-                }}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                  selectedTheme === 'burgundy'
-                    ? 'bg-[#2a0e18] text-amber-200 ring-2 ring-amber-400 font-semibold shadow-2xs'
-                    : 'bg-rose-50 text-rose-900 hover:bg-rose-100'
-                }`}
-              >
-                <span className="w-2.5 h-2.5 rounded-full bg-[#d4af37]" />
-                Burgundy
-              </button>
+            <div className="space-y-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#666666] block">
+                Card Palette
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'midnight', label: 'Charcoal', dot: '#B2A07A' },
+                  { id: 'parchment', label: 'Parchment', dot: '#8E7B55' },
+                  { id: 'emerald', label: 'Emerald', dot: '#d4af37' },
+                  { id: 'burgundy', label: 'Burgundy', dot: '#d4af37' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTheme(p.id as PosterTheme);
+                      setGeneratedImageUrl(null);
+                    }}
+                    className={`px-2.5 py-1.5 rounded-[2px] text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      selectedTheme === p.id
+                        ? 'bg-[#222222] text-white border-[#222222]'
+                        : 'bg-[#F8F8F8] text-[#292929] border-[#E5E5E5] hover:border-[#222222]'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.dot }} />
+                    <span>{p.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* 3. Live Card Rendered Preview Container */}
-        <div className="flex flex-col items-center justify-center p-3 sm:p-5 bg-slate-100/80 rounded-2xl border border-slate-200">
-          <div
-            className={`w-full transition-all duration-300 relative shadow-xl rounded-2xl p-5 sm:p-7 flex flex-col justify-between select-none ${
-              selectedAspect === 'square'
-                ? 'max-w-md aspect-square'
-                : selectedAspect === 'portrait'
-                ? 'max-w-sm aspect-[4/5]'
-                : selectedAspect === 'story'
-                ? 'max-w-[320px] aspect-[9/16]'
-                : 'max-w-xl aspect-[16/9]'
-            } ${
-              selectedTheme === 'emerald'
-                ? 'bg-[#092e22] text-[#f1f6f3]'
-                : selectedTheme === 'parchment'
-                ? 'bg-[#fcf7ec] text-[#2b2216]'
-                : selectedTheme === 'midnight'
-                ? 'bg-[#0f141c] text-[#f0f4f8]'
-                : 'bg-[#210c14] text-[#f8ecee]'
-            } ${
-              selectedTemplate === 'classical' || selectedTemplate === 'traditional'
-                ? selectedTheme === 'emerald'
-                  ? 'border-2 border-[#d4af37]'
-                  : selectedTheme === 'parchment'
-                  ? 'border-2 border-[#bfa477]'
-                  : selectedTheme === 'midnight'
-                  ? 'border-2 border-[#485569]'
-                  : 'border-2 border-[#d4af37]'
-                : 'border border-white/20'
-            }`}
-          >
-            {/* Corner Decorative Ornaments for Classical / Traditional */}
-            {(selectedTemplate === 'classical' || selectedTemplate === 'traditional') && (
-              <>
-                <div className="absolute top-2 left-2 text-[11px] opacity-80">❖</div>
-                <div className="absolute top-2 right-2 text-[11px] opacity-80">❖</div>
-                <div className="absolute bottom-2 left-2 text-[11px] opacity-80">❖</div>
-                <div className="absolute bottom-2 right-2 text-[11px] opacity-80">❖</div>
-              </>
-            )}
-
-            {/* Spotlight Template Giant Quote Watermark */}
-            {selectedTemplate === 'spotlight' && (
-              <div className="absolute top-2 left-4 text-7xl font-serif opacity-10 pointer-events-none select-none">
-                “
-              </div>
-            )}
-
-            {/* Top Badge & Topic */}
-            <div className="flex items-center justify-between border-b pb-2 border-current/20 mb-2">
-              <span className={`text-[10px] uppercase font-bold tracking-widest ${
-                selectedTheme === 'emerald' ? 'text-[#f3ce72]' : selectedTheme === 'parchment' ? 'text-[#7c4819]' : selectedTheme === 'midnight' ? 'text-[#e0b85c]' : 'text-[#f3ce72]'
-              }`}>
-                DĀR AL-WAḤĪ • ĀTHĀR
-              </span>
-              <span className="text-[10px] font-medium opacity-75">
-                {athar.category}
-              </span>
-            </div>
-
-            {/* Main Content Area (Vertically Centered and Balanced) */}
-            <div className="my-auto py-2 flex flex-col justify-center text-center">
-              {/* Arabic Calligraphy */}
-              <p
-                dir="rtl"
-                className={`font-arabic leading-[2.0] font-bold mb-2.5 ${
-                  selectedAspect === 'story'
-                    ? 'text-lg sm:text-xl'
-                    : selectedAspect === 'landscape'
-                    ? 'text-base sm:text-lg'
-                    : 'text-lg sm:text-xl'
-                } ${
-                  selectedTheme === 'emerald' ? 'text-[#faeec8]' : selectedTheme === 'parchment' ? 'text-[#2b1b0d]' : selectedTheme === 'midnight' ? 'text-[#fff5da]' : 'text-[#faeec8]'
-                }`}
-              >
-                {athar.arabicText}
-              </p>
-
-              {/* Decorative Divider */}
-              <div className="flex items-center justify-center gap-2 my-2 opacity-60">
-                <div className="w-10 h-px bg-current" />
-                <span className="text-[10px]">❖</span>
-                <div className="w-10 h-px bg-current" />
-              </div>
-
-              {/* English Translation */}
-              <p className={`font-serif italic leading-relaxed ${
-                selectedAspect === 'story' ? 'text-xs sm:text-sm' : 'text-xs sm:text-sm'
+          {/* Preview */}
+          <div className="flex flex-col items-center justify-center p-4 sm:p-5 bg-[#EFEFEF] rounded-[2px] border border-[#E0E0E0]">
+            <div
+              className={`w-full relative shadow-lg rounded-[2px] p-5 sm:p-7 flex flex-col justify-between select-none ${
+                selectedAspect === 'square'
+                  ? 'max-w-md aspect-square'
+                  : selectedAspect === 'portrait'
+                    ? 'max-w-sm aspect-[4/5]'
+                    : selectedAspect === 'story'
+                      ? 'max-w-[300px] aspect-[9/16]'
+                      : 'max-w-xl aspect-[16/9]'
               } ${
-                selectedTheme === 'emerald' ? 'text-[#e9f2ec]' : selectedTheme === 'parchment' ? 'text-[#241b12]' : selectedTheme === 'midnight' ? 'text-[#edf2f7]' : 'text-[#f7ecee]'
-              }`}>
-                “{toCurlyQuotes(athar.englishText.replace(/^[“"]|[”"]$/g, ''))}”
-              </p>
+                selectedTheme === 'emerald'
+                  ? 'bg-[#092e22] text-[#f1f6f3]'
+                  : selectedTheme === 'parchment'
+                    ? 'bg-[#fcf7ec] text-[#2b2216]'
+                    : selectedTheme === 'midnight'
+                      ? 'bg-[#18191C] text-[#f0f4f8]'
+                      : 'bg-[#210c14] text-[#f8ecee]'
+              } ${
+                selectedTemplate === 'classical' || selectedTemplate === 'traditional'
+                  ? 'border-2 border-[#B2A07A]/80'
+                  : 'border border-white/15'
+              }`}
+            >
+              <div className="flex items-center justify-between border-b pb-2 border-current/20 mb-2">
+                <span className="font-brand text-xs font-bold tracking-normal text-[#C9B58C]">
+                  Dār al-Waḥī &middot; Āthār
+                </span>
+                <span className="text-[10px] font-medium opacity-75">{athar.category}</span>
+              </div>
+
+              <div className="my-auto py-2 flex flex-col justify-center text-center">
+                <p dir="rtl" className="font-arabic leading-[2.0] text-lg sm:text-xl mb-3">
+                  {athar.arabicText}
+                </p>
+                <div className="w-12 h-px bg-[#B2A07A]/60 mx-auto my-2" />
+                <p className="text-xs sm:text-sm leading-relaxed opacity-90">
+                  “{toCurlyQuotes(athar.englishText.replace(/^[“"]|[”"]$/g, ''))}”
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-current/20 flex flex-col space-y-0.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-heading text-xs sm:text-sm font-semibold text-[#C9B58C] truncate">
+                    {toCurlyQuotes(athar.speaker)}
+                  </span>
+                  <span className="text-[10px] opacity-80 italic truncate">
+                    {toCurlyQuotes(athar.source)}
+                  </span>
+                </div>
+                {athar.speakerTitle && (
+                  <span className="text-[9px] opacity-65 italic truncate">
+                    {toCurlyQuotes(athar.speakerTitle)}
+                  </span>
+                )}
+              </div>
             </div>
 
-            {/* Attribution & Classical Source Footer */}
-            <div className="pt-2 border-t border-current/20 flex flex-col space-y-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className={`font-heading text-xs sm:text-sm font-bold truncate ${
-                  selectedTheme === 'emerald' ? 'text-[#f3ce72]' : selectedTheme === 'parchment' ? 'text-[#632c0c]' : selectedTheme === 'midnight' ? 'text-[#f5cc6b]' : 'text-[#f3ce72]'
-                }`}>
-                  {toCurlyQuotes(athar.speaker)}
-                </span>
-                <span className="text-[10px] opacity-85 italic truncate">
-                  {toCurlyQuotes(athar.source)}
-                </span>
+            {generatedImageUrl && (
+              <div className="mt-4 p-4 bg-white border border-[#E5E5E5] rounded-[2px] w-full text-center">
+                <p className="text-xs font-semibold text-[#222222] mb-1">High-Resolution Card Ready</p>
+                <p className="text-[11px] text-[#666666] mb-3">
+                  Right-click or long-press the image below to save directly.
+                </p>
+                <div className="flex justify-center">
+                  <img
+                    src={generatedImageUrl}
+                    alt={`Athar poster - ${athar.speaker}`}
+                    className="max-h-48 border border-[#E5E5E5] object-contain"
+                  />
+                </div>
               </div>
-              {athar.speakerTitle && (
-                <span className="text-[9px] opacity-70 italic truncate">
-                  {toCurlyQuotes(athar.speakerTitle)}
-                </span>
-              )}
-            </div>
+            )}
           </div>
 
-          {/* Direct image preview when available */}
-          {generatedImageUrl && (
-            <div className="mt-3 p-3 bg-white border border-slate-200 rounded-xl w-full text-center animate-in fade-in shadow-2xs">
-              <p className="text-xs font-semibold text-slate-800 mb-1 flex items-center justify-center gap-1.5">
-                <Check className="w-4 h-4 text-emerald-600" />
-                High-Resolution Card Ready!
-              </p>
-              <p className="text-[11px] text-slate-500 mb-2">
-                Tap and hold or right-click the image below to save directly to Photos:
-              </p>
-              <div className="flex justify-center">
-                <img 
-                  src={generatedImageUrl} 
-                  alt={`Athar poster - ${athar.speaker}`} 
-                  className="rounded-lg max-h-48 shadow-sm border border-slate-200 object-contain"
-                />
-              </div>
+          {statusMessage && (
+            <div className="flex items-start gap-2 p-3 bg-white border border-[#B2A07A] rounded-[2px] text-xs text-[#222222]">
+              <AlertCircle className="w-4 h-4 text-[#8E7B55] shrink-0 mt-0.5" />
+              <span className="leading-snug">{statusMessage}</span>
             </div>
           )}
         </div>
 
-        {/* Feedback Alert */}
-        {statusMessage && (
-          <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200/60 rounded-xl text-xs text-amber-900 animate-in fade-in">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <span className="leading-snug">{statusMessage}</span>
-          </div>
-        )}
-
-        {/* Primary Action Buttons */}
-        <div className="space-y-2 pt-1">
+        {/* Footer */}
+        <div className="px-5 sm:px-6 py-4 border-t border-[#E5E5E5] bg-white space-y-3 shrink-0">
           <div className="flex flex-col sm:flex-row gap-2">
             <button
+              type="button"
               onClick={handleDownload}
               disabled={isGenerating}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 bg-primary text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-primary/90 transition-all shadow-xs active:scale-[0.98] disabled:opacity-50"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.06em] rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isGenerating ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Rendering Card...</span>
+                  <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Rendering...</span>
                 </>
               ) : downloadSuccess ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-300" />
-                  <span>Card Generated & Downloaded!</span>
+                  <Check className="w-3.5 h-3.5 text-[#B2A07A]" />
+                  <span>Downloaded</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-4 h-4" />
+                  <Download className="w-3.5 h-3.5 text-[#B2A07A]" />
                   <span>Download {currentAspectCfg.label}</span>
                 </>
               )}
             </button>
 
             <button
+              type="button"
               onClick={handleCopyImage}
               disabled={isGenerating}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-medium rounded-xl transition-all disabled:opacity-50"
-              title="Copy Image to clipboard"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#F8F8F8] hover:border-[#222222] border border-[#E5E5E5] text-[#292929] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
             >
               {copiedImage ? (
                 <>
-                  <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Copied!</span>
+                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-4 h-4" />
+                  <Copy className="w-3.5 h-3.5" />
                   <span>Copy Image</span>
                 </>
               )}
             </button>
 
             <button
-              onClick={handleOpenImageInNewTab}
+              type="button"
+              onClick={handlePreviewFullRes}
               disabled={isGenerating}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl transition-all disabled:opacity-50"
-              title="Open full resolution in new browser tab"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#F8F8F8] hover:border-[#222222] border border-[#E5E5E5] text-[#292929] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
             >
-              <ExternalLink className="w-4 h-4" />
-              <span className="hidden sm:inline">Open Full Res</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Preview PNG</span>
             </button>
           </div>
 
           <div className="flex items-center justify-between text-xs pt-1">
             <button
+              type="button"
               onClick={handleCopyText}
-              className="text-slate-500 hover:text-slate-800 font-medium inline-flex items-center gap-1 transition-colors"
+              className="text-[#666666] hover:text-[#222222] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               {copiedText ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700 font-semibold">Text Copied</span>
+                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="text-emerald-700">Text Copied</span>
                 </>
               ) : (
                 <>
@@ -616,11 +477,12 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
             </button>
 
             <button
+              type="button"
               onClick={handleWebShare}
-              className="text-slate-500 hover:text-slate-800 font-medium inline-flex items-center gap-1 transition-colors"
+              className="text-[#666666] hover:text-[#222222] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5" />
-              <span>Share via device...</span>
+              <span>Share via device</span>
             </button>
           </div>
         </div>

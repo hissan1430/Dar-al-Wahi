@@ -1,9 +1,10 @@
-import { useState, useRef, useEffect, useMemo, ReactNode } from 'react';
+import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useGlossary } from '../hooks/useGlossary';
 import { GlossaryTerm } from '../types/glossary';
-import { BookOpen, ExternalLink, X, Info } from 'lucide-react';
+import { BookOpen, X, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toCurlyQuotes } from '../utils/typography';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 interface AnnotatedTextProps {
   text: string;
@@ -16,13 +17,26 @@ interface TermPopoverState {
   rect: DOMRect;
 }
 
-export function AnnotatedText({ text: rawText, className = '', theme = 'cream' }: AnnotatedTextProps) {
+function formatPopoverQuote(quote: string): string {
+  const trimmed = quote.trim();
+  if (/^[“‘"]/.test(trimmed)) return trimmed;
+  return `“${trimmed}”`;
+}
+
+export function AnnotatedText({
+  text: rawText,
+  className = '',
+  theme = 'light',
+}: AnnotatedTextProps) {
   const text = useMemo(() => toCurlyQuotes(rawText), [rawText]);
   const { terms } = useGlossary();
   const [activePopover, setActivePopover] = useState<TermPopoverState | null>(null);
+  const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close popover on outside click or escape
+  const isSepia = theme === 'sepia' || theme === 'cream';
+  const isDark = theme === 'dark';
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setActivePopover(null);
@@ -44,37 +58,43 @@ export function AnnotatedText({ text: rawText, className = '', theme = 'cream' }
     };
   }, [activePopover]);
 
-  // Build sorted regex pattern for all terms and their aliases (longer phrases first to avoid greedy matching)
   const { termLookup, regex } = useMemo(() => {
     const lookup = new Map<string, GlossaryTerm>();
-    const patterns: string[] = [];
+    const patternSet = new Set<string>();
 
     for (const termObj of terms) {
       const candidates = [termObj.term, ...(termObj.aliases || [])];
       for (const raw of candidates) {
         const cleaned = raw.trim();
-        if (cleaned.length >= 3) {
-          lookup.set(cleaned.toLowerCase(), termObj);
-          // Escape regex special chars
-          const escaped = cleaned.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          patterns.push(escaped);
+        if (cleaned.length < 3) continue;
+        const variants = [cleaned, toCurlyQuotes(cleaned)];
+        for (const variant of variants) {
+          const lower = variant.toLowerCase();
+          if (!lookup.has(lower)) {
+            lookup.set(lower, termObj);
+          }
+          patternSet.add(variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
         }
       }
     }
 
-    // Sort descending by length so longer multi-word phrases match before individual words
-    patterns.sort((a, b) => b.length - a.length);
+    const patterns = Array.from(patternSet).sort((a, b) => b.length - a.length);
 
     if (patterns.length === 0) {
       return { termLookup: lookup, regex: null };
     }
 
-    // Match terms with lookaround or word boundaries that accommodate diacritics
-    const regexPattern = new RegExp(`(?<=^|[^\\p{L}\\p{N}])(${patterns.join('|')})(?=[^\\p{L}\\p{N}]|$)`, 'gui');
-    return { termLookup: lookup, regex: regexPattern };
+    try {
+      const regexPattern = new RegExp(
+        `(?<=^|[^\\p{L}\\p{N}])(${patterns.join('|')})(?=[^\\p{L}\\p{N}]|$)`,
+        'gui'
+      );
+      return { termLookup: lookup, regex: regexPattern };
+    } catch {
+      return { termLookup: lookup, regex: null };
+    }
   }, [terms]);
 
-  // Parse text into nodes
   const renderedContent = useMemo(() => {
     if (!regex || !text) return text;
 
@@ -82,7 +102,6 @@ export function AnnotatedText({ text: rawText, className = '', theme = 'cream' }
     let lastIndex = 0;
     let match: RegExpExecArray | null;
 
-    // Reset regex index
     regex.lastIndex = 0;
 
     let keyIdx = 0;
@@ -95,7 +114,6 @@ export function AnnotatedText({ text: rawText, className = '', theme = 'cream' }
       const matchStart = match.index;
       const matchEnd = matchStart + matchedStr.length;
 
-      // Add preceding plain text
       if (matchStart > lastIndex) {
         parts.push(text.substring(lastIndex, matchStart));
       }
@@ -111,10 +129,11 @@ export function AnnotatedText({ text: rawText, className = '', theme = 'cream' }
               e.preventDefault();
               e.stopPropagation();
               const rect = e.currentTarget.getBoundingClientRect();
+              setCopied(false);
               setActivePopover({ term: termData, rect });
             }}
-            className="glossary-trigger inline border-b-2 border-dotted border-amber-600/70 hover:border-amber-600 hover:bg-amber-100/40 dark:hover:bg-amber-900/30 text-inherit font-medium cursor-help transition-colors rounded-xs px-0.5"
-            title={`Click to view classical definition: ${termData.term}`}
+            className="glossary-trigger inline border-b border-dotted border-[#8E7B55] hover:border-solid hover:bg-[#B2A07A]/15 text-inherit font-medium cursor-help transition-colors px-0.5"
+            title={`Lexicon entry: ${termData.term}`}
           >
             {matchedStr}
           </button>
@@ -137,92 +156,148 @@ export function AnnotatedText({ text: rawText, className = '', theme = 'cream' }
     <div ref={containerRef} className={`relative ${className}`}>
       {renderedContent}
 
-      {/* Floating Definition Card */}
       {activePopover && (
         <div
-          className="glossary-popover fixed z-50 w-[calc(100vw-32px)] max-w-sm sm:w-96 p-4 rounded-xl shadow-2xl border text-left animate-in fade-in zoom-in-95 duration-150"
+          className="glossary-popover fixed z-50 w-[calc(100vw-32px)] max-w-md p-5 rounded-[2px] shadow-2xl border text-left max-h-[80vh] overflow-y-auto"
           style={{
-            top: Math.min(
-              window.innerHeight - 300,
-              Math.max(16, activePopover.rect.bottom + 8)
-            ),
-            left: Math.max(16, Math.min(
-              window.innerWidth - 340,
-              activePopover.rect.left - 20
-            )),
-            backgroundColor:
-              theme === 'dark' ? '#1e2024' : theme === 'sepia' ? '#fdf6e3' : theme === 'cream' ? '#FFFDF9' : '#ffffff',
-            borderColor:
-              theme === 'dark' ? '#333b4d' : theme === 'sepia' ? '#d8cbb5' : theme === 'cream' ? '#E7DFC9' : '#e2e8f0',
-            color: theme === 'dark' ? '#f1f5f9' : theme === 'sepia' ? '#433422' : theme === 'cream' ? '#231C16' : '#0f172a',
+            top: Math.max(16, Math.min(window.innerHeight - 360, activePopover.rect.bottom + 8)),
+            left: Math.max(16, Math.min(window.innerWidth - 440, activePopover.rect.left - 24)),
+            backgroundColor: isDark ? '#1E2024' : isSepia ? '#FBF8F1' : '#FFFFFF',
+            borderColor: isDark ? '#2E3138' : isSepia ? '#DFD4BA' : '#E2DFD9',
+            color: isDark ? '#EAEAEA' : isSepia ? '#2A2118' : '#222222',
           }}
         >
           {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-black/10 dark:border-white/10 pb-2 mb-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-heading text-lg font-bold">
+          <div
+            className={`flex items-start justify-between gap-3 pb-3 mb-3 border-b ${
+              isDark ? 'border-[#2E3138]' : isSepia ? 'border-[#E5DAC0]' : 'border-[#E6E4DF]'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <h4 className="font-heading text-[19px] font-semibold leading-snug">
                   {activePopover.term.term}
                 </h4>
                 {activePopover.term.arabic && (
-                  <span className="font-arabic text-lg font-bold text-amber-600 dark:text-amber-400">
+                  <span
+                    className={`font-arabic text-[20px] ${
+                      isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'
+                    }`}
+                    dir="rtl"
+                  >
                     {activePopover.term.arabic}
                   </span>
                 )}
               </div>
-              <span className="inline-block mt-0.5 px-2 py-0.5 text-[10px] uppercase font-semibold tracking-wider rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                {activePopover.term.category}
-              </span>
+
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1 text-[12px]">
+                <span className={isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'}>
+                  {activePopover.term.category}
+                </span>
+                {activePopover.term.linguisticRoot && (
+                  <>
+                    <span aria-hidden="true" className="opacity-40">
+                      ·
+                    </span>
+                    <span className="opacity-75">Root: {activePopover.term.linguisticRoot}</span>
+                  </>
+                )}
+              </div>
             </div>
 
             <button
+              type="button"
               onClick={() => setActivePopover(null)}
-              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md transition-colors"
-              aria-label="Close popover"
+              className="p-1 opacity-60 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+              aria-label="Close lexicon definition"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Definition */}
-          <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-            <p className="font-serif">
+          {/* Body */}
+          <div className="space-y-3">
+            <p className="font-serif text-[15.5px] leading-[1.72]">
               {activePopover.term.definition}
             </p>
 
-            {activePopover.term.context && (
-              <div className="p-2.5 rounded-lg bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 text-xs italic">
-                <span className="font-semibold not-italic block mb-0.5 text-slate-500">Context of the Salaf:</span>
-                {activePopover.term.context}
-              </div>
+            {activePopover.term.quote ? (
+              <figure
+                className={`px-3.5 py-2.5 border-y ${
+                  isDark
+                    ? 'bg-white/5 border-[#2E3138]'
+                    : isSepia
+                      ? 'bg-[#F3ECDC] border-[#E5DAC0]'
+                      : 'bg-[#FAF9F6] border-[#E6E4DF]'
+                }`}
+              >
+                <blockquote className="font-serif italic text-[14.5px] leading-[1.68]">
+                  {formatPopoverQuote(activePopover.term.quote)}
+                </blockquote>
+                {activePopover.term.quoteAttribution && (
+                  <figcaption className="mt-1 text-[12px] opacity-70">
+                    — {activePopover.term.quoteAttribution}
+                  </figcaption>
+                )}
+              </figure>
+            ) : (
+              activePopover.term.context && (
+                <p className="font-serif text-[14px] leading-[1.65] opacity-85">
+                  <span className="font-heading font-semibold text-[12.5px] mr-1 opacity-90">
+                    Note:
+                  </span>
+                  {activePopover.term.context}
+                </p>
+              )
             )}
 
             {activePopover.term.source && (
-              <p className="text-[11px] text-slate-400">
-                Ref: <span className="italic">{activePopover.term.source}</span>
+              <p className="text-[12px] opacity-70 leading-snug">
+                Source: <span className="italic">{activePopover.term.source}</span>
               </p>
             )}
           </div>
 
-          {/* Footer action */}
-          <div className="mt-3 pt-2 border-t border-black/10 dark:border-white/10 flex justify-between items-center text-xs">
+          {/* Footer */}
+          <div
+            className={`mt-3.5 pt-2.5 border-t flex justify-between items-center text-[12.5px] ${
+              isDark ? 'border-[#2E3138]' : isSepia ? 'border-[#E5DAC0]' : 'border-[#E6E4DF]'
+            }`}
+          >
             <Link
-              to="/glossary"
-              className="inline-flex items-center gap-1 text-primary dark:text-amber-400 hover:underline font-medium"
+              to={`/glossary?term=${encodeURIComponent(activePopover.term.id)}`}
+              onClick={() => setActivePopover(null)}
+              className={`inline-flex items-center gap-1.5 font-medium hover:underline ${
+                isDark ? 'text-[#C9B58C]' : 'text-[#222222]'
+              }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
-              Full Glossary
+              <span>Open in Lexicon</span>
             </Link>
+
             <button
+              type="button"
               onClick={() => {
-                navigator.clipboard.writeText(
-                  `${activePopover.term.term} (${activePopover.term.arabic || ''}): ${activePopover.term.definition}`
-                );
-                setActivePopover(null);
+                const t = activePopover.term;
+                const copyText = `${t.term}${t.arabic ? ` (${t.arabic})` : ''}: ${t.definition}${t.quote ? `\n\n${formatPopoverQuote(t.quote)}${t.quoteAttribution ? ` — ${t.quoteAttribution}` : ''}` : ''}${t.source ? `\n\nSource: ${t.source}` : ''}`;
+                void copyTextToClipboard(copyText);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 1500);
               }}
-              className="px-2 py-1 rounded bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-colors text-[11px] font-medium"
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] border text-[12px] font-medium transition-colors cursor-pointer ${
+                isDark
+                  ? 'border-[#3A3E47] hover:border-[#C9B58C]'
+                  : 'border-[#DFDCD5] hover:border-[#222222]'
+              }`}
             >
-              Copy
+              {copied ? (
+                <>
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <span>Copy</span>
+              )}
             </button>
           </div>
         </div>

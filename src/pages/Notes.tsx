@@ -2,8 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAllNotes } from '../hooks/useNotes';
 import { MOCK_DATA } from '../data';
-import { PenTool, Trash2, ArrowRight, Share2, Download, Check, CheckSquare, Square, Loader2, FileDown } from 'lucide-react';
+import {
+  PenTool,
+  Trash2,
+  ArrowRight,
+  Share2,
+  Download,
+  Check,
+  CheckSquare,
+  Square,
+  Loader2,
+  FileDown,
+} from 'lucide-react';
 import { exportNotesToPdf, NoteToExport } from '../utils/pdfExport';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export function Notes() {
   const { notes, deleteNote } = useAllNotes();
@@ -12,29 +24,31 @@ export function Notes() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportingNoteId, setExportingNoteId] = useState<string | null>(null);
 
-  const notesWithMeta: NoteToExport[] = notes.map(note => {
-    const doc = MOCK_DATA.find(d => d.id === note.documentId);
-    return {
-      documentId: note.documentId,
-      content: note.content,
-      lastUpdated: note.lastUpdated,
-      title: doc?.title || 'Unknown Document',
-      category: doc?.category || 'Unknown Category',
-      author: doc?.author || doc?.speaker || 'Unknown',
-      citation: doc?.citation || 'Dar al-Wahi Library',
-    };
-  }).filter(n => n.content.trim().length > 0).sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime());
+  const notesWithMeta: NoteToExport[] = notes
+    .map((note) => {
+      const doc = MOCK_DATA.find((d) => d.id === note.documentId);
+      return {
+        documentId: note.documentId,
+        content: note.content,
+        lastUpdated: note.lastUpdated,
+        title: doc?.title || 'Unknown Document',
+        category: doc?.category || 'Unknown Category',
+        author: doc?.author || doc?.speaker || 'Unknown',
+        citation: doc?.citation || 'Dār al-Waḥī Library',
+      };
+    })
+    .filter((n) => n.content.trim().length > 0)
+    .sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime());
 
-  // Initialize all selected by default when notes are loaded
   useEffect(() => {
     if (notesWithMeta.length > 0 && selectedIds.length === 0) {
-      setSelectedIds(notesWithMeta.map(n => n.documentId));
+      setSelectedIds(notesWithMeta.map((n) => n.documentId));
     }
   }, [notes.length]);
 
   const toggleSelect = (id: string) => {
-    setSelectedIds(prev => 
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
@@ -42,12 +56,12 @@ export function Notes() {
     if (selectedIds.length === notesWithMeta.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(notesWithMeta.map(n => n.documentId));
+      setSelectedIds(notesWithMeta.map((n) => n.documentId));
     }
   };
 
   const handleExportSelected = async () => {
-    const notesToExport = notesWithMeta.filter(n => selectedIds.includes(n.documentId));
+    const notesToExport = notesWithMeta.filter((n) => selectedIds.includes(n.documentId));
     if (notesToExport.length === 0) return;
 
     setIsExporting(true);
@@ -75,7 +89,7 @@ export function Notes() {
   const handleShare = async (note: NoteToExport) => {
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = note.content;
-    const plainText = tempDiv.textContent || tempDiv.innerText || "";
+    const plainText = tempDiv.textContent || tempDiv.innerText || '';
 
     const shareText = `Notes on: ${note.title}\nBy: ${note.author}\n\n${plainText.trim()}\n\nReference: ${note.citation}`;
 
@@ -83,7 +97,7 @@ export function Notes() {
       try {
         await navigator.share({
           title: `Notes: ${note.title}`,
-          text: shareText
+          text: shareText,
         });
       } catch (e) {
         if ((e as Error).name !== 'AbortError') {
@@ -96,7 +110,7 @@ export function Notes() {
   };
 
   const fallbackCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    void copyTextToClipboard(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
   };
@@ -105,175 +119,184 @@ export function Notes() {
   const someSelected = selectedIds.length > 0;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 print:py-0 print:px-0 print:max-w-none">
-      {/* Header & Main Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 print:hidden">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-            <PenTool className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900">My Notes</h1>
-            <p className="text-xs sm:text-sm text-slate-500">Manage, export, and review your personal reflections</p>
-          </div>
+    <div className="max-w-4xl mx-auto space-y-8 print:max-w-none">
+      {/* Header */}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E5E5] print:hidden">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8E7B55] mb-1.5">
+            Personal Study Notebook
+          </p>
+          <h1 className="font-heading text-3xl sm:text-4xl font-semibold text-[#222222]">
+            My Notes
+          </h1>
+          <div className="w-12 h-[2px] bg-[#B2A07A] mt-2.5" aria-hidden="true" />
         </div>
 
         {notesWithMeta.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 self-start md:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={toggleSelectAll}
-              className="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#292929] bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] transition-colors cursor-pointer tabular-nums"
             >
               {allSelected ? (
                 <>
-                  <CheckSquare className="w-4 h-4 text-primary" />
+                  <CheckSquare className="w-4 h-4 text-[#222222]" />
                   <span>Deselect All</span>
                 </>
               ) : (
                 <>
-                  <Square className="w-4 h-4 text-slate-400" />
-                  <span>Select All ({selectedIds.length}/{notesWithMeta.length})</span>
+                  <Square className="w-4 h-4 text-[#888888]" />
+                  <span>
+                    Select All ({selectedIds.length}/{notesWithMeta.length})
+                  </span>
                 </>
               )}
             </button>
 
-            <button 
+            <button
+              type="button"
               onClick={handleExportSelected}
               disabled={!someSelected || isExporting}
-              className={`inline-flex items-center justify-center gap-2 px-4 py-2 font-medium text-xs sm:text-sm rounded-lg transition-all shadow-sm cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-2 px-4 py-2 font-semibold text-xs uppercase tracking-[0.06em] rounded-[2px] transition-colors cursor-pointer tabular-nums ${
                 someSelected && !isExporting
-                  ? 'bg-primary text-white hover:bg-primary/90'
-                  : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                  ? 'bg-[#222222] text-white hover:bg-[#333333]'
+                  : 'bg-[#EEEEEE] text-[#999999] cursor-not-allowed'
               }`}
-              title={someSelected ? `Export ${selectedIds.length} selected notes to PDF` : 'Select at least one note to export'}
+              title={
+                someSelected
+                  ? `Export ${selectedIds.length} selected notes to PDF`
+                  : 'Select at least one note to export'
+              }
             >
               {isExporting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>Generating PDF...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-4 h-4" />
-                  <span>Export Selected ({selectedIds.length})</span>
+                  <Download className="w-3.5 h-3.5 text-[#B2A07A]" />
+                  <span>Export PDF ({selectedIds.length})</span>
                 </>
               )}
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {notesWithMeta.length === 0 ? (
-        <div className="text-center py-16 bg-slate-50 rounded-xl border border-dashed border-slate-300 print:hidden">
-          <p className="text-slate-600 font-medium mb-1">You haven't taken any notes yet.</p>
-          <p className="text-sm text-slate-400">Notes you take in the reader panel will automatically appear here.</p>
+        <div className="text-center py-20 bg-[#F8F8F8] rounded-[2px] border border-[#E5E5E5] px-6 print:hidden">
+          <PenTool className="w-8 h-8 text-[#B2A07A] mx-auto mb-3 stroke-[1.5]" />
+          <p className="font-heading text-xl text-[#222222] font-semibold mb-1.5">
+            No study notes yet
+          </p>
+          <p className="text-sm text-[#666666] max-w-md mx-auto">
+            Open the Notes panel inside any treatise, quote, or poem to record reflections and export them as a PDF.
+          </p>
         </div>
       ) : (
-        <div className="space-y-4 sm:space-y-6">
-          {notesWithMeta.map(note => {
+        <div className="space-y-5">
+          {notesWithMeta.map((note) => {
             const isSelected = selectedIds.includes(note.documentId);
             const isSingleExporting = exportingNoteId === note.documentId;
 
             return (
-              <div 
-                key={note.documentId} 
-                className={`bg-white border rounded-xl p-5 sm:p-6 shadow-2xs transition-all relative group ${
-                  isSelected ? 'border-primary/40 ring-1 ring-primary/20' : 'border-slate-200 hover:border-slate-300'
+              <article
+                key={note.documentId}
+                className={`bg-white border rounded-[2px] p-5 sm:p-6 transition-colors ${
+                  isSelected ? 'border-[#B2A07A]' : 'border-[#E5E5E5]'
                 }`}
               >
-                <div className="flex items-start gap-3 sm:gap-4">
-                  {/* Selection Checkbox */}
+                <div className="flex items-start gap-4">
                   <button
                     type="button"
                     onClick={() => toggleSelect(note.documentId)}
-                    className="mt-1 flex-shrink-0 text-slate-400 hover:text-primary transition-colors cursor-pointer"
-                    title={isSelected ? "Uncheck to exclude from bulk export" : "Check to include in bulk export"}
+                    className="mt-1 flex-shrink-0 text-[#888888] hover:text-[#222222] transition-colors cursor-pointer"
+                    title={isSelected ? 'Exclude from bulk export' : 'Include in bulk export'}
+                    aria-label="Toggle note selection"
                   >
                     {isSelected ? (
-                      <CheckSquare className="w-5 h-5 text-primary" />
+                      <CheckSquare className="w-4 h-4 text-[#222222]" />
                     ) : (
-                      <Square className="w-5 h-5 text-slate-300 hover:text-slate-500" />
+                      <Square className="w-4 h-4 text-[#CCCCCC]" />
                     )}
                   </button>
 
-                  {/* Main Note Content */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-bold tracking-widest uppercase text-primary bg-primary/10 px-2 py-0.5 rounded">
-                        {note.category}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {new Date(note.lastUpdated).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] font-semibold uppercase tracking-[0.1em]">
+                      <span className="text-[#8E7B55]">{note.category}</span>
+                      <span className="text-[#777777] font-normal normal-case tracking-normal text-xs tabular-nums">
+                        {new Date(note.lastUpdated).toLocaleDateString('en-GB', {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                        })}
                       </span>
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-serif font-bold text-slate-900 mb-1">
+                    <h2 className="font-heading text-xl font-semibold text-[#222222] mb-1">
                       {note.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 font-medium mb-3">By {note.author}</p>
+                    </h2>
+                    <p className="text-xs text-[#666666] mb-4">By {note.author}</p>
 
-                    {/* Rich text container with preserved bullet points and styling */}
-                    <div className="bg-yellow-50/40 border border-amber-100/80 p-4 sm:p-5 rounded-lg">
-                      <div 
-                        className="note-rich-text rich-text-editor text-slate-800 text-sm font-serif leading-relaxed"
+                    <div className="bg-[#F8F8F8] border border-[#E5E5E5] border-l-2 border-l-[#B2A07A] p-4 sm:p-5 rounded-[2px]">
+                      <div
+                        className="note-rich-text rich-text-editor text-[#292929] text-sm leading-relaxed"
                         dangerouslySetInnerHTML={{ __html: note.content }}
                       />
                     </div>
 
-                    <div className="mt-3 text-xs text-slate-500 italic">
-                      Ref: {note.citation}
-                    </div>
+                    <p className="mt-3 text-xs text-[#666666] italic">Reference: {note.citation}</p>
                   </div>
 
-                  {/* Action Buttons Column */}
-                  <div className="flex flex-col items-center gap-1.5 sm:pl-3 sm:border-l border-slate-100 flex-shrink-0">
-                    {/* Individual Export Button */}
+                  <div className="flex flex-col items-center gap-1 pl-3 border-l border-[#EEEEEE] flex-shrink-0 print:hidden">
                     <button
+                      type="button"
                       onClick={(e) => handleExportSingle(note, e)}
                       disabled={isSingleExporting}
-                      className="p-2 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
-                      title="Export this individual note to PDF"
+                      className="p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer"
+                      title="Export note to PDF"
                     >
                       {isSingleExporting ? (
-                        <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[#8E7B55]" />
                       ) : (
                         <FileDown className="w-4 h-4" />
                       )}
                     </button>
 
-                    {/* Share / Copy Button */}
                     <button
+                      type="button"
                       onClick={() => handleShare(note)}
-                      className="p-2 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
-                      title="Share or Copy note text"
+                      className="p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer"
+                      title="Share or Copy note"
                     >
                       {copiedId === note.documentId ? (
-                        <Check className="w-4 h-4 text-green-600" />
+                        <Check className="w-4 h-4 text-emerald-700" />
                       ) : (
                         <Share2 className="w-4 h-4" />
                       )}
                     </button>
 
-                    {/* Open in Viewer Button */}
-                    <Link 
+                    <Link
                       to={`/viewer/${note.documentId}`}
-                      className="p-2 text-slate-500 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer"
-                      title="Open document in reader"
+                      className="p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors"
+                      title="Open publication"
                     >
                       <ArrowRight className="w-4 h-4" />
                     </Link>
 
-                    {/* Delete Note Button */}
                     <button
+                      type="button"
                       onClick={() => deleteNote(note.documentId)}
-                      className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete this note"
+                      className="p-2 text-[#888888] hover:text-red-700 hover:bg-red-50 rounded-[2px] transition-colors cursor-pointer"
+                      title="Delete note"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

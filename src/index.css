@@ -3,46 +3,64 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-primary: #0B465E;
-  --color-accent: #C19B53;
-  --color-accent-gold: #9A7536;
-  --color-background: #FAF6EE;
-  --color-card: #FFFDF9;
-  --color-card-border: #E7DFC9;
-  --color-ink: #231C16;
-  --color-ink-muted: #6D5C4F;
-  
+  --color-primary: #222222;
+  --color-accent: #B2A07A;
+  --color-accent-gold: #8E7B55;
+  --color-background: #FFFFFF;
+  --color-surface-muted: #F8F8F8;
+  --color-card: #FFFFFF;
+  --color-card-border: #E5E5E5;
+  --color-ink: #292929;
+  --color-ink-muted: #666666;
+
   --font-arabic: "Amiri", "Scheherazade New", serif;
   --font-naskh: "Noto Naskh Arabic", "Amiri", serif;
   --font-arabic-block: "Noto Kufi Arabic", "Almarai", sans-serif;
-  --font-heading: "EB Garamond", "Newsreader", Georgia, serif;
-  --font-serif: "EB Garamond", "Newsreader", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: "Gentium Plus", Georgia, serif;
+  --font-brand: "Gentium Plus", Georgia, serif;
+  --font-serif: "EB Garamond", Georgia, serif;
+  --font-sans: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
-  --font-body: "Plus Jakarta Sans", "DM Sans", sans-serif;
-  --font-merriweather: "Merriweather", serif;
-  --font-system-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-body: "Gentium Plus", Georgia, serif;
+  --font-system-serif: "EB Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
 @layer base {
   :root {
-    --bg-cream: #FAF6EE;
-    --card-cream: #FFFDF9;
-    --border-cream: #E7DFC9;
-    --ink-dark: #231C16;
-    --ink-muted: #6D5C4F;
-    --accent-gold: #C19B53;
+    --bg-canvas: #FFFFFF;
+    --bg-muted: #F8F8F8;
+    --border-hairline: #E5E5E5;
+    --ink-dark: #292929;
+    --ink-muted: #666666;
+    --accent-gold: #B2A07A;
+    --accent-gold-ink: #8E7B55;
   }
 
   body {
-    font-family: var(--font-sans);
+    font-family: var(--font-body);
+    font-optical-sizing: auto;
     background-color: var(--color-background);
     color: var(--color-ink);
+    line-height: 1.6;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
+    letter-spacing: -0.005em;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #B2A07A;
+    outline-offset: 2px;
   }
 
   /* Robust styling for notes and rich text editor lists */
@@ -74,10 +92,46 @@
     margin-bottom: 0.25rem !important;
   }
 
-  /* Mobile quote optimization */
+  /* Editorial harmonization for stored scholarly quote HTML */
   .mobile-quote-container {
     word-break: break-word;
     overflow-wrap: break-word;
+  }
+
+  .mobile-quote-container .text-\[\#0B465E\],
+  .mobile-quote-container strong.text-\[\#0B465E\],
+  .mobile-quote-container p.text-\[\#0B465E\],
+  .mobile-quote-container span.text-\[\#0B465E\],
+  .mobile-quote-container em.text-\[\#0B465E\] {
+    color: #222222;
+  }
+
+  .mobile-quote-container .border-\[\#0B465E\],
+  .mobile-quote-container blockquote.border-\[\#0B465E\],
+  .mobile-quote-container div[class*="border-l"],
+  .mobile-quote-container blockquote[class*="border-l"] {
+    border-color: #B2A07A !important;
+    border-left-width: 2px !important;
+    border-radius: 0 !important;
+  }
+
+  .mobile-quote-container .bg-\[\#FAF6EE\],
+  .mobile-quote-container .bg-\[\#FFFDF9\] {
+    background-color: #F8F8F8;
+  }
+
+  /* Sepia reader theme overrides for embedded HTML */
+  .reader-sepia .mobile-quote-container .text-\[\#0B465E\],
+  .reader-sepia .mobile-quote-container strong.text-\[\#0B465E\],
+  .reader-sepia .mobile-quote-container p.text-\[\#0B465E\],
+  .reader-sepia .mobile-quote-container span.text-\[\#0B465E\],
+  .reader-sepia .mobile-quote-container em.text-\[\#0B465E\] {
+    color: #2A2118;
+  }
+
+  .reader-sepia .mobile-quote-container .bg-\[\#FAF6EE\],
+  .reader-sepia .mobile-quote-container .bg-\[\#FFFDF9\] {
+    background-color: #F3ECDC;
   }
 
   /* Responsive nested quote borders so they don't crush text on phone */
@@ -85,7 +139,7 @@
     .mobile-quote-container div[class*="border-l"],
     .mobile-quote-container blockquote[class*="border-l"] {
       border-left-width: 2px !important;
-      padding-left: 0.65rem !important;
+      padding-left: 0.75rem !important;
       margin-left: 0 !important;
       margin-top: 0.75rem !important;
       margin-bottom: 0.75rem !important;
@@ -99,9 +153,9 @@
     }
   }
 
-  /* Arabic text readability on mobile */
+  /* Arabic text readability */
   .arabic-quote-text {
-    line-height: 2.1;
+    line-height: 2.15;
     letter-spacing: 0;
     text-align: right;
   }
@@ -181,18 +235,23 @@
   animation: pageCurlShadow 0.52s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
 }
 
-/* Ensure vibrant contrast in dark mode for all classical navy accents */
+/* Harmonized antique gold contrast in dark reader mode */
 .dark .text-\[\#0B465E\],
 .dark strong.text-\[\#0B465E\],
 .dark p.text-\[\#0B465E\],
 .dark span.text-\[\#0B465E\],
 .dark em.text-\[\#0B465E\] {
-  color: #38bdf8 !important;
+  color: #C9B58C !important;
 }
 
 .dark .border-\[\#0B465E\],
 .dark blockquote.border-\[\#0B465E\] {
-  border-color: #38bdf8 !important;
+  border-color: rgba(201, 181, 140, 0.55) !important;
+}
+
+.dark .mobile-quote-container .bg-\[\#FAF6EE\],
+.dark .mobile-quote-container .bg-\[\#FFFDF9\] {
+  background-color: #1F2125 !important;
 }
 
 /* Footnote superscripts hover clarity */
@@ -200,5 +259,3 @@ sup[data-fn-target]:hover {
   text-decoration: underline;
   cursor: pointer;
 }
-
-

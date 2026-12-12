@@ -23,7 +23,11 @@ export function useReadingStats() {
   });
 
   useEffect(() => {
-    localStorage.setItem('reading_stats', JSON.stringify(stats));
+    try {
+      localStorage.setItem('reading_stats', JSON.stringify(stats));
+    } catch {
+      // ignore storage errors
+    }
   }, [stats]);
 
   const markAsRead = (id: string) => {

@@ -8,7 +8,6 @@ export function MobileBottomNav() {
   const { isReadingMode } = useReadingMode();
   const { bookmarks } = useBookmarks();
 
-  // Hide bottom nav if reading mode is active or inside viewer page to maximize reading viewport
   if (isReadingMode) {
     return null;
   }
@@ -19,40 +18,24 @@ export function MobileBottomNav() {
   };
 
   const navItems = [
-    {
-      to: '/',
-      label: 'Home',
-      icon: Home,
-    },
-    {
-      to: '/search',
-      label: 'Library',
-      icon: Layers,
-    },
-    {
-      to: '/glossary',
-      label: 'Glossary',
-      icon: BookOpen,
-    },
+    { to: '/', label: 'Home', icon: Home },
+    { to: '/search', label: 'Library', icon: Layers },
+    { to: '/glossary', label: 'Glossary', icon: BookOpen },
     {
       to: '/bookmarks',
       label: 'Bookmarks',
       icon: Bookmark,
-      badge: bookmarks.length > 0 ? bookmarks.length : undefined,
+      count: bookmarks.length > 0 ? bookmarks.length : undefined,
     },
-    {
-      to: '/notes',
-      label: 'Notes',
-      icon: PenTool,
-    },
+    { to: '/notes', label: 'Notes', icon: PenTool },
   ];
 
   return (
-    <nav 
-      aria-label="Mobile Bottom Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-2 py-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+    <nav
+      aria-label="Mobile Navigation"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E5E5E5] pb-[env(safe-area-inset-bottom)] print:hidden"
     >
-      <div className="grid grid-cols-5 items-center justify-items-center max-w-md mx-auto">
+      <div className="grid grid-cols-5 max-w-md mx-auto">
         {navItems.map((item) => {
           const active = isCurrent(item.to);
           const Icon = item.icon;
@@ -60,23 +43,25 @@ export function MobileBottomNav() {
             <Link
               key={item.to}
               to={item.to}
-              className={`flex flex-col items-center justify-center w-full py-1 rounded-xl transition-all touch-manipulation active:scale-95 ${
-                active 
-                  ? 'text-primary font-bold' 
-                  : 'text-slate-500 hover:text-slate-800'
+              className={`relative flex flex-col items-center justify-center py-2.5 transition-colors touch-manipulation ${
+                active ? 'text-[#222222]' : 'text-[#666666] hover:text-[#222222]'
               }`}
             >
+              {active && (
+                <span
+                  className="absolute top-0 left-3 right-3 h-[2px] bg-[#B2A07A]"
+                  aria-hidden="true"
+                />
+              )}
               <div className="relative">
-                <div className={`p-1 rounded-lg transition-colors ${active ? 'bg-primary/10 text-primary' : ''}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                {item.badge && item.badge > 0 && (
-                  <span className="absolute -top-1 -right-1.5 bg-accent text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow-xs">
-                    {item.badge > 9 ? '9+' : item.badge}
+                <Icon className={`w-4 h-4 ${active ? 'stroke-[2.2]' : 'stroke-[1.75]'}`} />
+                {item.count !== undefined && (
+                  <span className="absolute -top-1.5 -right-2.5 text-[9px] font-bold text-[#8E7B55] tabular-nums">
+                    {item.count > 9 ? '9+' : item.count}
                   </span>
                 )}
               </div>
-              <span className={`text-[10px] mt-0.5 tracking-tight ${active ? 'font-semibold text-primary' : 'font-normal'}`}>
+              <span className={`text-[10px] mt-1 tracking-wide ${active ? 'font-semibold' : 'font-normal'}`}>
                 {item.label}
               </span>
             </Link>

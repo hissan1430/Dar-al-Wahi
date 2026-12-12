@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ContentItem } from '../data';
-import { Bookmark, FileText, Quote, Play, Headphones, Newspaper, ArrowRight, Download, ListVideo, Scroll } from 'lucide-react';
+import { Bookmark, Play, ArrowRight, Download } from 'lucide-react';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { useReadingProgress } from '../hooks/useReadingProgress';
 import { CollectionCardModal } from './CollectionCardModal';
@@ -21,65 +21,82 @@ export function ItemCard({ item }: ItemCardProps) {
 
   const bookmarked = isBookmarked(item.id);
   const isSeries = Boolean(item.videos && item.videos.length > 0);
-  
-  // Check if item is a PDF that can show cover thumbnail
   const isPdf = (item.type === 'pdf' || item.type === 'short treatise') && Boolean(item.pdfUrl);
   const hasPreviewBanner = Boolean(item.imageUrl || isPdf);
 
-  // Only paginated PDFs track page progress - no percentages or progress on cards, videos, or quotes
   const isPaginatedPdf = item.type === 'pdf' && Boolean(item.pages && item.pages.length > 0);
   const progress = isPaginatedPdf ? getProgress(item.id) : undefined;
   const hasProgress = Boolean(
-    isPaginatedPdf && 
-    progress && 
-    !progress.isFinished && 
-    progress.currentPage && 
-    progress.currentPage > 1
+    isPaginatedPdf &&
+      progress &&
+      !progress.isFinished &&
+      progress.currentPage &&
+      progress.currentPage > 1
   );
 
-  // Only short quotes/treatises can be converted into social poster cards - no PDFs, videos, or audios
   const canMakeCard = item.type !== 'pdf' && item.type !== 'video' && item.type !== 'audio';
 
-  const getTypeIcon = () => {
-    if (isSeries) return <ListVideo className="w-3.5 h-3.5" />;
+  const getFormatLabel = () => {
+    if (isSeries) return `Series (${item.videos!.length} Lessons)`;
     switch (item.type) {
-      case 'video': return <Play className="w-3.5 h-3.5" />;
-      case 'audio': return <Headphones className="w-3.5 h-3.5" />;
-      case 'article': return <Newspaper className="w-3.5 h-3.5" />;
       case 'pdf':
-      case 'short treatise': return <FileText className="w-3.5 h-3.5" />;
-      case 'poem': return <Scroll className="w-3.5 h-3.5" />;
-      default: return <Quote className="w-3.5 h-3.5" />;
+        return 'PDF Treatise';
+      case 'short treatise':
+        return 'Treatise';
+      case 'quote':
+        return 'Athar';
+      case 'poem':
+        return 'Poem';
+      case 'article':
+        return 'Article';
+      case 'video':
+        return 'Video';
+      case 'audio':
+        return 'Audio';
+      default:
+        return item.type;
     }
   };
 
   const getReadText = () => {
     if (isSeries) return 'Watch Series';
     switch (item.type) {
-      case 'video': return 'Watch Video';
-      case 'audio': return 'Listen Audio';
-      case 'article': return 'Read Article';
+      case 'video':
+        return 'Watch';
+      case 'audio':
+        return 'Listen';
+      case 'article':
+        return 'Read Article';
       case 'pdf':
-      case 'short treatise': return 'Read Document';
-      case 'poem': return 'Read Poem';
-      default: return 'View Quote';
+      case 'short treatise':
+        return 'Read PDF';
+      case 'poem':
+        return 'Read Poem';
+      default:
+        return 'Read';
     }
   };
 
+  const formattedDate = new Date(item.dateAdded).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
   return (
     <>
-      <div className="bg-[#FFFDF9] border border-[#E7DFC9] hover:border-[#C19B53]/80 rounded-2xl shadow-[0_2px_12px_rgba(40,30,20,0.04)] hover:shadow-[0_8px_24px_rgba(40,30,20,0.08)] transition-all flex flex-col justify-between overflow-hidden group h-full">
-        {/* Top Media / Scan Thumbnail Banner */}
-        {hasPreviewBanner ? (
-          <div 
+      <article className="bg-white border border-[#E5E5E5] hover:border-[#B2A07A] rounded-[2px] hover:shadow-[0_5px_18px_rgba(0,0,0,0.06)] transition-all duration-200 flex flex-col justify-between overflow-hidden group h-full">
+        {/* Clean Unobstructed Media Frame */}
+        {hasPreviewBanner && (
+          <div
             onClick={() => navigate(`/viewer/${item.id}`)}
-            className="relative w-full aspect-video bg-slate-900 overflow-hidden cursor-pointer group/thumb shrink-0"
+            className="relative w-full aspect-[16/10] bg-[#F8F8F8] border-b border-[#E5E5E5] overflow-hidden cursor-pointer shrink-0"
           >
             {item.imageUrl ? (
-              <img 
-                src={item.imageUrl} 
-                alt={item.title} 
-                className="w-full h-full object-cover group-hover/thumb:scale-105 transition-transform duration-300"
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                 loading="lazy"
               />
             ) : isPdf && item.pdfUrl ? (
@@ -90,172 +107,123 @@ export function ItemCard({ item }: ItemCardProps) {
                 category={item.category}
               />
             ) : null}
-            
-            {/* Dark gradient for badge contrast */}
-            <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
-            {/* Type Badge on Image */}
-            <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-xs text-white px-2.5 py-1 rounded-md text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
-              {getTypeIcon()}
-              <span>{isSeries ? `Series (${item.videos!.length} Lessons)` : item.type}</span>
-            </div>
-
-            {/* Bottom Right Playlist Badge for Series */}
-            {isSeries && (
-              <div className="absolute bottom-3 right-3 bg-black/80 backdrop-blur-xs text-white px-2 py-0.5 rounded text-[11px] font-semibold flex items-center gap-1 shadow-sm">
-                <ListVideo className="w-3 h-3 text-red-400" />
-                <span>{item.videos!.length} Lessons</span>
+            {/* Clean centered play affordance for video items only */}
+            {item.type === 'video' && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 transition-colors pointer-events-none">
+                <div className="w-11 h-11 rounded-[2px] bg-[#222222]/90 border border-[#B2A07A]/60 text-white flex items-center justify-center">
+                  <Play className="w-4 h-4 fill-white translate-x-0.5" />
+                </div>
               </div>
             )}
+          </div>
+        )}
 
-            {/* Top Right Action Buttons on Image */}
-            <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+        {/* Editorial Body */}
+        <div className="p-5 flex flex-col flex-1">
+          {/* Unboxed Editorial Kicker */}
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8E7B55] truncate">
+              <span>{item.category}</span>
+              <span className="mx-1.5 text-[#CCCCCC]">&middot;</span>
+              <span className="text-[#666666]">{getFormatLabel()}</span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
               {canMakeCard && (
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     setShowCardModal(true);
                   }}
-                  className="text-white/90 hover:text-white bg-black/60 hover:bg-black/80 backdrop-blur-xs rounded-full p-2 shadow-xs transition-colors cursor-pointer"
-                  title="Download as Card"
-                  aria-label="Download as Card"
+                  className="text-[#888888] hover:text-[#222222] transition-colors p-1 rounded-[2px] cursor-pointer"
+                  title="Save as Card"
+                  aria-label="Save as Card"
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>
               )}
-              <button 
+              <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   toggleBookmark(item.id);
                 }}
-                className="text-white/90 hover:text-white bg-black/60 hover:bg-black/80 backdrop-blur-xs rounded-full p-2 shadow-xs transition-colors cursor-pointer"
-                title={bookmarked ? "Remove Bookmark" : "Add Bookmark"}
+                className="text-[#888888] hover:text-[#8E7B55] transition-colors p-1 rounded-[2px] cursor-pointer"
+                title={bookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
                 aria-label="Toggle Bookmark"
               >
-                <Bookmark 
-                  className={`w-3.5 h-3.5 transition-all ${bookmarked ? 'text-accent fill-accent' : 'text-white/90'}`} 
-                />
-              </button>
-            </div>
-
-            {/* Centered Play Button for Video Items */}
-            {item.type === 'video' && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-12 h-12 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow-lg group-hover/thumb:scale-110 group-hover/thumb:bg-red-600 transition-all duration-200">
-                  <Play className="w-5 h-5 fill-white translate-x-0.5" />
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          /* Header for items without an image or PDF */
-          <div className="p-6 pb-0 flex justify-between items-start shrink-0">
-            <div className="flex items-center space-x-2 text-primary/70">
-              {getTypeIcon()}
-              <span className="text-xs font-semibold uppercase tracking-wider">{item.category}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {canMakeCard && (
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setShowCardModal(true);
-                  }}
-                  className="text-slate-400 hover:text-primary transition-colors p-1.5 rounded-full hover:bg-slate-100 cursor-pointer"
-                  title="Download as Card"
-                  aria-label="Download as Card"
-                >
-                  <Download className="w-4 h-4" />
-                </button>
-              )}
-              <button 
-                onClick={(e) => {
-                  e.preventDefault();
-                  toggleBookmark(item.id);
-                }}
-                className="text-slate-400 hover:text-accent transition-colors p-1.5 rounded-full hover:bg-slate-100 cursor-pointer"
-                title={bookmarked ? "Remove Bookmark" : "Add Bookmark"}
-                aria-label="Toggle Bookmark"
-              >
-                <Bookmark 
-                  className={`w-5 h-5 transition-all ${bookmarked ? 'text-accent fill-accent' : 'text-slate-400 hover:text-accent'}`} 
+                <Bookmark
+                  className={`w-3.5 h-3.5 transition-colors ${
+                    bookmarked ? 'text-[#B2A07A] fill-[#B2A07A]' : ''
+                  }`}
                 />
               </button>
             </div>
           </div>
-        )}
 
-        {/* Content Body - Uniform height structure */}
-        <div className="p-4 sm:p-5 flex flex-col flex-1">
-          {hasPreviewBanner && (
-            <div className="flex items-center space-x-2 mb-1.5 text-primary/70">
-              <span className="text-[11px] font-semibold uppercase tracking-wider">{item.category}</span>
-            </div>
-          )}
+          {/* Playfair Display Title */}
+          <Link to={`/viewer/${item.id}`} className="block mb-2">
+            <h3
+              className="font-heading text-[18px] font-semibold text-[#222222] group-hover:text-[#8E7B55] line-clamp-2 leading-snug transition-colors"
+              title={toCurlyQuotes(item.title)}
+            >
+              {toCurlyQuotes(item.title)}
+            </h3>
+          </Link>
 
-          {/* Title with standardized 2-line height */}
-          <h3 className="font-heading text-base sm:text-lg font-bold text-[#231C16] group-hover:text-primary mb-1.5 line-clamp-2 leading-snug min-h-[2.85rem] transition-colors" title={toCurlyQuotes(item.title)}>
-            {toCurlyQuotes(item.title)}
-          </h3>
-
-          {/* Author or speaker with single line truncation and fixed height */}
-          {(item.author || item.speaker) ? (
-            <p className="text-[#746253] font-medium text-xs mb-2 line-clamp-1 truncate h-4" title={toCurlyQuotes(item.author || item.speaker)}>
+          {/* Author / Scholar Attribution */}
+          {(item.author || item.speaker) && (
+            <p
+              className="text-xs font-medium text-[#666666] mb-2.5 truncate"
+              title={toCurlyQuotes(item.author || item.speaker)}
+            >
               {toCurlyQuotes(item.author || item.speaker)}
             </p>
-          ) : (
-            <div className="h-4 mb-2" />
           )}
 
-          {/* Summary with standardized 2-line height */}
-          {item.summary ? (
-            <p className="text-[#483B30] font-serif leading-relaxed mb-3 text-xs sm:text-sm line-clamp-2 min-h-[2.5rem]">
-              {toCurlyQuotes(item.summary)}
+          {/* Excerpt */}
+          {(item.summary || item.englishText) && (
+            <p className="text-sm text-[#555555] leading-relaxed mb-4 line-clamp-2">
+              {toCurlyQuotes(item.summary || item.englishText || '')}
             </p>
-          ) : item.englishText ? (
-            <p className="text-[#483B30] font-serif leading-relaxed mb-3 text-xs sm:text-sm line-clamp-2 min-h-[2.5rem]">
-              {toCurlyQuotes(item.englishText)}
-            </p>
-          ) : (
-            <div className="min-h-[2.5rem] mb-3" />
           )}
 
-          {/* Footer Area - Pinned to bottom */}
-          <div className="mt-auto pt-3 border-t border-[#E7DFC9]/80 flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-[#867566] font-mono">{new Date(item.dateAdded).toLocaleDateString()}</span>
-              {hasProgress && progress?.currentPage && item.pages && (
-                <span className="text-[10px] font-semibold text-[#231C16] bg-[#F5EFE3] px-1.5 py-0.5 rounded font-mono">
-                  p. {progress.currentPage}
-                </span>
+          {/* Footer Action Row */}
+          <div className="mt-auto pt-3.5 border-t border-[#EEEEEE] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-[#777777] tabular-nums">
+              <span>{formattedDate}</span>
+              {hasProgress && progress?.currentPage && (
+                <>
+                  <span className="text-[#CCCCCC]">&middot;</span>
+                  <span className="text-[#222222] font-semibold">p. {progress.currentPage}</span>
+                </>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              {hasProgress ? (
-                <Link 
-                  to={`/viewer/${item.id}?resume=true`} 
-                  className="text-xs font-semibold text-white bg-primary hover:bg-primary/90 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
-                >
-                  <span>Resume</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              ) : (
-                <Link 
-                  to={`/viewer/${item.id}`} 
-                  className="text-xs font-semibold text-primary hover:text-accent transition-colors flex items-center gap-1"
-                >
-                  <span>{getReadText()}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              )}
-            </div>
+            {hasProgress ? (
+              <Link
+                to={`/viewer/${item.id}?resume=true`}
+                className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-white bg-[#222222] hover:bg-[#333333] px-2.5 py-1 rounded-[2px] transition-colors"
+              >
+                <span>Resume</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            ) : (
+              <Link
+                to={`/viewer/${item.id}`}
+                className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-[#222222] group-hover:text-[#8E7B55] transition-colors"
+              >
+                <span>{getReadText()}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
           </div>
         </div>
-      </div>
+      </article>
 
       {canMakeCard && (
         <CollectionCardModal

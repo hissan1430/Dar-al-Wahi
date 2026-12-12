@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { getDailyAthar, formatAtharDate } from '../data/dailyAthar';
 import { AtharShareModal } from './AtharShareModal';
-import { Sparkles, Share2, Copy, Check, BookOpen, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
+import { Share2, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { toCurlyQuotes } from '../utils/typography';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 export function DailyAtharCard() {
-  // Scheduled unique non-repeating niche Athār for today
   const athar = getDailyAthar();
   const todayFormatted = formatAtharDate();
 
@@ -14,14 +14,14 @@ export function DailyAtharCard() {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem('dar_daily_athar_collapsed');
-      return stored !== null ? stored === 'true' : false; // Default to open/expanded as requested
+      return stored !== null ? stored === 'true' : false;
     } catch {
       return false;
     }
   });
 
   const toggleCollapse = () => {
-    setIsCollapsed(prev => {
+    setIsCollapsed((prev) => {
       const next = !prev;
       try {
         localStorage.setItem('dar_daily_athar_collapsed', String(next));
@@ -34,43 +34,45 @@ export function DailyAtharCard() {
 
   const handleCopy = () => {
     const formatted = `${athar.arabicText}\n\n${athar.englishText}\n\n— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}\nReference: ${athar.source}\n\n[Dār al-Waḥī]`;
-    navigator.clipboard.writeText(formatted);
+    void copyTextToClipboard(formatted);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   };
 
   if (isCollapsed) {
     return (
-      <div 
+      <div
         id="daily-athar-collapsed-bar"
-        className="bg-[#FFFDF9] border border-[#E7DFC9] rounded-2xl px-4 sm:px-6 py-2.5 shadow-2xs flex items-center justify-between text-left transition-all hover:border-[#C19B53]/70"
+        className="bg-[#F8F8F8] border border-[#E5E5E5] border-l-2 border-l-[#B2A07A] rounded-[2px] px-4 sm:px-5 py-3 flex items-center justify-between gap-4 text-left transition-colors hover:border-[#CCCCCC]"
       >
         <button
           id="daily-athar-expand-full-trigger"
+          type="button"
           onClick={toggleCollapse}
-          className="flex-1 flex items-center gap-3 cursor-pointer text-left overflow-hidden mr-2 focus:outline-hidden"
-          title="Click to expand Athār of the Day"
+          className="flex-1 flex items-center gap-2.5 cursor-pointer text-left overflow-hidden min-w-0"
+          title="Expand Athār of the Day"
         >
-          <span className="p-1.5 rounded-xl bg-[#F5EFE3] text-[#7A5E2E] shrink-0 border border-[#E7DFC9]">
-            <Sparkles className="w-4 h-4 text-[#9A7536]" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E7B55] shrink-0">
+            Athār of the Day
           </span>
-          <div className="flex items-center gap-2 truncate text-xs">
-            <span className="font-bold uppercase tracking-wider text-[#3D2E22] shrink-0">Athār of the Day</span>
-            <span className="text-[#C5BAA9] hidden sm:inline">•</span>
-            <span className="text-[#5A493B] font-medium truncate hidden sm:inline">{toCurlyQuotes(athar.speaker)}</span>
-            <span className="text-[#C5BAA9] hidden md:inline">•</span>
-            <span className="text-[#7A695C] italic truncate hidden md:inline font-serif">“{toCurlyQuotes(athar.englishText.slice(0, 50))}...”</span>
-          </div>
+          <span className="text-[#CCCCCC] hidden sm:inline">&middot;</span>
+          <span className="text-xs font-semibold text-[#222222] truncate hidden sm:inline">
+            {toCurlyQuotes(athar.speaker)}
+          </span>
+          <span className="text-[#CCCCCC] hidden md:inline">&middot;</span>
+          <span className="text-xs text-[#666666] italic truncate hidden md:inline">
+            “{toCurlyQuotes(athar.englishText.slice(0, 64))}…”
+          </span>
         </button>
 
         <button
           id="daily-athar-show-btn"
+          type="button"
           onClick={toggleCollapse}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary hover:text-accent bg-[#F5EFE3] hover:bg-[#EAE1D1] border border-[#E7DFC9] rounded-xl transition-all shrink-0 cursor-pointer shadow-2xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-[#222222] hover:text-[#8E7B55] border border-[#E5E5E5] bg-white rounded-[2px] transition-colors shrink-0 cursor-pointer"
           title="Show Athār of the Day"
         >
-          <Eye className="w-3.5 h-3.5" />
-          <span>Show Athār</span>
+          <span>Expand</span>
           <ChevronDown className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -79,117 +81,102 @@ export function DailyAtharCard() {
 
   return (
     <>
-      <div 
+      <section
         id="daily-athar-card"
-        className="bg-[#FFFDF9] border border-[#E7DFC9] rounded-2xl p-5 sm:p-6 shadow-xs relative overflow-hidden text-left"
+        aria-label="Athār of the Day"
+        className="bg-[#F8F8F8] border border-[#E5E5E5] border-t-2 border-t-[#B2A07A] rounded-[2px] p-5 sm:p-7 text-left"
       >
-        {/* Top Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-[#E7DFC9]/80">
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-[#F5EFE3] text-[#7A5E2E] border border-[#E7DFC9]">
-              <Sparkles className="w-3.5 h-3.5 text-[#9A7536]" />
+        {/* Top Metadata & Utility Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#E5E5E5]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.12em]">
+            <span className="text-[#8E7B55]">Athār of the Day</span>
+            <span className="text-[#CCCCCC]">&middot;</span>
+            <span className="text-[#666666] font-medium normal-case tracking-normal text-xs">
+              {todayFormatted}
             </span>
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#3D2E22] flex flex-wrap items-center gap-2">
-                <span>Athār of the Day</span>
-                <span className="w-1 h-1 rounded-full bg-[#C19B53] hidden sm:inline-block" />
-                <span className="text-[11px] font-medium text-[#7A695C] tracking-normal">
-                  {todayFormatted}
-                </span>
-              </div>
-              <span className="text-[10px] font-semibold text-primary">
-                {athar.category}
-              </span>
-            </div>
+            <span className="text-[#CCCCCC]">&middot;</span>
+            <span className="text-[#222222]">{athar.category}</span>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex items-center gap-1.5">
-
+          <div className="flex items-center gap-2">
             <button
               id="daily-athar-copy-btn"
+              type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F5EFE3] hover:bg-[#EAE1D1] text-[#4A3B2F] text-xs font-medium rounded-lg transition-colors cursor-pointer border border-[#E7DFC9]"
-              title="Copy text & reference"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:border-[#222222] text-[#292929] text-xs font-medium rounded-[2px] transition-colors cursor-pointer border border-[#E5E5E5]"
+              title="Copy narration & citation"
             >
               {isCopied ? (
                 <>
-                  <Check className="w-3 h-3 text-emerald-600" />
-                  <span className="text-emerald-700 font-semibold text-[11px]">Copied!</span>
+                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="text-emerald-700 font-semibold">Copied</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3 h-3" />
-                  <span className="text-[11px]">Copy</span>
+                  <Copy className="w-3.5 h-3.5 text-[#666666]" />
+                  <span>Copy</span>
                 </>
               )}
             </button>
 
             <button
               id="daily-athar-share-btn"
+              type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className="inline-flex items-center gap-1 px-3 py-1 bg-primary text-white text-xs font-medium rounded-lg hover:bg-primary/90 transition-all shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#222222] hover:bg-[#333333] text-white text-xs font-medium rounded-[2px] transition-colors cursor-pointer"
             >
-              <Share2 className="w-3 h-3" />
-              <span className="text-[11px]">Share</span>
+              <Share2 className="w-3.5 h-3.5 text-[#B2A07A]" />
+              <span>Share Card</span>
             </button>
 
             <button
               id="daily-athar-minimize-btn"
+              type="button"
               onClick={toggleCollapse}
-              className="inline-flex items-center gap-1 px-2 py-1 bg-[#F5EFE3] hover:bg-[#EAE1D1] text-[#4A3B2F] hover:text-primary text-xs font-medium rounded-lg transition-colors cursor-pointer border border-[#E7DFC9]"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:border-[#222222] text-[#666666] hover:text-[#222222] text-xs font-medium rounded-[2px] transition-colors cursor-pointer border border-[#E5E5E5]"
               title="Minimize Athār of the Day"
             >
-              <EyeOff className="w-3 h-3" />
-              <span className="text-[11px] hidden sm:inline">Hide</span>
-              <ChevronUp className="w-3 h-3" />
+              <span className="hidden sm:inline">Hide</span>
+              <ChevronUp className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Single Athār Content */}
-        <div className="space-y-3.5">
-          {/* Arabic Matn */}
-          <div className="text-right">
-            <p 
+        {/* Narration Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+          <div className="lg:col-span-6 lg:order-2 text-right">
+            <p
               dir="rtl"
-              className="font-arabic text-xl sm:text-2xl leading-[2.3] font-semibold text-[#1E1710]"
+              className="font-arabic text-xl sm:text-[23px] leading-[2.25] font-normal text-[#222222]"
             >
               {athar.arabicText}
             </p>
           </div>
 
-          {/* English Translation */}
-          <div>
-            <p className="font-serif text-sm sm:text-base text-[#3E3125] leading-relaxed">
-              {toCurlyQuotes(athar.englishText)}
+          <div className="lg:col-span-6 lg:order-1 space-y-4">
+            <p className="font-serif text-[17px] sm:text-[19px] text-[#292929] leading-[1.78]">
+              “{toCurlyQuotes(athar.englishText)}”
             </p>
-          </div>
 
-          {/* Attribution & Reference */}
-          <div className="pt-3 border-t border-[#E7DFC9]/80 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 text-xs">
-            <div>
-              <span className="font-heading text-xs font-bold text-primary">
-                {toCurlyQuotes(athar.speaker)}
-              </span>
-              {athar.speakerTitle && (
-                <span className="text-[#7A695C] ml-1 text-[11px] italic">
-                  — {toCurlyQuotes(athar.speakerTitle)}
+            <div className="pt-3 border-t border-[#E5E5E5] space-y-1 text-xs">
+              <div className="text-[#222222]">
+                <span className="font-heading font-semibold text-sm">
+                  {toCurlyQuotes(athar.speaker)}
                 </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[#5A493B] bg-[#F5EFE3] px-2.5 py-1 rounded-md border border-[#E7DFC9] text-[11px]">
-              <BookOpen className="w-3 h-3 text-amber-800 shrink-0" />
-              <span className="font-medium text-slate-700">
-                Source: <span className="text-amber-950 font-semibold">{toCurlyQuotes(athar.source)}</span>
-              </span>
+                {athar.speakerTitle && (
+                  <span className="text-[#666666] ml-1.5 italic">
+                    — {toCurlyQuotes(athar.speakerTitle)}
+                  </span>
+                )}
+              </div>
+              <div className="text-[#666666]">
+                Reference: <span className="text-[#292929] font-medium">{toCurlyQuotes(athar.source)}</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Poster Generation Modal */}
       <AtharShareModal
         athar={athar}
         isOpen={isShareModalOpen}

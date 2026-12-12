@@ -161,7 +161,7 @@ CRITICAL: Be extremely robust to different English transliterations of Arabic wo
 
       const ai = getGenAI();
       const response = await ai.models.generateContent({
-        model: "gemini-3.8-flash",
+        model: "gemini-2.5-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -248,7 +248,7 @@ CRITICAL: Be extremely robust to different English transliterations of Arabic wo
         }
       }
     }));
-    app.get('*', (req, res) => {
+    app.get('*', (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');

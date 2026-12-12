@@ -1,4 +1,4 @@
-import { Search, Bookmark, ArrowLeft, Menu, BookOpen } from 'lucide-react';
+import { Search, Menu } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Sidebar } from './Sidebar';
@@ -9,75 +9,107 @@ interface HeaderProps {
   onSearch?: (query: string) => void;
 }
 
-export function Header({ onSearch }: HeaderProps) {
+export function Header(_props: HeaderProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const isHome = location.pathname === '/';
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { bookmarks } = useBookmarks();
+
+  const isActive = (path: string) => {
+    if (path === '/') return location.pathname === '/';
+    return location.pathname.startsWith(path);
+  };
+
+  const navLinks = [
+    { to: '/', label: 'Home' },
+    { to: '/search', label: 'Library' },
+    { to: '/glossary', label: 'Glossary' },
+    {
+      to: '/bookmarks',
+      label: bookmarks.length > 0 ? `Bookmarks (${bookmarks.length})` : 'Bookmarks',
+    },
+    { to: '/notes', label: 'Notes' },
+  ];
+
+  const handleSearchAction = () => {
+    if (location.pathname === '/') {
+      const searchEl = document.getElementById('editorial-home-search');
+      if (searchEl) {
+        searchEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        searchEl.focus();
+        return;
+      }
+    }
+    navigate('/search');
+  };
 
   return (
     <>
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-      <header className="bg-primary text-background shadow-xs border-b border-primary/20 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-2 sm:py-3 min-h-[60px] sm:min-h-[88px] relative">
-            
-            {/* Left Actions (Hamburger & Back Button) */}
-            <div className="flex items-center gap-1 sm:gap-2 z-10 shrink-0 min-w-[70px] sm:min-w-[120px] justify-start">
-              <button 
+      <header className="bg-[#222222] text-white border-b border-[#333333] sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-15 sm:h-16 gap-4">
+            {/* Zone 1: Menu Trigger + Brand */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="flex items-center justify-center text-accent/90 hover:text-white transition-colors p-2 sm:p-2.5 rounded-lg hover:bg-white/10 active:bg-white/15 cursor-pointer touch-manipulation"
-                title="Open Menu"
-                aria-label="Open navigation menu"
+                className="flex items-center justify-center text-white/80 hover:text-[#B2A07A] transition-colors p-2 -ml-2 rounded-[2px] hover:bg-white/5 cursor-pointer touch-manipulation"
+                title="Browse Archive & Categories"
+                aria-label="Open navigation drawer"
               >
-                <Menu className="w-5 h-5 sm:w-5 sm:h-5" />
+                <Menu className="w-5 h-5" />
               </button>
-              
-              {!isHome && (
-                <Link 
-                  to="/"
-                  className="flex items-center gap-1 text-accent/90 hover:text-white transition-colors p-2 sm:p-2.5 rounded-lg hover:bg-white/10 active:bg-white/15 cursor-pointer touch-manipulation"
-                  title="Return to Home"
-                  aria-label="Return to Home"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span className="font-medium text-xs hidden md:inline-block">Home</span>
-                </Link>
-              )}
-            </div>
 
-            {/* Logo / Title - Absolutely Centered Across All Viewports (Mobile & Desktop) */}
-            <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <Link 
-                to="/" 
-                className="pointer-events-auto flex items-center justify-center group transition-transform active:scale-95 hover:scale-[1.01]"
+              <Link
+                to="/"
+                className="flex items-center hover:opacity-95 transition-opacity"
+                aria-label="Dār al-Waḥī Home"
               >
                 <Logo variant="horizontal" theme="light" />
               </Link>
             </div>
 
-            {/* Right Actions */}
-            <div className="flex items-center space-x-1 sm:space-x-2 z-10 shrink-0 justify-end">
-              <Link to="/glossary" className="hidden sm:flex items-center gap-1.5 text-accent/90 hover:text-white transition-colors px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-xs font-medium touch-manipulation" title="Classical Glossary">
-                <BookOpen className="w-4 h-4" />
-                <span>Glossary</span>
-              </Link>
-              <Link to="/bookmarks" className="flex items-center gap-1.5 text-accent/90 hover:text-white transition-colors p-2 sm:px-2.5 sm:py-1.5 rounded-lg hover:bg-white/10 text-xs font-medium touch-manipulation relative" title="My Bookmarks">
-                <div className="relative">
-                  <Bookmark className={`w-5 h-5 sm:w-4 sm:h-4 transition-colors ${bookmarks.length > 0 ? 'fill-accent text-accent' : ''}`} />
-                  {bookmarks.length > 0 && (
-                    <span className="absolute -top-1.5 -right-2 bg-accent text-primary font-bold text-[9px] w-4 h-4 rounded-full flex items-center justify-center leading-none shadow-xs">
-                      {bookmarks.length}
-                    </span>
-                  )}
-                </div>
-                <span className="hidden sm:inline-block">Bookmarks</span>
-              </Link>
+            {/* Zone 2: Center Single-Line Navigation */}
+            <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-6 lg:gap-7">
+              {navLinks.map((item) => {
+                const active = isActive(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`relative py-5 text-[13px] font-semibold uppercase tracking-[0.08em] whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                      active
+                        ? 'text-[#B2A07A]'
+                        : 'text-white/80 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                    {active && (
+                      <span
+                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B2A07A]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Zone 3: Single Primary Action */}
+            <div className="flex items-center shrink-0">
+              <button
+                type="button"
+                onClick={handleSearchAction}
+                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/90 hover:text-white border border-white/20 hover:border-[#B2A07A] bg-transparent hover:bg-white/5 rounded-[2px] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                aria-label="Search Library"
+              >
+                <Search className="w-3.5 h-3.5 text-[#B2A07A]" />
+                <span className="hidden sm:inline">Search</span>
+              </button>
             </div>
           </div>
-      </div>
-    </header>
-  </>
+        </div>
+      </header>
+    </>
   );
 }

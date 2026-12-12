@@ -1,12 +1,9 @@
 import { ContentItem } from '../data';
 import {
   PosterTheme,
-  CardAspect,
-  CardTemplate,
   CardOptions,
   ASPECT_CONFIGS,
   wrapText,
-  THEMES
 } from './atharCanvasGenerator';
 import { toCurlyQuotes } from './typography';
 
@@ -303,7 +300,7 @@ export async function generateCollectionCardCanvas(
     ctx.strokeRect(marginX, marginY, W - marginX * 2, H - marginY * 2);
 
     // Decorative quote watermark
-    ctx.font = 'bold 240px "Playfair Display", Georgia, serif';
+    ctx.font = 'bold 240px "EB Garamond", Georgia, serif';
     ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -328,13 +325,13 @@ export async function generateCollectionCardCanvas(
     ? `DĀR AL-WAḤĪ  •  ${translatorTag}`
     : 'DĀR AL-WAḤĪ';
 
-  ctx.font = 'bold 18px "Playfair Display", "Times New Roman", serif';
+  ctx.font = 'bold 18px "EB Garamond", "Times New Roman", serif';
   ctx.fillStyle = palette.headerTag;
   ctx.textAlign = 'left';
   ctx.letterSpacing = '3px';
   ctx.fillText(headerBrand, contentLeft, headerY);
 
-  ctx.font = '500 18px "Lora", Georgia, serif';
+  ctx.font = '500 18px "EB Garamond", Georgia, serif';
   ctx.fillStyle = palette.headerCategory;
   ctx.textAlign = 'right';
   ctx.letterSpacing = '1px';
@@ -365,16 +362,16 @@ export async function generateCollectionCardCanvas(
   // Author or Speaker (Left)
   const primaryAttribution = item.author || item.speaker || 'Classical Statement';
   ctx.textAlign = 'left';
-  ctx.font = 'bold 24px "Playfair Display", "Times New Roman", serif';
+  ctx.font = 'bold 24px "EB Garamond", "Times New Roman", serif';
   ctx.fillStyle = palette.authorColor;
   ctx.fillText(primaryAttribution, contentLeft, footerLine1Y);
 
   if (item.speaker && item.author) {
-    ctx.font = 'italic 18px "Lora", Georgia, serif';
+    ctx.font = 'italic 18px "EB Garamond", Georgia, serif';
     ctx.fillStyle = palette.translatorColor;
     ctx.fillText(`Delivered by ${item.speaker}`, contentLeft, footerLine2Y);
   } else if (item.translator && item.translator !== 'None') {
-    ctx.font = 'italic 18px "Lora", Georgia, serif';
+    ctx.font = 'italic 18px "EB Garamond", Georgia, serif';
     ctx.fillStyle = palette.translatorColor;
     const translatorShort = item.translatorName
       ? item.translatorName
@@ -388,13 +385,13 @@ export async function generateCollectionCardCanvas(
   if (item.citation) {
     ctx.textAlign = 'right';
     const citationSize = item.citation.length > 50 ? 16 : 19;
-    ctx.font = `italic ${citationSize}px "Lora", Georgia, serif`;
+    ctx.font = `italic ${citationSize}px "EB Garamond", Georgia, serif`;
     ctx.fillStyle = palette.citationColor;
     ctx.fillText(item.citation, contentRight, footerLine1Y);
   }
 
   ctx.textAlign = 'right';
-  ctx.font = 'bold 15px "Playfair Display", serif';
+  ctx.font = 'bold 15px "EB Garamond", serif';
   ctx.fillStyle = palette.brandingColor;
   ctx.letterSpacing = '2px';
   ctx.fillText('DĀR AL-WAḤĪ', contentRight, footerLine2Y);
@@ -433,7 +430,7 @@ export async function generateCollectionCardCanvas(
     // Title
     ctx.textAlign = 'left';
     ctx.fillStyle = palette.authorColor;
-    ctx.font = 'bold 28px "Playfair Display", "Times New Roman", serif';
+    ctx.font = 'bold 28px "EB Garamond", "Times New Roman", serif';
     const titleLines = wrapText(ctx, item.title, rightColWidth);
 
     // Arabic text
@@ -445,7 +442,7 @@ export async function generateCollectionCardCanvas(
     // English text
     let engFontSize = englishSource.length > 450 ? 18 : englishSource.length > 220 ? 21 : 24;
     let engLineHeight = Math.round(engFontSize * 1.6);
-    ctx.font = `italic ${engFontSize}px "Lora", Georgia, serif`;
+    ctx.font = `italic ${engFontSize}px "EB Garamond", Georgia, serif`;
     const englishLines = wrapText(ctx, englishSource, rightColWidth);
 
     // Calculate total height
@@ -460,7 +457,7 @@ export async function generateCollectionCardCanvas(
 
     // Render Title
     ctx.fillStyle = palette.authorColor;
-    ctx.font = 'bold 28px "Playfair Display", "Times New Roman", serif';
+    ctx.font = 'bold 28px "EB Garamond", "Times New Roman", serif';
     for (const tLine of titleLines) {
       ctx.fillText(tLine, rightColLeft, textY);
       textY += 36;
@@ -493,7 +490,7 @@ export async function generateCollectionCardCanvas(
     // Render English Translation
     ctx.textAlign = 'left';
     ctx.fillStyle = palette.englishColor;
-    ctx.font = `italic ${engFontSize}px "Lora", Georgia, serif`;
+    ctx.font = `italic ${engFontSize}px "EB Garamond", Georgia, serif`;
     for (const eLine of englishLines) {
       ctx.fillText(eLine, rightColLeft, textY);
       textY += engLineHeight;
@@ -526,7 +523,7 @@ export async function generateCollectionCardCanvas(
     ctx.textAlign = 'center';
     ctx.fillStyle = palette.authorColor;
     const titleSize = isStory ? 32 : isLandscape ? 28 : 26;
-    ctx.font = `bold ${titleSize}px "Playfair Display", "Times New Roman", serif`;
+    ctx.font = `bold ${titleSize}px "EB Garamond", "Times New Roman", serif`;
     const titleLines = wrapText(ctx, item.title, contentWidth - 40);
 
     // Arabic text
@@ -546,7 +543,7 @@ export async function generateCollectionCardCanvas(
       engFontSize = isStory ? 20 : 18;
       engLineHeight = Math.round(engFontSize * 1.55);
     }
-    ctx.font = `italic ${engFontSize}px "Lora", Georgia, serif`;
+    ctx.font = `italic ${engFontSize}px "EB Garamond", Georgia, serif`;
     const englishLines = wrapText(ctx, englishSource, contentWidth - 40);
 
     // Measure total text height and vertically balance it
@@ -562,7 +559,7 @@ export async function generateCollectionCardCanvas(
     // Render Title
     ctx.textAlign = 'center';
     ctx.fillStyle = palette.authorColor;
-    ctx.font = `bold ${titleSize}px "Playfair Display", "Times New Roman", serif`;
+    ctx.font = `bold ${titleSize}px "EB Garamond", "Times New Roman", serif`;
     for (const tLine of titleLines) {
       ctx.fillText(tLine, W / 2, currentY);
       currentY += titleSize + 8;
@@ -603,7 +600,7 @@ export async function generateCollectionCardCanvas(
     // Render English Translation
     ctx.textAlign = 'center';
     ctx.fillStyle = palette.englishColor;
-    ctx.font = `italic ${engFontSize}px "Lora", Georgia, serif`;
+    ctx.font = `italic ${engFontSize}px "EB Garamond", Georgia, serif`;
     for (const eLine of englishLines) {
       ctx.fillText(eLine, W / 2, currentY);
       currentY += engLineHeight;
