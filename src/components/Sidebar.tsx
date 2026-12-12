@@ -1,6 +1,6 @@
 import { X, Bookmark, Library, ChevronDown, Users, Layers, Newspaper, PlayCircle, Headphones, Download, Quote, BookOpen, PenTool } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { Logo } from './Logo';
 
@@ -31,6 +31,20 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [openFormatDropdown, setOpenFormatDropdown] = useState<string | null>(null);
   const [isTranslatorsOpen, setIsTranslatorsOpen] = useState(true);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(true);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   const handleFormatNav = (tag: string, translator: string = 'all') => {
     const params = new URLSearchParams();
@@ -68,11 +82,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* Drawer */}
       <aside
         aria-label="Archive Navigation"
-        className={`fixed inset-y-0 left-0 w-72 sm:w-80 bg-white text-[#292929] border-r border-[#E5E5E5] shadow-xl transform transition-transform duration-200 ease-out z-50 overflow-y-auto flex flex-col ${
+        className={`fixed inset-y-0 left-0 w-[84vw] max-w-80 bg-white text-[#292929] border-r border-[#E5E5E5] shadow-xl transform transition-transform duration-200 ease-out z-50 overflow-y-auto overscroll-contain flex flex-col ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex justify-between items-center px-6 py-4 bg-[#222222] text-white border-b border-[#333333]">
+        <div className="flex justify-between items-center px-5 py-3.5 bg-[#222222] text-white border-b border-[#333333] sticky top-0 z-10">
           <Link
             to="/"
             onClick={onClose}
@@ -82,15 +96,16 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <span className="font-brand text-[18px] font-bold tracking-normal">Dār al-Waḥī</span>
           </Link>
           <button
+            type="button"
             onClick={onClose}
-            className="text-white/70 hover:text-white transition-colors p-1.5 cursor-pointer"
+            className="flex items-center justify-center min-h-[44px] min-w-[44px] -mr-2 text-white/80 hover:text-white transition-colors cursor-pointer touch-manipulation"
             aria-label="Close sidebar"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex-1 py-6 px-6 space-y-7">
+        <div className="flex-1 py-6 px-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] space-y-7">
           {/* PERSONAL STUDY */}
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold text-[#666666] tracking-[0.12em] uppercase mb-3 pb-2 border-b border-[#E5E5E5]">

@@ -204,59 +204,62 @@ export function Notes() {
             return (
               <article
                 key={note.documentId}
-                className={`bg-white border rounded-[2px] p-5 sm:p-6 transition-colors ${
+                className={`bg-white border rounded-[2px] p-4 sm:p-6 transition-colors ${
                   isSelected ? 'border-[#B2A07A]' : 'border-[#E5E5E5]'
                 }`}
               >
-                <div className="flex items-start gap-4">
-                  <button
-                    type="button"
-                    onClick={() => toggleSelect(note.documentId)}
-                    className="mt-1 flex-shrink-0 text-[#888888] hover:text-[#222222] transition-colors cursor-pointer"
-                    title={isSelected ? 'Exclude from bulk export' : 'Include in bulk export'}
-                    aria-label="Toggle note selection"
-                  >
-                    {isSelected ? (
-                      <CheckSquare className="w-4 h-4 text-[#222222]" />
-                    ) : (
-                      <Square className="w-4 h-4 text-[#CCCCCC]" />
-                    )}
-                  </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-4">
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleSelect(note.documentId)}
+                      className="flex items-center justify-center min-w-[36px] min-h-[36px] -ml-2 -mt-1 flex-shrink-0 text-[#888888] hover:text-[#222222] transition-colors cursor-pointer touch-manipulation"
+                      title={isSelected ? 'Exclude from bulk export' : 'Include in bulk export'}
+                      aria-label="Toggle note selection"
+                    >
+                      {isSelected ? (
+                        <CheckSquare className="w-4 h-4 text-[#222222]" />
+                      ) : (
+                        <Square className="w-4 h-4 text-[#CCCCCC]" />
+                      )}
+                    </button>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] font-semibold uppercase tracking-[0.1em]">
-                      <span className="text-[#8E7B55]">{note.category}</span>
-                      <span className="text-[#777777] font-normal normal-case tracking-normal text-xs tabular-nums">
-                        {new Date(note.lastUpdated).toLocaleDateString('en-GB', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] font-semibold uppercase tracking-[0.1em]">
+                        <span className="text-[#8E7B55]">{note.category}</span>
+                        <span className="text-[#777777] font-normal normal-case tracking-normal text-xs tabular-nums">
+                          {new Date(note.lastUpdated).toLocaleDateString('en-GB', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                      </div>
+
+                      <h2 className="font-heading text-lg sm:text-xl font-semibold text-[#222222] mb-1">
+                        {note.title}
+                      </h2>
+                      <p className="text-xs text-[#666666] mb-3.5">By {note.author}</p>
+
+                      <div className="bg-[#F8F8F8] border border-[#E5E5E5] p-3.5 sm:p-5 rounded-[2px]">
+                        <div
+                          className="note-rich-text rich-text-editor text-[#292929] text-sm leading-relaxed break-words"
+                          dangerouslySetInnerHTML={{ __html: note.content }}
+                        />
+                      </div>
+
+                      <p className="mt-3 text-xs text-[#666666] italic">Reference: {note.citation}</p>
                     </div>
-
-                    <h2 className="font-heading text-xl font-semibold text-[#222222] mb-1">
-                      {note.title}
-                    </h2>
-                    <p className="text-xs text-[#666666] mb-4">By {note.author}</p>
-
-                    <div className="bg-[#F8F8F8] border border-[#E5E5E5] border-l-2 border-l-[#B2A07A] p-4 sm:p-5 rounded-[2px]">
-                      <div
-                        className="note-rich-text rich-text-editor text-[#292929] text-sm leading-relaxed"
-                        dangerouslySetInnerHTML={{ __html: note.content }}
-                      />
-                    </div>
-
-                    <p className="mt-3 text-xs text-[#666666] italic">Reference: {note.citation}</p>
                   </div>
 
-                  <div className="flex flex-col items-center gap-1 pl-3 border-l border-[#EEEEEE] flex-shrink-0 print:hidden">
+                  <div className="flex flex-row sm:flex-col items-center justify-end sm:justify-start gap-1.5 sm:gap-1 pt-3 sm:pt-0 sm:pl-3 border-t sm:border-t-0 sm:border-l border-[#EEEEEE] flex-shrink-0 print:hidden">
                     <button
                       type="button"
                       onClick={(e) => handleExportSingle(note, e)}
                       disabled={isSingleExporting}
-                      className="p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer"
+                      className="flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer touch-manipulation"
                       title="Export note to PDF"
+                      aria-label="Export note to PDF"
                     >
                       {isSingleExporting ? (
                         <Loader2 className="w-4 h-4 animate-spin text-[#8E7B55]" />
@@ -268,8 +271,9 @@ export function Notes() {
                     <button
                       type="button"
                       onClick={() => handleShare(note)}
-                      className="p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer"
+                      className="flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer touch-manipulation"
                       title="Share or Copy note"
+                      aria-label="Share or Copy note"
                     >
                       {copiedId === note.documentId ? (
                         <Check className="w-4 h-4 text-emerald-700" />
@@ -280,8 +284,9 @@ export function Notes() {
 
                     <Link
                       to={`/viewer/${note.documentId}`}
-                      className="p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors"
+                      className="flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors touch-manipulation"
                       title="Open publication"
+                      aria-label="Open publication"
                     >
                       <ArrowRight className="w-4 h-4" />
                     </Link>
@@ -289,8 +294,9 @@ export function Notes() {
                     <button
                       type="button"
                       onClick={() => deleteNote(note.documentId)}
-                      className="p-2 text-[#888888] hover:text-red-700 hover:bg-red-50 rounded-[2px] transition-colors cursor-pointer"
+                      className="flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 text-[#888888] hover:text-red-700 hover:bg-red-50 rounded-[2px] transition-colors cursor-pointer touch-manipulation"
                       title="Delete note"
+                      aria-label="Delete note"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

@@ -211,8 +211,8 @@ export function SearchBar({
 
   return (
     <div ref={searchContainerRef} className="w-full relative z-30">
-      <div className="flex items-stretch border border-[#D8D8D8] focus-within:border-[#222222] bg-white rounded-[2px] transition-colors">
-        <div className="pl-3.5 flex items-center pointer-events-none text-[#666666]">
+      <div className="flex items-stretch border border-[#D8D8D8] focus-within:border-[#222222] bg-white rounded-[2px] transition-colors min-h-[44px]">
+        <div className="pl-3 sm:pl-3.5 flex items-center pointer-events-none text-[#666666]">
           <Search className="h-4 w-4" />
         </div>
         <input
@@ -223,16 +223,16 @@ export function SearchBar({
           onChange={(e) => setSearchQuery(e.target.value)}
           onFocus={() => setIsSearchFocused(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Search treatises, āthār, Arabic matn, scholars..."
-          className="flex-1 min-w-0 px-3 py-2.5 bg-transparent text-[#292929] text-sm placeholder-[#888888] focus:outline-none"
+          placeholder="Search treatises, āthār, scholars…"
+          className="flex-1 min-w-0 px-2.5 sm:px-3 py-2.5 bg-transparent text-[#292929] text-base sm:text-sm placeholder-[#888888] focus:outline-none"
           autoComplete="off"
         />
 
-        <div className="flex items-center gap-1 pr-1 py-1">
+        <div className="flex items-center gap-0.5 sm:gap-1 pr-1 py-1 shrink-0">
           <button
             type="button"
             onClick={() => setShowDiacriticsPad((prev) => !prev)}
-            className={`px-2 py-1.5 text-xs rounded-[2px] transition-colors cursor-pointer font-arabic ${
+            className={`min-h-[36px] min-w-[36px] px-2 py-1.5 text-sm sm:text-xs rounded-[2px] transition-colors cursor-pointer font-arabic touch-manipulation flex items-center justify-center ${
               showDiacriticsPad
                 ? 'bg-[#222222] text-[#B2A07A]'
                 : 'text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8]'
@@ -247,10 +247,10 @@ export function SearchBar({
             <button
               type="button"
               onClick={handleClearSearch}
-              className="p-1.5 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors cursor-pointer touch-manipulation"
               aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             </button>
           )}
 
@@ -258,10 +258,15 @@ export function SearchBar({
             type="button"
             onClick={() => handleSearch()}
             disabled={isSearching || !searchQuery.trim()}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-[#222222] hover:bg-[#333333] text-white rounded-[2px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-semibold text-xs uppercase tracking-[0.06em] cursor-pointer whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 min-h-[36px] px-3 sm:px-4 py-1.5 bg-[#222222] hover:bg-[#333333] text-white rounded-[2px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-semibold text-xs uppercase tracking-[0.06em] cursor-pointer whitespace-nowrap touch-manipulation"
+            aria-label="Submit search"
           >
-            {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-            <span>Search</span>
+            {isSearching ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <ArrowRight className="w-4 h-4 sm:hidden text-[#B2A07A]" />
+            )}
+            <span className="hidden sm:inline">Search</span>
           </button>
         </div>
       </div>
@@ -298,7 +303,7 @@ export function SearchBar({
 
       {/* Live Smart Suggestions Dropdown */}
       {showLiveDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#E5E5E5] rounded-[2px] shadow-md overflow-hidden flex flex-col text-left z-50">
+        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#E5E5E5] rounded-[2px] shadow-md overflow-hidden flex flex-col text-left z-50 max-h-[60dvh] overflow-y-auto">
           <div className="px-4 py-2 bg-[#F8F8F8] border-b border-[#E5E5E5] text-[11px] font-semibold text-[#666666] uppercase tracking-[0.1em]">
             Matching Publications
           </div>

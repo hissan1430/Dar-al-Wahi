@@ -36,12 +36,27 @@
     --accent-gold-ink: #8E7B55;
   }
 
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     font-family: var(--font-body);
     font-optical-sizing: auto;
     background-color: var(--color-background);
     color: var(--color-ink);
     line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  /* Prevent iOS Safari automatic zoom when tapping form inputs */
+  @media (max-width: 640px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -258,4 +273,13 @@
 sup[data-fn-target]:hover {
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* Hide native scrollbars on horizontal touch tab strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

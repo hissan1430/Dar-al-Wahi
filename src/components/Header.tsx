@@ -46,14 +46,15 @@ export function Header(_props: HeaderProps) {
   return (
     <>
       <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-      <header className="bg-[#222222] text-white border-b border-[#333333] sticky top-0 z-30">
+      <header className="bg-[#222222] text-white border-b border-[#333333] md:sticky md:top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-15 sm:h-16 gap-4">
+          <div className="flex items-center justify-between h-14 sm:h-16 gap-3 sm:gap-4">
             {/* Zone 1: Menu Trigger + Brand */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
               <button
+                type="button"
                 onClick={() => setIsSidebarOpen(true)}
-                className="flex items-center justify-center text-white/80 hover:text-[#B2A07A] transition-colors p-2 -ml-2 rounded-[2px] hover:bg-white/5 cursor-pointer touch-manipulation"
+                className="flex items-center justify-center min-h-[44px] min-w-[44px] text-white/85 hover:text-[#B2A07A] transition-colors -ml-2.5 rounded-[2px] hover:bg-white/5 cursor-pointer touch-manipulation"
                 title="Browse Archive & Categories"
                 aria-label="Open navigation drawer"
               >
@@ -100,10 +101,10 @@ export function Header(_props: HeaderProps) {
               <button
                 type="button"
                 onClick={handleSearchAction}
-                className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/90 hover:text-white border border-white/20 hover:border-[#B2A07A] bg-transparent hover:bg-white/5 rounded-[2px] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 px-2.5 sm:px-3.5 py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/90 hover:text-white border border-white/20 hover:border-[#B2A07A] bg-transparent hover:bg-white/5 rounded-[2px] transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
                 aria-label="Search Library"
               >
-                <Search className="w-3.5 h-3.5 text-[#B2A07A]" />
+                <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#B2A07A]" />
                 <span className="hidden sm:inline">Search</span>
               </button>
             </div>

@@ -229,7 +229,7 @@ export function Home() {
                   </p>
                 )}
 
-                <div className="flex items-center justify-between pt-4 border-t border-[#EEEEEE]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#EEEEEE]">
                   <span className="text-xs text-[#777777] tabular-nums">
                     {new Date(lead.dateAdded).toLocaleDateString('en-GB', {
                       day: 'numeric',
@@ -239,7 +239,7 @@ export function Home() {
                   </span>
                   <Link
                     to={`/viewer/${lead.id}`}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.08em] rounded-[2px] transition-colors"
+                    className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.08em] rounded-[2px] transition-colors whitespace-nowrap"
                   >
                     <span>Read Publication</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[#B2A07A]" />
@@ -278,25 +278,26 @@ export function Home() {
                 <div
                   role="group"
                   aria-label="Filter by translator"
-                  className="inline-flex items-center border border-[#E5E5E5] rounded-[2px] bg-[#F8F8F8] self-start sm:self-auto"
+                  className="grid grid-cols-3 sm:inline-flex items-center border border-[#E5E5E5] rounded-[2px] bg-[#F8F8F8] w-full sm:w-auto"
                 >
                   {[
-                    { id: 'all', label: 'All Translators' },
-                    { id: 'Abu_Talhah', label: 'Abū Ṭalḥah' },
-                    { id: 'Abu_Mundhir', label: 'Abū Mundhir' },
+                    { id: 'all', label: 'All Translators', shortLabel: 'All' },
+                    { id: 'Abu_Talhah', label: 'Abū Ṭalḥah', shortLabel: 'Abū Ṭalḥah' },
+                    { id: 'Abu_Mundhir', label: 'Abū Mundhir', shortLabel: 'Abū Mundhir' },
                   ].map((tr) => (
                     <button
                       key={tr.id}
                       id={`home-translator-${tr.id.toLowerCase().replace('_', '-')}`}
                       type="button"
                       onClick={() => setActiveTranslator(tr.id as TranslatorFilter)}
-                      className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[40px] sm:min-h-0 px-2 sm:px-3 py-2 sm:py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap truncate touch-manipulation ${
                         activeTranslator === tr.id
                           ? 'bg-[#222222] text-white'
                           : 'text-[#666666] hover:text-[#222222]'
                       }`}
                     >
-                      {tr.label}
+                      <span className="sm:hidden">{tr.shortLabel}</span>
+                      <span className="hidden sm:inline">{tr.label}</span>
                     </button>
                   ))}
                 </div>
@@ -304,7 +305,7 @@ export function Home() {
             </div>
 
             {/* Format Underline Tabs */}
-            <div className="border-b border-[#E5E5E5] overflow-x-auto">
+            <div className="border-b border-[#E5E5E5] overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
               <div className="flex items-center gap-5 sm:gap-7 min-w-max">
                 {FORMAT_TABS.map((tab) => {
                   const active = activeType === tab.id;
@@ -314,7 +315,7 @@ export function Home() {
                       id={`home-type-${tab.id.replace(/\s+/g, '-')}`}
                       type="button"
                       onClick={() => setActiveType(tab.id)}
-                      className={`pb-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`py-2.5 sm:pt-0 sm:pb-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer whitespace-nowrap touch-manipulation ${
                         active
                           ? 'border-[#B2A07A] text-[#222222]'
                           : 'border-transparent text-[#666666] hover:text-[#222222]'

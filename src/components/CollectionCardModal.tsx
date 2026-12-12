@@ -469,12 +469,12 @@ export function CollectionCardModal({ item, isOpen, onClose }: CollectionCardMod
             )}
           </button>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto order-1 sm:order-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto order-1 sm:order-2 pb-[env(safe-area-inset-bottom)] sm:pb-0">
             <button
               type="button"
               onClick={handleOpenImageInNewTab}
               disabled={isGenerating}
-              className="px-3 py-2 bg-[#F8F8F8] hover:border-[#222222] border border-[#E5E5E5] text-[#292929] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+              className="flex-1 sm:flex-initial justify-center px-3 min-h-[40px] sm:min-h-0 py-2 bg-[#F8F8F8] hover:border-[#222222] border border-[#E5E5E5] text-[#292929] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Preview PNG</span>
@@ -484,7 +484,7 @@ export function CollectionCardModal({ item, isOpen, onClose }: CollectionCardMod
               type="button"
               onClick={handleCopyImage}
               disabled={isGenerating}
-              className="px-3 py-2 bg-[#F8F8F8] hover:border-[#222222] border border-[#E5E5E5] text-[#292929] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer"
+              className="flex-1 sm:flex-initial justify-center px-3 min-h-[40px] sm:min-h-0 py-2 bg-[#F8F8F8] hover:border-[#222222] border border-[#E5E5E5] text-[#292929] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {copiedImage ? (
                 <>
@@ -503,7 +503,7 @@ export function CollectionCardModal({ item, isOpen, onClose }: CollectionCardMod
               type="button"
               onClick={handleDownload}
               disabled={isGenerating}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.06em] rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[42px] sm:min-h-0 py-2 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.06em] rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {isGenerating ? (
                 <>

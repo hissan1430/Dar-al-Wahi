@@ -15,6 +15,7 @@ interface AnnotatedTextProps {
 interface TermPopoverState {
   term: GlossaryTerm;
   rect: DOMRect;
+  isMobile: boolean;
 }
 
 function formatPopoverQuote(quote: string): string {
@@ -38,21 +39,27 @@ export function AnnotatedText({
   const isDark = theme === 'dark';
 
   useEffect(() => {
+    if (!activePopover) return;
+    const prevOverflow = activePopover.isMobile ? document.body.style.overflow : null;
+    if (activePopover.isMobile) {
+      document.body.style.overflow = 'hidden';
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setActivePopover(null);
     };
     const handleClickOutside = (e: MouseEvent) => {
-      if (activePopover) {
-        const target = e.target as HTMLElement;
-        if (!target.closest('.glossary-popover') && !target.closest('.glossary-trigger')) {
-          setActivePopover(null);
-        }
+      const target = e.target as HTMLElement;
+      if (!target.closest('.glossary-popover') && !target.closest('.glossary-trigger')) {
+        setActivePopover(null);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('mousedown', handleClickOutside);
     return () => {
+      if (prevOverflow !== null) {
+        document.body.style.overflow = prevOverflow;
+      }
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('mousedown', handleClickOutside);
     };
@@ -130,7 +137,11 @@ export function AnnotatedText({
               e.stopPropagation();
               const rect = e.currentTarget.getBoundingClientRect();
               setCopied(false);
-              setActivePopover({ term: termData, rect });
+              setActivePopover({
+                term: termData,
+                rect,
+                isMobile: window.innerWidth < 640,
+              });
             }}
             className="glossary-trigger inline border-b border-dotted border-[#8E7B55] hover:border-solid hover:bg-[#B2A07A]/15 text-inherit font-medium cursor-help transition-colors px-0.5"
             title={`Lexicon entry: ${termData.term}`}
@@ -157,63 +168,95 @@ export function AnnotatedText({
       {renderedContent}
 
       {activePopover && (
-        <div
-          className="glossary-popover fixed z-50 w-[calc(100vw-32px)] max-w-md p-5 rounded-[2px] shadow-2xl border text-left max-h-[80vh] overflow-y-auto"
-          style={{
-            top: Math.max(16, Math.min(window.innerHeight - 360, activePopover.rect.bottom + 8)),
-            left: Math.max(16, Math.min(window.innerWidth - 440, activePopover.rect.left - 24)),
-            backgroundColor: isDark ? '#1E2024' : isSepia ? '#FBF8F1' : '#FFFFFF',
-            borderColor: isDark ? '#2E3138' : isSepia ? '#DFD4BA' : '#E2DFD9',
-            color: isDark ? '#EAEAEA' : isSepia ? '#2A2118' : '#222222',
-          }}
-        >
-          {/* Header */}
-          <div
-            className={`flex items-start justify-between gap-3 pb-3 mb-3 border-b ${
-              isDark ? 'border-[#2E3138]' : isSepia ? 'border-[#E5DAC0]' : 'border-[#E6E4DF]'
-            }`}
-          >
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <h4 className="font-heading text-[19px] font-semibold leading-snug">
-                  {activePopover.term.term}
-                </h4>
-                {activePopover.term.arabic && (
-                  <span
-                    className={`font-arabic text-[20px] ${
-                      isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'
-                    }`}
-                    dir="rtl"
-                  >
-                    {activePopover.term.arabic}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1 text-[12px]">
-                <span className={isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'}>
-                  {activePopover.term.category}
-                </span>
-                {activePopover.term.linguisticRoot && (
-                  <>
-                    <span aria-hidden="true" className="opacity-40">
-                      ·
-                    </span>
-                    <span className="opacity-75">Root: {activePopover.term.linguisticRoot}</span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <button
-              type="button"
+        <>
+          {activePopover.isMobile && (
+            <div
+              className="fixed inset-0 z-50 bg-black/45"
               onClick={() => setActivePopover(null)}
-              className="p-1 opacity-60 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
-              aria-label="Close lexicon definition"
+              aria-hidden="true"
+            />
+          )}
+          <div
+            role="dialog"
+            aria-label={`Lexicon definition for ${activePopover.term.term}`}
+            className={
+              activePopover.isMobile
+                ? 'glossary-popover fixed inset-x-0 bottom-0 z-50 w-full rounded-t-xl border-t shadow-2xl text-left max-h-[78dvh] overflow-y-auto overscroll-contain px-5 pt-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]'
+                : 'glossary-popover fixed z-50 w-[calc(100vw-32px)] max-w-md p-5 rounded-[2px] shadow-2xl border text-left max-h-[80vh] overflow-y-auto'
+            }
+            style={
+              activePopover.isMobile
+                ? {
+                    backgroundColor: isDark ? '#1E2024' : isSepia ? '#FBF8F1' : '#FFFFFF',
+                    borderColor: isDark ? '#2E3138' : isSepia ? '#DFD4BA' : '#E2DFD9',
+                    color: isDark ? '#EAEAEA' : isSepia ? '#2A2118' : '#222222',
+                  }
+                : {
+                    top: Math.max(16, Math.min(window.innerHeight - 360, activePopover.rect.bottom + 8)),
+                    left: Math.max(16, Math.min(window.innerWidth - 464, activePopover.rect.left - 24)),
+                    backgroundColor: isDark ? '#1E2024' : isSepia ? '#FBF8F1' : '#FFFFFF',
+                    borderColor: isDark ? '#2E3138' : isSepia ? '#DFD4BA' : '#E2DFD9',
+                    color: isDark ? '#EAEAEA' : isSepia ? '#2A2118' : '#222222',
+                  }
+            }
+          >
+            {activePopover.isMobile && (
+              <div className="flex justify-center pb-2.5" aria-hidden="true">
+                <div
+                  className={`w-10 h-1 rounded-full ${
+                    isDark ? 'bg-white/20' : isSepia ? 'bg-[#C8B998]' : 'bg-[#D8D5CE]'
+                  }`}
+                />
+              </div>
+            )}
+
+            {/* Header */}
+            <div
+              className={`flex items-start justify-between gap-3 pb-3 mb-3 border-b ${
+                isDark ? 'border-[#2E3138]' : isSepia ? 'border-[#E5DAC0]' : 'border-[#E6E4DF]'
+              }`}
             >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <h4 className="font-heading text-[19px] font-semibold leading-snug">
+                    {activePopover.term.term}
+                  </h4>
+                  {activePopover.term.arabic && (
+                    <span
+                      className={`font-arabic text-[20px] ${
+                        isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'
+                      }`}
+                      dir="rtl"
+                    >
+                      {activePopover.term.arabic}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1 text-[12px]">
+                  <span className={isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'}>
+                    {activePopover.term.category}
+                  </span>
+                  {activePopover.term.linguisticRoot && (
+                    <>
+                      <span aria-hidden="true" className="opacity-40">
+                        ·
+                      </span>
+                      <span className="opacity-75">Root: {activePopover.term.linguisticRoot}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActivePopover(null)}
+                className="min-w-[36px] min-h-[36px] -mr-1.5 -mt-1 flex items-center justify-center opacity-70 hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+                aria-label="Close lexicon definition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
           {/* Body */}
           <div className="space-y-3">
@@ -267,7 +310,7 @@ export function AnnotatedText({
             <Link
               to={`/glossary?term=${encodeURIComponent(activePopover.term.id)}`}
               onClick={() => setActivePopover(null)}
-              className={`inline-flex items-center gap-1.5 font-medium hover:underline ${
+              className={`inline-flex items-center gap-1.5 py-1.5 font-medium hover:underline ${
                 isDark ? 'text-[#C9B58C]' : 'text-[#222222]'
               }`}
             >
@@ -284,7 +327,7 @@ export function AnnotatedText({
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1500);
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] border text-[12px] font-medium transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-3 min-h-[34px] rounded-[2px] border text-[12px] font-medium transition-colors cursor-pointer ${
                 isDark
                   ? 'border-[#3A3E47] hover:border-[#C9B58C]'
                   : 'border-[#DFDCD5] hover:border-[#222222]'
@@ -301,6 +344,7 @@ export function AnnotatedText({
             </button>
           </div>
         </div>
+        </>
       )}
     </div>
   );

@@ -129,7 +129,7 @@ export function ItemCard({ item }: ItemCardProps) {
               <span className="text-[#666666]">{getFormatLabel()}</span>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 -mr-1.5 shrink-0">
               {canMakeCard && (
                 <button
                   type="button"
@@ -138,11 +138,11 @@ export function ItemCard({ item }: ItemCardProps) {
                     e.stopPropagation();
                     setShowCardModal(true);
                   }}
-                  className="text-[#888888] hover:text-[#222222] transition-colors p-1 rounded-[2px] cursor-pointer"
+                  className="flex items-center justify-center min-w-[36px] min-h-[36px] text-[#888888] hover:text-[#222222] transition-colors rounded-[2px] cursor-pointer touch-manipulation"
                   title="Save as Card"
                   aria-label="Save as Card"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
               )}
               <button
@@ -152,12 +152,12 @@ export function ItemCard({ item }: ItemCardProps) {
                   e.stopPropagation();
                   toggleBookmark(item.id);
                 }}
-                className="text-[#888888] hover:text-[#8E7B55] transition-colors p-1 rounded-[2px] cursor-pointer"
+                className="flex items-center justify-center min-w-[36px] min-h-[36px] text-[#888888] hover:text-[#8E7B55] transition-colors rounded-[2px] cursor-pointer touch-manipulation"
                 title={bookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
                 aria-label="Toggle Bookmark"
               >
                 <Bookmark
-                  className={`w-3.5 h-3.5 transition-colors ${
+                  className={`w-4 h-4 sm:w-3.5 sm:h-3.5 transition-colors ${
                     bookmarked ? 'text-[#B2A07A] fill-[#B2A07A]' : ''
                   }`}
                 />

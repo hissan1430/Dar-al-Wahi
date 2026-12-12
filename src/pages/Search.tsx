@@ -144,8 +144,8 @@ export function Search() {
         </div>
 
         {/* Format Tabs */}
-        <div className="border-b border-[#E5E5E5] overflow-x-auto pt-2">
-          <div className="flex items-center gap-6 min-w-max">
+        <div className="border-b border-[#E5E5E5] overflow-x-auto no-scrollbar pt-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex items-center gap-5 sm:gap-6 min-w-max">
             {TAG_TABS.map((tab) => {
               const active = activeTag === tab.id;
               return (
@@ -154,7 +154,7 @@ export function Search() {
                   id={`search-filter-tag-${tab.id.replace(/\s+/g, '-')}`}
                   type="button"
                   onClick={() => updateFilter('tag', tab.id)}
-                  className={`pb-3 text-xs font-semibold uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`py-2.5 sm:pt-1 sm:pb-3 text-xs font-semibold uppercase tracking-[0.08em] border-b-2 transition-colors cursor-pointer whitespace-nowrap touch-manipulation ${
                     active
                       ? 'border-[#B2A07A] text-[#222222]'
                       : 'border-transparent text-[#666666] hover:text-[#222222]'
@@ -168,17 +168,17 @@ export function Search() {
         </div>
 
         {/* Secondary Controls: Subject, Translator, Layout */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
             {/* Custom Anchored Subject Dropdown */}
-            <div ref={subjectMenuRef} className="relative">
+            <div ref={subjectMenuRef} className="relative w-full sm:w-auto">
               <button
                 type="button"
                 aria-label="Filter by subject"
                 aria-haspopup="listbox"
                 aria-expanded={isSubjectMenuOpen}
                 onClick={() => setIsSubjectMenuOpen((prev) => !prev)}
-                className={`inline-flex items-center justify-between gap-2.5 min-w-[150px] px-3 py-1.5 border rounded-[2px] text-xs font-semibold transition-colors cursor-pointer ${
+                className={`inline-flex items-center justify-between gap-2.5 w-full sm:w-auto sm:min-w-[156px] min-h-[42px] sm:min-h-0 px-3 py-2 sm:py-1.5 border rounded-[2px] text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
                   isSubjectMenuOpen || activeCategory !== 'all'
                     ? 'bg-white border-[#222222] text-[#222222]'
                     : 'bg-[#F8F8F8] border-[#E5E5E5] text-[#222222] hover:border-[#BDBDBD]'
@@ -188,7 +188,7 @@ export function Search() {
                   {activeCategory === 'all' ? 'All Subjects' : activeCategory}
                 </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-[#666666] transition-transform duration-150 shrink-0 ${
+                  className={`w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#666666] transition-transform duration-150 shrink-0 ${
                     isSubjectMenuOpen ? 'rotate-180 text-[#222222]' : ''
                   }`}
                 />
@@ -198,7 +198,7 @@ export function Search() {
                 <div
                   role="listbox"
                   aria-label="Subjects"
-                  className="absolute left-0 top-full mt-1 w-52 bg-white border border-[#E5E5E5] rounded-[2px] shadow-md py-1 z-40"
+                  className="absolute left-0 top-full mt-1 w-full sm:w-56 max-h-[60dvh] overflow-y-auto bg-white border border-[#E5E5E5] rounded-[2px] shadow-md py-1 z-40"
                 >
                   {['all', ...CATEGORIES].map((cat) => {
                     const isSelected = activeCategory === cat;
@@ -213,7 +213,7 @@ export function Search() {
                           updateFilter('category', cat);
                           setIsSubjectMenuOpen(false);
                         }}
-                        className={`flex items-center justify-between w-full px-3.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                        className={`flex items-center justify-between w-full min-h-[40px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 text-left text-xs transition-colors cursor-pointer touch-manipulation ${
                           isSelected
                             ? 'bg-[#222222] text-white font-semibold'
                             : 'text-[#292929] hover:bg-[#F8F8F8]'
@@ -229,23 +229,24 @@ export function Search() {
             </div>
 
             {/* Translator Segmented Toggle */}
-            <div className="inline-flex items-center border border-[#E5E5E5] rounded-[2px] bg-[#F8F8F8]">
+            <div className="grid grid-cols-3 sm:inline-flex items-center border border-[#E5E5E5] rounded-[2px] bg-[#F8F8F8] w-full sm:w-auto">
               {[
-                { id: 'all', label: 'All Translators' },
-                { id: 'Abu_Talhah', label: 'Abū Ṭalḥah' },
-                { id: 'Abu_Mundhir', label: 'Abū Mundhir' },
+                { id: 'all', label: 'All Translators', shortLabel: 'All' },
+                { id: 'Abu_Talhah', label: 'Abū Ṭalḥah', shortLabel: 'Abū Ṭalḥah' },
+                { id: 'Abu_Mundhir', label: 'Abū Mundhir', shortLabel: 'Abū Mundhir' },
               ].map((tr) => (
                 <button
                   key={tr.id}
                   type="button"
                   onClick={() => updateFilter('translator', tr.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`min-h-[42px] sm:min-h-0 px-2 sm:px-3 py-2 sm:py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap truncate touch-manipulation ${
                     activeTranslator === tr.id
                       ? 'bg-[#222222] text-white'
                       : 'text-[#666666] hover:text-[#222222]'
                   }`}
                 >
-                  {tr.label}
+                  <span className="sm:hidden">{tr.shortLabel}</span>
+                  <span className="hidden sm:inline">{tr.label}</span>
                 </button>
               ))}
             </div>
@@ -254,7 +255,7 @@ export function Search() {
               <button
                 type="button"
                 onClick={() => navigate('/search')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#666666] hover:text-[#222222] cursor-pointer"
+                className="inline-flex items-center justify-center sm:justify-start gap-1 min-h-[38px] sm:min-h-0 px-2.5 py-1.5 text-xs font-medium text-[#666666] hover:text-[#222222] cursor-pointer self-start sm:self-auto"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Reset</span>

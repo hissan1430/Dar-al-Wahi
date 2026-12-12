@@ -130,6 +130,35 @@ export function Viewer() {
     }
   });
 
+  const [isWideForSpread, setIsWideForSpread] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsWideForSpread(window.innerWidth >= 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!showNotes) return;
+    const isSmall = window.innerWidth < 1024;
+    const prevOverflow = isSmall ? document.body.style.overflow : null;
+    if (isSmall) {
+      document.body.style.overflow = 'hidden';
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowNotes(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      if (prevOverflow !== null) {
+        document.body.style.overflow = prevOverflow;
+      }
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showNotes]);
+
   const handleToggleTwoPage = (enabled: boolean) => {
     setIsTwoPageView(enabled);
     try {
@@ -305,17 +334,22 @@ export function Viewer() {
   }, [addTime]);
 
   const pages = item?.pages || [];
-  const textLeftPage = isTwoPageView
+  const canShowTextTwoPages = isTwoPageView && isWideForSpread && pages.length >= 2;
+  const textLeftPage = canShowTextTwoPages
     ? currentPage % 2 === 1
       ? currentPage
       : Math.max(1, currentPage - 1)
     : currentPage;
-  const textRightPage = isTwoPageView ? (textLeftPage + 1 <= pages.length ? textLeftPage + 1 : null) : null;
+  const textRightPage = canShowTextTwoPages
+    ? textLeftPage + 1 <= pages.length
+      ? textLeftPage + 1
+      : null
+    : null;
 
   const handleTextNext = useCallback(() => {
     if (flipState) return;
     const totalPages = item?.pages?.length || 0;
-    if (isTwoPageView && totalPages >= 2) {
+    if (canShowTextTwoPages) {
       const left = currentPage % 2 === 1 ? currentPage : Math.max(1, currentPage - 1);
       const right = left + 1 <= totalPages ? left + 1 : null;
       if (left + 2 <= totalPages) {
@@ -336,12 +370,12 @@ export function Viewer() {
       }
     }
     setCurrentPage((prev) => Math.min(prev + 1, totalPages));
-  }, [item?.pages?.length, isTwoPageView, currentPage, flipState]);
+  }, [item?.pages?.length, canShowTextTwoPages, currentPage, flipState]);
 
   const handleTextPrev = useCallback(() => {
     if (flipState) return;
     const totalPages = item?.pages?.length || 0;
-    if (isTwoPageView && totalPages >= 2) {
+    if (canShowTextTwoPages) {
       const left = currentPage % 2 === 1 ? currentPage : Math.max(1, currentPage - 1);
       const right = left + 1 <= totalPages ? left + 1 : null;
       if (left > 1) {
@@ -362,7 +396,7 @@ export function Viewer() {
       }
     }
     setCurrentPage((prev) => Math.max(prev - 1, 1));
-  }, [item?.pages?.length, isTwoPageView, currentPage, flipState]);
+  }, [item?.pages?.length, canShowTextTwoPages, currentPage, flipState]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -473,11 +507,11 @@ export function Viewer() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => (isRead ? unmarkAsRead(item.id) : markAsRead(item.id))}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
                   isRead
                     ? isDark
                       ? 'border-[#C9B58C] text-[#C9B58C] bg-[#C9B58C]/10'
@@ -485,6 +519,7 @@ export function Viewer() {
                     : utilityBtnClass
                 }`}
                 title={isRead ? 'Marked as read' : 'Mark as read'}
+                aria-label={isRead ? 'Marked as read' : 'Mark as read'}
               >
                 {isRead ? <CheckCircle className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
                 <span className="hidden sm:inline">{isRead ? 'Read' : 'Mark Read'}</span>
@@ -493,8 +528,9 @@ export function Viewer() {
               <button
                 type="button"
                 onClick={toggleReadingMode}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${utilityBtnClass}`}
+                className={`inline-flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${utilityBtnClass}`}
                 title="Toggle distraction-free Reading Mode"
+                aria-label="Toggle distraction-free Reading Mode"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Focus</span>
@@ -504,7 +540,7 @@ export function Viewer() {
                 <button
                   type="button"
                   onClick={() => setShowNotes(!showNotes)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
                     showNotes
                       ? isDark
                         ? 'bg-[#C9B58C] text-[#16171A] border-[#C9B58C]'
@@ -521,7 +557,7 @@ export function Viewer() {
               <button
                 type="button"
                 onClick={() => toggleBookmark(item.id)}
-                className={`p-1.5 rounded-[2px] border transition-colors cursor-pointer ${utilityBtnClass}`}
+                className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-[2px] border transition-colors cursor-pointer ${utilityBtnClass}`}
                 title={bookmarked ? 'Remove Bookmark' : 'Bookmark this publication'}
                 aria-label="Toggle Bookmark"
               >
@@ -593,7 +629,7 @@ export function Viewer() {
                       key={mode.id}
                       type="button"
                       onClick={() => setTheme(mode.id)}
-                      className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`px-3 min-h-[36px] sm:min-h-0 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         theme === mode.id
                           ? isDark
                             ? 'bg-[#C9B58C] text-[#16171A]'
@@ -628,7 +664,7 @@ export function Viewer() {
                       key={sz.id}
                       type="button"
                       onClick={() => handleFontSizeChange(sz.id)}
-                      className={`px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`px-2.5 min-h-[36px] sm:min-h-0 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                         fontSize === sz.id
                           ? isDark
                             ? 'bg-[#C9B58C] text-[#16171A]'
@@ -690,7 +726,7 @@ export function Viewer() {
                     <button
                       type="button"
                       onClick={() => setShowCopyMenu((prev) => !prev)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-0 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer ${
                         copyFeedback !== 'idle'
                           ? 'bg-emerald-800 text-white border-emerald-800'
                           : utilityBtnClass
@@ -713,7 +749,7 @@ export function Viewer() {
 
                     {showCopyMenu && (
                       <div
-                        className={`absolute right-0 mt-1 w-60 border rounded-[2px] shadow-lg z-50 py-1 text-xs ${
+                        className={`absolute left-0 sm:left-auto sm:right-0 mt-1 w-60 max-w-[calc(100vw-2rem)] border rounded-[2px] shadow-lg z-50 py-1 text-xs ${
                           isDark
                             ? 'bg-[#1E2024] border-[#2E3138] text-[#EAEAEA]'
                             : isSepia
@@ -729,7 +765,7 @@ export function Viewer() {
                                 handleCopyArabic();
                                 setShowCopyMenu(false);
                               }}
-                              className={`w-full px-3.5 py-2 text-left flex items-center justify-between cursor-pointer ${
+                              className={`w-full px-3.5 py-2.5 sm:py-2 text-left flex items-center justify-between cursor-pointer ${
                                 isDark ? 'hover:bg-white/5' : 'hover:bg-[#F8F8F8]'
                               }`}
                             >
@@ -742,7 +778,7 @@ export function Viewer() {
                                 handleCopyCleanArabic();
                                 setShowCopyMenu(false);
                               }}
-                              className={`w-full px-3.5 py-2 text-left flex items-center justify-between cursor-pointer ${
+                              className={`w-full px-3.5 py-2.5 sm:py-2 text-left flex items-center justify-between cursor-pointer ${
                                 isDark ? 'hover:bg-white/5' : 'hover:bg-[#F8F8F8]'
                               }`}
                             >
@@ -758,7 +794,7 @@ export function Viewer() {
                             handleCopyCitation();
                             setShowCopyMenu(false);
                           }}
-                          className={`w-full px-3.5 py-2 text-left flex items-center justify-between cursor-pointer ${
+                          className={`w-full px-3.5 py-2.5 sm:py-2 text-left flex items-center justify-between cursor-pointer ${
                             isDark ? 'hover:bg-white/5' : 'hover:bg-[#F8F8F8]'
                           }`}
                         >
@@ -776,7 +812,7 @@ export function Viewer() {
                 <button
                   type="button"
                   onClick={() => setShowCardModal(true)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer ${utilityBtnClass}`}
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-0 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer ${utilityBtnClass}`}
                   title="Download high-resolution presentation card"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-[#8E7B55]" />
@@ -1112,7 +1148,7 @@ export function Viewer() {
             ) : pages.length > 0 ? (
               /* Paginated Text Viewer (1-page & 2-page spread) */
               <div className="space-y-6">
-                {isTwoPageView && pages.length >= 2 ? (
+                {canShowTextTwoPages ? (
                   <div className="book-perspective w-full flex flex-col items-center select-none overflow-x-auto pb-2">
                     <div
                       key={`text-spread-${textLeftPage}`}
@@ -1219,16 +1255,17 @@ export function Viewer() {
 
                 {/* Text Pagination */}
                 <div
-                  className={`flex justify-between items-center text-xs pt-4 border-t ${subtleBorderClass} ${mutedTextClass}`}
+                  className={`flex justify-between items-center gap-2 text-xs pt-4 border-t ${subtleBorderClass} ${mutedTextClass}`}
                 >
                   <button
                     type="button"
                     onClick={handleTextPrev}
-                    disabled={isTwoPageView ? textLeftPage <= 1 : currentPage === 1}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 border border-current/20 rounded-[2px] disabled:opacity-30 cursor-pointer font-semibold uppercase tracking-[0.06em]"
+                    disabled={canShowTextTwoPages ? textLeftPage <= 1 : currentPage === 1}
+                    className="inline-flex items-center justify-center gap-1 px-3 min-h-[42px] sm:min-h-0 sm:py-1.5 border border-current/20 rounded-[2px] disabled:opacity-30 cursor-pointer font-semibold uppercase tracking-[0.06em]"
                   >
                     <ChevronLeft className="w-4 h-4" />
-                    <span>Previous</span>
+                    <span className="hidden sm:inline">Previous</span>
+                    <span className="sm:hidden">Prev</span>
                   </button>
                   <form
                     onSubmit={(e) => {
@@ -1237,7 +1274,9 @@ export function Viewer() {
                     }}
                     className="flex items-center gap-1.5 tabular-nums"
                   >
-                    <span>{isTwoPageView ? 'Pages' : 'Page'}</span>
+                    <span className="hidden sm:inline">
+                      {canShowTextTwoPages ? 'Pages' : 'Page'}
+                    </span>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -1255,7 +1294,7 @@ export function Viewer() {
                       }`}
                     />
                     <span>
-                      {isTwoPageView && textRightPage ? `(${textLeftPage}–${textRightPage})` : ''} of{' '}
+                      {canShowTextTwoPages && textRightPage ? `(${textLeftPage}–${textRightPage})` : ''} /{' '}
                       {pages.length}
                     </span>
                   </form>
@@ -1263,9 +1302,9 @@ export function Viewer() {
                     type="button"
                     onClick={handleTextNext}
                     disabled={
-                      isTwoPageView ? textLeftPage + 1 >= pages.length : currentPage === pages.length
+                      canShowTextTwoPages ? textLeftPage + 1 >= pages.length : currentPage === pages.length
                     }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 border border-current/20 rounded-[2px] disabled:opacity-30 cursor-pointer font-semibold uppercase tracking-[0.06em]"
+                    className="inline-flex items-center justify-center gap-1 px-3 min-h-[42px] sm:min-h-0 sm:py-1.5 border border-current/20 rounded-[2px] disabled:opacity-30 cursor-pointer font-semibold uppercase tracking-[0.06em]"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-4 h-4" />
@@ -1486,40 +1525,50 @@ export function Viewer() {
             )}
           </article>
 
-          {/* Personal Notes Side Panel */}
+          {/* Personal Notes Panel (Bottom Sheet on Mobile/Tablet, Sticky Side Panel on Desktop) */}
           {showNotes && !isReadingMode && (
-            <aside className="w-full lg:w-[340px] xl:w-[380px] flex-shrink-0 bg-white text-[#292929] rounded-[2px] border border-[#E5E5E5] overflow-hidden flex flex-col h-[calc(100vh-130px)] sticky top-20">
-              <div className="px-4 py-3 border-b border-[#E5E5E5] bg-[#F8F8F8] flex justify-between items-center">
-                <h3 className="font-heading font-semibold text-sm text-[#222222] flex items-center gap-2">
-                  <PenSquare className="w-4 h-4 text-[#8E7B55]" />
-                  <span>Personal Notes</span>
-                </h3>
-                <div className="flex items-center gap-3">
-                  <Link
-                    to="/notes"
-                    className="text-xs text-[#8E7B55] hover:text-[#222222] font-semibold hover:underline"
-                  >
-                    All Notes
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowNotes(false)}
-                    className="text-[#666666] hover:text-[#222222] p-1 cursor-pointer"
-                    aria-label="Close notes"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+            <div
+              className="fixed inset-0 z-50 lg:static lg:inset-auto lg:z-auto flex items-end lg:block bg-black/50 lg:bg-transparent lg:w-[340px] xl:w-[380px] flex-shrink-0"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setShowNotes(false);
+              }}
+            >
+              <aside className="w-full bg-white text-[#292929] rounded-t-xl lg:rounded-[2px] border-t lg:border border-[#E5E5E5] overflow-hidden flex flex-col h-[75dvh] lg:h-[calc(100vh-130px)] lg:sticky lg:top-20 pb-[env(safe-area-inset-bottom)] lg:pb-0 shadow-2xl lg:shadow-none">
+                <div className="flex justify-center pt-2 pb-1 bg-[#F8F8F8] lg:hidden shrink-0" aria-hidden="true">
+                  <div className="w-10 h-1 rounded-full bg-[#D8D5CE]" />
                 </div>
-              </div>
-              <div className="flex-1 relative bg-white">
-                <RichTextEditor
-                  value={noteContent}
-                  onChange={saveNote}
-                  placeholder="Add your personal reflections, definitions, or summaries here... (Saved automatically)"
-                  className="absolute inset-0"
-                />
-              </div>
-            </aside>
+                <div className="px-4 py-3 border-b border-[#E5E5E5] bg-[#F8F8F8] flex justify-between items-center shrink-0">
+                  <h3 className="font-heading font-semibold text-sm text-[#222222] flex items-center gap-2">
+                    <PenSquare className="w-4 h-4 text-[#8E7B55]" />
+                    <span>Personal Notes</span>
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to="/notes"
+                      className="text-xs text-[#8E7B55] hover:text-[#222222] font-semibold hover:underline"
+                    >
+                      All Notes
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowNotes(false)}
+                      className="min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 flex items-center justify-center text-[#666666] hover:text-[#222222] p-1 cursor-pointer"
+                      aria-label="Close notes"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex-1 relative bg-white min-h-0">
+                  <RichTextEditor
+                    value={noteContent}
+                    onChange={saveNote}
+                    placeholder="Add your personal reflections, definitions, or summaries here... (Saved automatically)"
+                    className="absolute inset-0"
+                  />
+                </div>
+              </aside>
+            </div>
           )}
         </div>
       </div>

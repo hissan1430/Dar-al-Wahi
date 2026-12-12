@@ -44,6 +44,7 @@ export function PdfCanvasViewer({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(800);
   const [zoomMultiplier, setZoomMultiplier] = useState<number>(1);
   const [pdfDoc, setPdfDoc] = useState<any>(null);
@@ -165,7 +166,8 @@ export function PdfCanvasViewer({
     setPageInputValue(String(currentPage));
   }, [currentPage, numPages, onPageChange]);
 
-  const canShowTwoPages = isTwoPageView && numPages >= 2;
+  const isNarrowScreen = containerWidth < 640;
+  const canShowTwoPages = isTwoPageView && numPages >= 2 && !isNarrowScreen;
   const leftPage = canShowTwoPages
     ? currentPage % 2 === 1
       ? currentPage
@@ -173,16 +175,16 @@ export function PdfCanvasViewer({
     : currentPage;
   const rightPage = canShowTwoPages ? (leftPage + 1 <= numPages ? leftPage + 1 : null) : null;
 
-  const isNarrowScreen = containerWidth < 640;
   const spreadPadding = isNarrowScreen ? 12 : 24;
   const spineWidth = isNarrowScreen ? 8 : 16;
   const spreadBorder = 4;
   const availableSpreadWidth = Math.max(280, containerWidth - (isNarrowScreen ? 8 : 20));
 
-  const singlePageTargetWidth = Math.min(
-    Math.max(260, containerWidth - (isNarrowScreen ? 12 : 28)),
-    Math.round(840 * zoomMultiplier)
+  const baseSingleWidth = Math.min(
+    Math.max(260, containerWidth - (isNarrowScreen ? 4 : 28)),
+    840
   );
+  const singlePageTargetWidth = Math.round(baseSingleWidth * zoomMultiplier);
 
   const targetSpreadWidth = Math.min(
     Math.round(1400 * zoomMultiplier),
@@ -306,13 +308,13 @@ export function PdfCanvasViewer({
   if (isImmersive) {
     if (isDark) {
       wrapperClass =
-        'fixed inset-0 z-50 overflow-y-auto overflow-x-hidden flex flex-col items-center p-3 sm:p-6 bg-[#16171A]';
+        'fixed inset-0 z-50 overflow-y-auto overflow-x-hidden flex flex-col items-center p-3 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-[#16171A]';
     } else if (isSepia) {
       wrapperClass =
-        'fixed inset-0 z-50 overflow-y-auto overflow-x-hidden flex flex-col items-center p-3 sm:p-6 bg-[#F3ECDC]';
+        'fixed inset-0 z-50 overflow-y-auto overflow-x-hidden flex flex-col items-center p-3 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-[#F3ECDC]';
     } else {
       wrapperClass =
-        'fixed inset-0 z-50 overflow-y-auto overflow-x-hidden flex flex-col items-center p-3 sm:p-6 bg-[#F8F8F8]';
+        'fixed inset-0 z-50 overflow-y-auto overflow-x-hidden flex flex-col items-center p-3 sm:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-[#F8F8F8]';
     }
   }
 
@@ -358,7 +360,7 @@ export function PdfCanvasViewer({
             type="button"
             onClick={handlePrev}
             disabled={(canShowTwoPages ? leftPage <= 1 : currentPage <= 1) || loading}
-            className={`p-1.5 rounded-[2px] disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
+            className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-[2px] disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
             title="Previous Page (Left Arrow)"
             aria-label="Previous Page"
           >
@@ -372,7 +374,7 @@ export function PdfCanvasViewer({
               onSubmit={handlePageInputSubmit}
               className="flex items-center gap-1.5 text-xs font-medium tabular-nums"
             >
-              <span className={`hidden xs:inline ${textClass} opacity-65`}>
+              <span className={`hidden sm:inline ${textClass} opacity-65`}>
                 {canShowTwoPages ? 'Pages' : 'Page'}
               </span>
               <input
@@ -395,7 +397,7 @@ export function PdfCanvasViewer({
                 }`}
               />
               <span className={`${textClass} opacity-65`}>
-                {canShowTwoPages && rightPage ? `(${leftPage}–${rightPage})` : ''} of {numPages}
+                {canShowTwoPages && rightPage ? `(${leftPage}–${rightPage})` : ''} / {numPages}
               </span>
             </form>
           )}
@@ -404,7 +406,7 @@ export function PdfCanvasViewer({
             type="button"
             onClick={handleNext}
             disabled={(canShowTwoPages ? leftPage + 1 >= numPages : currentPage >= numPages) || loading}
-            className={`p-1.5 rounded-[2px] disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
+            className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-[2px] disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
             title="Next Page (Right Arrow)"
             aria-label="Next Page"
           >
@@ -453,7 +455,7 @@ export function PdfCanvasViewer({
           <button
             type="button"
             onClick={() => setIsImmersive(!isImmersive)}
-            className={`p-1.5 rounded-[2px] transition-colors cursor-pointer flex items-center gap-1.5 ${
+            className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 justify-center p-1.5 rounded-[2px] transition-colors cursor-pointer flex items-center gap-1.5 ${
               isImmersive
                 ? 'bg-[#222222] text-white px-2.5 py-1 text-xs font-semibold'
                 : iconBtnClass
@@ -462,15 +464,15 @@ export function PdfCanvasViewer({
             aria-label={isImmersive ? 'Exit Fullscreen' : 'Fullscreen Reader'}
           >
             {isImmersive ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-            {isImmersive && <span className="hidden xs:inline">Exit</span>}
+            {isImmersive && <span className="hidden sm:inline">Exit</span>}
           </button>
 
-          <div className={`hidden md:flex items-center rounded-[2px] border ${secondaryBg}`}>
+          <div className={`flex items-center rounded-[2px] border ${secondaryBg}`}>
             <button
               type="button"
               onClick={handleZoomOut}
               disabled={zoomMultiplier <= 0.7}
-              className={`p-1.5 disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
+              className={`min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
               title="Zoom out"
               aria-label="Zoom out"
             >
@@ -479,7 +481,7 @@ export function PdfCanvasViewer({
             <button
               type="button"
               onClick={handleZoomReset}
-              className={`px-2 py-0.5 text-xs font-medium tabular-nums cursor-pointer ${textClass}`}
+              className={`px-1.5 sm:px-2 py-0.5 text-xs font-medium tabular-nums cursor-pointer ${textClass}`}
               title="Reset zoom"
             >
               {Math.round(zoomMultiplier * 100)}%
@@ -488,7 +490,7 @@ export function PdfCanvasViewer({
               type="button"
               onClick={handleZoomIn}
               disabled={zoomMultiplier >= 1.8}
-              className={`p-1.5 disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
+              className={`min-w-[34px] min-h-[34px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 disabled:opacity-35 transition-colors cursor-pointer ${iconBtnClass}`}
               title="Zoom in"
               aria-label="Zoom in"
             >
@@ -499,15 +501,16 @@ export function PdfCanvasViewer({
           <a
             href={pdfUrl}
             download={fileName}
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] px-3 py-1.5 rounded-[2px] transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 text-xs font-semibold uppercase tracking-[0.06em] px-2.5 sm:px-3 py-1.5 rounded-[2px] transition-colors ${
               isDark
                 ? 'bg-[#C9B58C] text-[#16171A] hover:bg-[#D8C7A4]'
                 : 'bg-[#222222] text-white hover:bg-[#333333]'
             }`}
             title="Download PDF file"
+            aria-label="Download PDF file"
           >
             <Download className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline">PDF</span>
+            <span className="hidden sm:inline">PDF</span>
           </a>
         </div>
       </div>
@@ -755,28 +758,66 @@ export function PdfCanvasViewer({
               </p>
             </div>
           ) : (
-            <div className={`border shadow-sm ${isDark ? 'border-[#2E3138]' : isSepia ? 'border-[#DFD4BA]' : 'border-[#E5E5E5]'}`}>
-              <PdfPageCanvas
-                key={`single-${currentPage}`}
-                pdfDoc={pdfDoc}
-                pageNum={currentPage}
-                containerWidth={singlePageTargetWidth}
-                theme={theme}
-                onRendered={handlePageRendered}
-              />
+            <div
+              className="w-full overflow-x-auto flex flex-col items-center"
+              onTouchStart={(e) => {
+                if (e.touches.length === 1 && zoomMultiplier <= 1.05) {
+                  touchStartRef.current = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                  };
+                } else {
+                  touchStartRef.current = null;
+                }
+              }}
+              onTouchEnd={(e) => {
+                const start = touchStartRef.current;
+                touchStartRef.current = null;
+                if (!start || e.changedTouches.length !== 1 || zoomMultiplier > 1.05) return;
+                const dx = e.changedTouches[0].clientX - start.x;
+                const dy = e.changedTouches[0].clientY - start.y;
+                if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                  if (dx < 0) {
+                    handleNext();
+                  } else {
+                    handlePrev();
+                  }
+                }
+              }}
+            >
+              <div
+                className={`border shadow-sm shrink-0 ${
+                  isDark ? 'border-[#2E3138]' : isSepia ? 'border-[#DFD4BA]' : 'border-[#E5E5E5]'
+                }`}
+              >
+                <PdfPageCanvas
+                  key={`single-${currentPage}`}
+                  pdfDoc={pdfDoc}
+                  pageNum={currentPage}
+                  containerWidth={singlePageTargetWidth}
+                  theme={theme}
+                  onRendered={handlePageRendered}
+                />
+              </div>
+              {numPages > 1 && (
+                <p className="mt-2.5 text-[11.5px] opacity-55 sm:hidden">
+                  Swipe left or right to turn pages
+                </p>
+              )}
             </div>
           )}
 
           {/* Bottom Pagination Controls */}
-          <div className="flex items-center justify-between w-full max-w-2xl mt-6 px-2">
+          <div className="flex items-center justify-between w-full max-w-2xl mt-4 sm:mt-6 gap-2">
             <button
               type="button"
               onClick={handlePrev}
               disabled={canShowTwoPages ? leftPage <= 1 : currentPage <= 1}
-              className={`flex items-center gap-1.5 px-4 py-2 border rounded-[2px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-semibold text-xs uppercase tracking-[0.06em] cursor-pointer ${toolbarClass} ${iconBtnClass}`}
+              className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[44px] sm:min-h-0 sm:py-2 border rounded-[2px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-semibold text-xs uppercase tracking-[0.06em] cursor-pointer ${toolbarClass} ${iconBtnClass}`}
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>Previous</span>
+              <span className="hidden sm:inline">Previous</span>
+              <span className="sm:hidden">Prev</span>
             </button>
 
             <form
@@ -797,7 +838,7 @@ export function PdfCanvasViewer({
                 onChange={handlePageInputChange}
                 onFocus={(e) => e.target.select()}
                 onBlur={handlePageInputBlur}
-                className={`w-12 text-center py-1 px-1.5 rounded-[2px] border font-semibold text-xs tabular-nums focus:outline-none ${
+                className={`w-12 text-center py-1.5 sm:py-1 px-1.5 rounded-[2px] border font-semibold text-xs tabular-nums focus:outline-none ${
                   isDark
                     ? 'bg-[#1E2024] border-[#3A3E47] text-white focus:border-[#C9B58C]'
                     : isSepia
@@ -814,7 +855,7 @@ export function PdfCanvasViewer({
               type="button"
               onClick={handleNext}
               disabled={canShowTwoPages ? leftPage + 1 >= numPages : currentPage >= numPages}
-              className={`flex items-center gap-1.5 px-4 py-2 border rounded-[2px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-semibold text-xs uppercase tracking-[0.06em] cursor-pointer ${toolbarClass} ${iconBtnClass}`}
+              className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 min-h-[44px] sm:min-h-0 sm:py-2 border rounded-[2px] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-semibold text-xs uppercase tracking-[0.06em] cursor-pointer ${toolbarClass} ${iconBtnClass}`}
             >
               <span>Next</span>
               <ChevronRight className="w-4 h-4" />

@@ -17,7 +17,7 @@ export function Layout({ children }: LayoutProps) {
   const isFullBleedPage = location.pathname === '/' || location.pathname.startsWith('/viewer/');
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#292929] selection:bg-[#B2A07A]/30 selection:text-[#222222] pb-14 md:pb-0">
+    <div className="min-h-screen flex flex-col bg-white text-[#292929] selection:bg-[#B2A07A]/30 selection:text-[#222222] pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">
       {/* In-flow Exit Reading Mode bar when reading mode is active */}
       {isReadingMode && (
         <div className="w-full bg-[#222222] text-white px-4 py-2.5 flex items-center justify-between text-xs border-b border-[#B2A07A]/50 print:hidden">
