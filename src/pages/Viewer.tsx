@@ -33,10 +33,24 @@ import { PdfCanvasViewer } from '../components/PdfCanvasViewer';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { AnnotatedText } from '../components/AnnotatedText';
 import { CollectionCardModal } from '../components/CollectionCardModal';
+import { StructuredArticleViewer } from '../components/StructuredArticleViewer';
 import { toCurlyQuotes, toCurlyHtml } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
 
 export type ReaderTheme = 'light' | 'sepia' | 'dark';
+
+function renderFormattedTitle(title: string): React.ReactNode {
+  const parts = title.split(/(\*[^*]+\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('*') && part.endsWith('*') && part.length > 2 ? (
+      <em key={idx} className="italic">
+        {toCurlyQuotes(part.slice(1, -1))}
+      </em>
+    ) : (
+      <React.Fragment key={idx}>{toCurlyQuotes(part)}</React.Fragment>
+    )
+  );
+}
 
 export function Viewer() {
   const { id } = useParams<{ id: string }>();
@@ -200,6 +214,14 @@ export function Viewer() {
 
   const handleCopyCitation = () => {
     if (!item) return;
+    if (item.structuredArticle) {
+      const cleanTitle = toCurlyQuotes(item.structuredArticle.title.replace(/\*+/g, ''));
+      const formatted = `${cleanTitle}\nAuthor: ${item.structuredArticle.author}\nDate: ${item.structuredArticle.publicationDate}\n[Dār al-Waḥī — daralwahi.org]`;
+      void copyTextToClipboard(formatted);
+      setCopyFeedback('citation');
+      setTimeout(() => setCopyFeedback('idle'), 2200);
+      return;
+    }
     const arabic = item.arabicText ? `${item.arabicText}\n\n` : '';
     const cleanEnglish =
       item.englishText ||
@@ -580,13 +602,19 @@ export function Viewer() {
                     ? 'Athar'
                     : item.type}
               </span>
-              {item.translator && item.translator !== 'None' && (
+              {item.translator && item.translator !== 'None' && !item.structuredArticle && (
                 <>
                   <span className="mx-1.5 opacity-40">&middot;</span>
                   <span className={mutedTextClass}>
                     {item.type === 'video' ? 'Curated by ' : 'Translated by '}
                     {translatorDisplay}
                   </span>
+                </>
+              )}
+              {item.structuredArticle && (
+                <>
+                  <span className="mx-1.5 opacity-40">&middot;</span>
+                  <span className={mutedTextClass}>Scholarly Essay</span>
                 </>
               )}
             </div>
@@ -596,13 +624,27 @@ export function Viewer() {
                 isDark ? 'text-white' : isSepia ? 'text-[#1F170F]' : 'text-[#222222]'
               }`}
             >
-              {toCurlyQuotes(item.title)}
+              {item.structuredArticle
+                ? renderFormattedTitle(item.structuredArticle.title)
+                : toCurlyQuotes(item.title)}
             </h1>
 
-            {(item.author || item.speaker) && (
-              <p className={`text-sm sm:text-base font-medium ${mutedTextClass}`}>
-                {toCurlyQuotes(item.author || item.speaker)}
-              </p>
+            {item.structuredArticle ? (
+              <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-base pt-1 ${mutedTextClass}`}>
+                <span className={`font-medium ${isDark ? 'text-[#E6E8EE]' : isSepia ? 'text-[#2A2118]' : 'text-[#333333]'}`}>
+                  By {item.structuredArticle.author}
+                </span>
+                <span className="opacity-40">&middot;</span>
+                <time dateTime={item.dateAdded} className="tabular-nums">
+                  {item.structuredArticle.publicationDate}
+                </time>
+              </div>
+            ) : (
+              (item.author || item.speaker) && (
+                <p className={`text-sm sm:text-base font-medium ${mutedTextClass}`}>
+                  {toCurlyQuotes(item.author || item.speaker)}
+                </p>
+              )
             )}
           </div>
 
@@ -808,7 +850,7 @@ export function Viewer() {
                   </div>
                 )}
 
-              {isTextReadable && (
+              {isTextReadable && !item.structuredArticle && (
                 <button
                   type="button"
                   onClick={() => setShowCardModal(true)}
@@ -948,7 +990,7 @@ export function Viewer() {
           {/* Primary Reading Column */}
           <article className="flex-1 min-w-0 w-full">
             {/* Editorial Overview Note */}
-            {item.summary && (
+            {item.summary && !item.structuredArticle && (
               <div
                 className={`mb-8 p-4 sm:p-5 border-l-2 border-l-[#B2A07A] border ${subtleBorderClass} rounded-[2px] text-sm leading-relaxed ${
                   isDark ? 'bg-[#1C1E22]' : isSepia ? 'bg-[#F3ECDC]' : 'bg-[#F8F8F8]'
@@ -1310,6 +1352,27 @@ export function Viewer() {
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
+              </div>
+            ) : item.structuredArticle ? (
+              <div className="space-y-8">
+                {item.imageUrl && (
+                  <figure
+                    className={`border rounded-[2px] overflow-hidden ${subtleBorderClass} ${
+                      isDark ? 'bg-[#1C1E22]' : isSepia ? 'bg-[#F3ECDC]' : 'bg-[#F8F8F8]'
+                    }`}
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      className="w-full max-h-[460px] object-cover block"
+                    />
+                  </figure>
+                )}
+                <StructuredArticleViewer
+                  article={item.structuredArticle}
+                  theme={theme}
+                  fontSize={fontSize}
+                />
               </div>
             ) : item.type === 'quote' || item.englishText || item.htmlText ? (
               /* Clean Editorial Quote, Poem & Article Layout */

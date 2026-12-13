@@ -69,7 +69,7 @@ export function DailyAtharCard() {
           id="daily-athar-show-btn"
           type="button"
           onClick={toggleCollapse}
-          className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-[#222222] hover:text-[#8E7B55] border border-[#E5E5E5] bg-white rounded-[2px] transition-colors shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-0 py-1 text-xs font-semibold text-[#222222] hover:text-[#8E7B55] border border-[#E5E5E5] bg-white rounded-[2px] transition-colors shrink-0 cursor-pointer"
           title="Show Athār of the Day"
         >
           <span>Expand</span>
@@ -103,7 +103,7 @@ export function DailyAtharCard() {
               id="daily-athar-copy-btn"
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:border-[#222222] text-[#292929] text-xs font-medium rounded-[2px] transition-colors cursor-pointer border border-[#E5E5E5]"
+              className="inline-flex items-center gap-1.5 px-2.5 min-h-[36px] sm:min-h-0 py-1 bg-white hover:border-[#222222] text-[#292929] text-xs font-medium rounded-[2px] transition-colors cursor-pointer border border-[#E5E5E5]"
               title="Copy narration & citation"
             >
               {isCopied ? (
@@ -123,7 +123,7 @@ export function DailyAtharCard() {
               id="daily-athar-share-btn"
               type="button"
               onClick={() => setIsShareModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#222222] hover:bg-[#333333] text-white text-xs font-medium rounded-[2px] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-0 py-1 bg-[#222222] hover:bg-[#333333] text-white text-xs font-medium rounded-[2px] transition-colors cursor-pointer"
             >
               <Share2 className="w-3.5 h-3.5 text-[#B2A07A]" />
               <span>Share Card</span>
@@ -133,8 +133,9 @@ export function DailyAtharCard() {
               id="daily-athar-minimize-btn"
               type="button"
               onClick={toggleCollapse}
-              className="inline-flex items-center gap-1 px-2.5 py-1 bg-white hover:border-[#222222] text-[#666666] hover:text-[#222222] text-xs font-medium rounded-[2px] transition-colors cursor-pointer border border-[#E5E5E5]"
+              className="inline-flex items-center justify-center gap-1 min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 px-2.5 py-1 bg-white hover:border-[#222222] text-[#666666] hover:text-[#222222] text-xs font-medium rounded-[2px] transition-colors cursor-pointer border border-[#E5E5E5]"
               title="Minimize Athār of the Day"
+              aria-label="Minimize Athār of the Day"
             >
               <span className="hidden sm:inline">Hide</span>
               <ChevronUp className="w-3.5 h-3.5" />

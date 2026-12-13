@@ -34,7 +34,11 @@ export function ItemCard({ item }: ItemCardProps) {
       progress.currentPage > 1
   );
 
-  const canMakeCard = item.type !== 'pdf' && item.type !== 'video' && item.type !== 'audio';
+  const canMakeCard =
+    item.type !== 'pdf' &&
+    item.type !== 'video' &&
+    item.type !== 'audio' &&
+    !item.structuredArticle;
 
   const getFormatLabel = () => {
     if (isSeries) return `Series (${item.videos!.length} Lessons)`;

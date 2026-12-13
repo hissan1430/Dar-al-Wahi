@@ -1,5 +1,7 @@
 import { sunnahPages } from "./data/sunnah";
 import { deathPages } from "./data/death";
+import { StructuredArticle } from "./types/article";
+import { TASAWWUF_ARTICLE, getStructuredArticlePlainText } from "./data/articles/tasawwufArticle";
 
 export type Translator = 'Abu_Talhah' | 'Abu_Mundhir' | 'Abul_Layth' | string;
 export type ContentType = 'quote' | 'poem' | 'article' | 'video' | 'audio' | 'pdf' | string;
@@ -10,6 +12,7 @@ export interface ContentItem {
   bookSlug?: string;
   bookName?: string;
   date?: string;
+  displayDate?: string;
   timestamp?: number;
   translator: Translator;
   translatorName?: string;
@@ -23,6 +26,7 @@ export interface ContentItem {
   arabicText?: string;
   englishText?: string;
   htmlText?: string;
+  structuredArticle?: StructuredArticle;
   citation?: string;
   imageUrl?: string;
   dateAdded?: string;
@@ -3321,5 +3325,22 @@ al-Firabrī⁸ said: ʿAbbās narrated to us, he said: Qutaybah narrated to us, 
     imageUrl: "/ibrahim ibn adham.png",
     scanImages: ["/ibrahim ibn adham.png"],
     dateAdded: "2026-11-17"
+  },
+  {
+    id: "46",
+    translator: "Abu_Mundhir",
+    translatorName: "Abū Mundhir ar-Ruwāndī",
+    author: "Abū Mundhir ar-Ruwāndī",
+    category: "al-Sunnah",
+    type: "article",
+    title: "Al-Taṣawwuf Between Its Prophetic Foundation and Later Deviation: A Methodological Examination from the Perspective of Ahl al-Sunnah wa al-Jamāʿah",
+    summary: "A methodological examination from the perspective of Ahl al-Sunnah wa al-Jamāʿah distinguishing authentic early taṣawwuf—anchored in Tawḥīd, ittibāʿ, tazkiyat al-nafs, and iḥsān—from later innovated and heretical deviations.",
+    displayDate: "3 Rajab 1448 AH / 13 December 2026 CE",
+    dateAdded: "2026-12-13",
+    citation: "Abū Mundhir ar-Ruwāndī, 3 Rajab 1448 AH (13 December 2026 CE), Dār al-Waḥī",
+    source: "Dār al-Waḥī",
+    imageUrl: "/assets/aistudio/image_9f9a3dab.png",
+    structuredArticle: TASAWWUF_ARTICLE,
+    englishText: getStructuredArticlePlainText(TASAWWUF_ARTICLE)
   }
 ];
