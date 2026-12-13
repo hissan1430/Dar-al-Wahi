@@ -2,6 +2,8 @@ import { sunnahPages } from "./data/sunnah";
 import { deathPages } from "./data/death";
 import { StructuredArticle } from "./types/article";
 import { TASAWWUF_ARTICLE, getStructuredArticlePlainText } from "./data/articles/tasawwufArticle";
+import { SIX_IMAMS_ARTICLE } from "./data/articles/sixImamsArticle";
+import { extractStructuredArticlePlainText } from "./utils/articleText";
 
 export type Translator = 'Abu_Talhah' | 'Abu_Mundhir' | 'Abul_Layth' | string;
 export type ContentType = 'quote' | 'poem' | 'article' | 'video' | 'audio' | 'pdf' | string;
@@ -3342,5 +3344,22 @@ al-Firabrī⁸ said: ʿAbbās narrated to us, he said: Qutaybah narrated to us, 
     imageUrl: "/assets/aistudio/image_9f9a3dab.png",
     structuredArticle: TASAWWUF_ARTICLE,
     englishText: getStructuredArticlePlainText(TASAWWUF_ARTICLE)
+  },
+  {
+    id: "47",
+    translator: "Abu_Mundhir",
+    translatorName: "Abū Mundhir ar-Ruwāndī",
+    author: "Abū Mundhir ar-Ruwāndī",
+    category: "Ḥadīth",
+    type: "article",
+    title: "The Departures and Funerals of the Six Imāms of the Sunnah: A Verified Historical Account with Takhrīj and Critical Analysis",
+    summary: "A verified historical study documenting the final days, dates and places of passing, and funeral accounts of the six Imāms of al-Kutub al-Sittah—al-Bukhārī, Muslim, Ibn Mājah, Abū Dāwūd, al-Tirmidhī, and al-Nasāʾī—distinguishing rigorously documented reports from weak, unattributed, or textually corrupted tales.",
+    displayDate: "3 Rajab 1448 AH / 13 December 2026 CE",
+    dateAdded: "2026-12-13",
+    citation: "Abū Mundhir ar-Ruwāndī, 3 Rajab 1448 AH (13 December 2026 CE), Dār al-Waḥī",
+    source: "Dār al-Waḥī",
+    imageUrl: "/assets/aistudio/image_1657fc6a.png",
+    structuredArticle: SIX_IMAMS_ARTICLE,
+    englishText: extractStructuredArticlePlainText(SIX_IMAMS_ARTICLE)
   }
 ];

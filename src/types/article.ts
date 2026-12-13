@@ -9,6 +9,11 @@ export interface ArticleParagraphBlock {
   text: string;
 }
 
+export interface ArticleSubheadingBlock {
+  type: 'subheading';
+  text: string;
+}
+
 export interface ArticleQuoteBlock {
   type: 'quote';
   paragraphs: string[];
@@ -22,12 +27,29 @@ export interface ArticleListQuote {
 export interface ArticleListItem {
   text: string;
   subItems?: string[];
+  orderedSubItems?: Array<{ number: number; text: string }>;
   quotes?: ArticleListQuote[];
+  scripture?: { arabic: string; translation: string };
+  paragraphs?: string[];
 }
 
 export interface ArticleListBlock {
   type: 'list';
   items: ArticleListItem[];
+}
+
+export interface ArticleOrderedListItem {
+  number: number;
+  title?: string;
+  text?: string;
+  subItems?: string[];
+  scripture?: { arabic: string; translation: string };
+  paragraphs?: string[];
+}
+
+export interface ArticleOrderedListBlock {
+  type: 'ordered-list';
+  items: ArticleOrderedListItem[];
 }
 
 export interface ArticleNarrationItem {
@@ -49,13 +71,31 @@ export interface ArticleTableBlock {
   rows: Array<[string, string]>;
 }
 
+export interface ArticleWideTableBlock {
+  type: 'wide-table';
+  title?: string;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface ArticleCalloutBlock {
+  type: 'callout';
+  variant: 'takhrij' | 'caution';
+  title: string;
+  blocks: ArticleBlock[];
+}
+
 export type ArticleBlock =
   | ArticleParagraphBlock
+  | ArticleSubheadingBlock
   | ArticleScriptureBlock
   | ArticleQuoteBlock
   | ArticleListBlock
+  | ArticleOrderedListBlock
   | ArticleOrderedNarrationsBlock
-  | ArticleTableBlock;
+  | ArticleTableBlock
+  | ArticleWideTableBlock
+  | ArticleCalloutBlock;
 
 export interface ArticleSubchapter {
   id: string;
@@ -71,18 +111,32 @@ export interface ArticleChapter {
   subchapters: ArticleSubchapter[];
 }
 
+export interface ArticleSection {
+  id: string;
+  roman: string;
+  title: string;
+  subtitle?: string;
+  blocks: ArticleBlock[];
+}
+
 export interface ArticleEndnote {
   number: number;
   text: string;
 }
 
 export interface StructuredArticle {
+  basmalah?: string;
   title: string;
   author: string;
   publicationDate: string;
   colophonDate: string;
   introParagraphs: string[];
-  chapters: ArticleChapter[];
+  introTable?: ArticleWideTableBlock;
+  sectionsLabel?: string;
+  sectionsSublabel?: string;
+  chapters?: ArticleChapter[];
+  sections?: ArticleSection[];
+  conclusionHeading?: string;
   conclusionParagraphs: string[];
-  endnotes: ArticleEndnote[];
+  endnotes?: ArticleEndnote[];
 }

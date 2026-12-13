@@ -1,4 +1,4 @@
-import { StructuredArticle, ArticleBlock } from '../../types/article';
+import { StructuredArticle } from '../../types/article';
 
 export const TASAWWUF_ARTICLE: StructuredArticle = {
   title:
@@ -1065,68 +1065,4 @@ export const TASAWWUF_ARTICLE: StructuredArticle = {
   ],
 };
 
-function stripInlineFormatting(text: string): string {
-  return text.replace(/\*+/g, '');
-}
-
-function extractBlockPlainText(block: ArticleBlock): string {
-  switch (block.type) {
-    case 'paragraph':
-      return stripInlineFormatting(block.text);
-    case 'scripture':
-      return `${block.arabic}\n${stripInlineFormatting(block.translation)}`;
-    case 'quote':
-      return block.paragraphs.map(stripInlineFormatting).join('\n');
-    case 'list':
-      return block.items
-        .map((item) => {
-          const parts = [stripInlineFormatting(item.text)];
-          if (item.subItems) {
-            parts.push(...item.subItems.map(stripInlineFormatting));
-          }
-          if (item.quotes) {
-            parts.push(
-              ...item.quotes.map((q) =>
-                [q.intro ? stripInlineFormatting(q.intro) : '', stripInlineFormatting(q.text)]
-                  .filter(Boolean)
-                  .join(' ')
-              )
-            );
-          }
-          return parts.join(' ');
-        })
-        .join('\n');
-    case 'ordered-narrations':
-      return block.items
-        .map((item) =>
-          [
-            `${item.number}. ${stripInlineFormatting(item.heading)}`,
-            stripInlineFormatting(item.intro),
-            stripInlineFormatting(item.quote),
-            stripInlineFormatting(item.commentary),
-          ].join(' ')
-        )
-        .join('\n');
-    case 'table':
-      return [
-        block.headers.map(stripInlineFormatting).join(' | '),
-        ...block.rows.map((row) => row.map(stripInlineFormatting).join(' | ')),
-      ].join('\n');
-  }
-}
-
-export function getStructuredArticlePlainText(article: StructuredArticle): string {
-  const sections: string[] = [
-    ...article.introParagraphs.map(stripInlineFormatting),
-    ...article.chapters.flatMap((ch) => [
-      `${ch.roman}: ${stripInlineFormatting(ch.title)}`,
-      ...ch.subchapters.flatMap((sub) => [
-        `${sub.number} ${stripInlineFormatting(sub.title)}`,
-        ...sub.blocks.map(extractBlockPlainText),
-      ]),
-    ]),
-    ...article.conclusionParagraphs.map(stripInlineFormatting),
-    ...article.endnotes.map((n) => `${n.number}. ${stripInlineFormatting(n.text)}`),
-  ];
-  return sections.join('\n\n');
-}
+export { extractStructuredArticlePlainText as getStructuredArticlePlainText } from '../../utils/articleText';
