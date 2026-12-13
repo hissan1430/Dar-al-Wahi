@@ -24,22 +24,28 @@ if ('serviceWorker' in navigator) {
   });
 
   window.addEventListener('load', () => {
+    const safeUpdate = (reg: ServiceWorkerRegistration) => {
+      if (navigator.onLine === false) return;
+      reg.update().catch(() => {
+        // Ignore transient network or dev-server restart fetch errors
+      });
+    };
+
     navigator.serviceWorker
       .register('/sw.js')
-      .then((r) => {
-        r.update();
+      .then((reg) => {
         setInterval(() => {
-          r.update();
+          safeUpdate(reg);
         }, 5 * 60 * 1000);
 
         window.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
-            r.update();
+            safeUpdate(reg);
           }
         });
       })
       .catch(() => {
-        // ignore service worker registration errors
+        // Ignore service worker registration errors
       });
   });
 }
