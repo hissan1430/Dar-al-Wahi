@@ -3341,7 +3341,7 @@ al-Firabrī⁸ said: ʿAbbās narrated to us, he said: Qutaybah narrated to us, 
     dateAdded: "2026-12-13",
     citation: "Abū Mundhir ar-Ruwāndī, 3 Rajab 1448 AH (13 December 2026 CE), Dār al-Waḥī",
     source: "Dār al-Waḥī",
-    imageUrl: "/assets/aistudio/image_9f9a3dab.png",
+    imageUrl: "/assets/aistudio/tasawwuf_cover.jpg",
     structuredArticle: TASAWWUF_ARTICLE,
     englishText: getStructuredArticlePlainText(TASAWWUF_ARTICLE)
   },
@@ -3358,7 +3358,7 @@ al-Firabrī⁸ said: ʿAbbās narrated to us, he said: Qutaybah narrated to us, 
     dateAdded: "2026-12-13",
     citation: "Abū Mundhir ar-Ruwāndī, 3 Rajab 1448 AH (13 December 2026 CE), Dār al-Waḥī",
     source: "Dār al-Waḥī",
-    imageUrl: "/assets/aistudio/image_1657fc6a.png",
+    imageUrl: "/assets/aistudio/six_imams_cover.jpg",
     structuredArticle: SIX_IMAMS_ARTICLE,
     englishText: extractStructuredArticlePlainText(SIX_IMAMS_ARTICLE)
   }
