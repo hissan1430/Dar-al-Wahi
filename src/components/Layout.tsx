@@ -5,6 +5,7 @@ import { Footer } from './Footer';
 import { OfflineIndicator } from './OfflineIndicator';
 import { MobileBottomNav } from './MobileBottomNav';
 import { useReadingMode } from '../context/ReadingModeContext';
+import { isPublicationPathname } from '../utils/slugs';
 import { BookOpen, X } from 'lucide-react';
 
 interface LayoutProps {
@@ -14,7 +15,7 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const { isReadingMode, toggleReadingMode } = useReadingMode();
   const location = useLocation();
-  const isFullBleedPage = location.pathname === '/' || location.pathname.startsWith('/viewer/');
+  const isFullBleedPage = location.pathname === '/' || isPublicationPathname(location.pathname);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#292929] selection:bg-[#B2A07A]/30 selection:text-[#222222] pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">

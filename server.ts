@@ -1,10 +1,69 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
+import { findItemByPathname } from "./src/utils/slugs";
 
 dotenv.config();
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function injectPublicationMeta(html: string, pathname: string): string {
+  const item = findItemByPathname(pathname);
+  if (!item) return html;
+
+  const rawTitle = (item.structuredArticle?.title || item.title || "").replace(/\*+/g, "").trim();
+  const pageTitle = rawTitle ? `${rawTitle} — Dār al-Waḥī` : "Dār al-Waḥī";
+  const rawDesc = (
+    item.summary ||
+    item.englishText ||
+    "Translations and Athār from Dār al-Waḥī."
+  )
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 220);
+
+  const safeTitle = escapeHtmlAttr(pageTitle);
+  const safeDesc = escapeHtmlAttr(rawDesc);
+
+  let updated = html
+    .replace(/<title>[^<]*<\/title>/i, `<title>${safeTitle}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:title" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:description" content="${safeDesc}" />`
+    );
+
+  if (item.imageUrl) {
+    const safeImg = escapeHtmlAttr(item.imageUrl);
+    updated = updated
+      .replace(
+        /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+        `<meta property="og:image" content="${safeImg}" />`
+      )
+      .replace(
+        /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+        `<meta name="twitter:image" content="${safeImg}" />`
+      );
+  }
+
+  return updated;
+}
 
 let aiClient: GoogleGenAI | null = null;
 function getGenAI(): GoogleGenAI {
@@ -227,15 +286,25 @@ CRITICAL: Be extremely robust to different English transliterations of Arabic wo
     }
   }));
 
-  // Vite middleware for development
-  if (process.env.NODE_ENV !== "production") {
+  const distPath = path.join(rootDir, 'dist');
+  const distIndexPath = path.join(distPath, 'index.html');
+  const isDevTsx = Boolean(process.argv[1]?.endsWith('.ts'));
+  const isProduction =
+    process.env.NODE_ENV === "production" || (!isDevTsx && fs.existsSync(distIndexPath));
+
+  // Reject unmatched API routes cleanly before SPA fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API route not found' });
+  });
+
+  // Vite middleware for development vs static + SPA fallback for production
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(rootDir, 'dist');
     // For hashed assets in /assets, cache for 1 year. For other files, no-cache.
     app.use(express.static(distPath, {
       setHeaders: (res, filePath) => {
@@ -248,11 +317,23 @@ CRITICAL: Be extremely robust to different English transliterations of Arabic wo
         }
       }
     }));
-    app.get('*', (_req, res) => {
+
+    const cachedDistIndexHtml = fs.existsSync(distIndexPath)
+      ? fs.readFileSync(distIndexPath, 'utf-8')
+      : null;
+
+    app.get('*', (req, res) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
-      res.sendFile(path.join(distPath, 'index.html'));
+
+      if (cachedDistIndexHtml) {
+        const html = injectPublicationMeta(cachedDistIndexHtml, req.path);
+        res.status(200).type('html').send(html);
+        return;
+      }
+
+      res.sendFile(distIndexPath);
     });
   }
 

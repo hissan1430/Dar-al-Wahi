@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { useParams, Link, useSearchParams } from 'react-router-dom';
-import { MOCK_DATA } from '../data';
+import { useParams, Link, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
   Bookmark,
@@ -23,6 +22,7 @@ import {
   Columns2,
   Copy,
   Check,
+  Link2,
 } from 'lucide-react';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { useReadingStats } from '../hooks/useReadingStats';
@@ -36,6 +36,8 @@ import { CollectionCardModal } from '../components/CollectionCardModal';
 import { StructuredArticleViewer } from '../components/StructuredArticleViewer';
 import { toCurlyQuotes, toCurlyHtml } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { canExportAsCard } from '../utils/collectionCardGenerator';
+import { findItemBySlugOrId, getItemPath } from '../utils/slugs';
 
 export type ReaderTheme = 'light' | 'sepia' | 'dark';
 
@@ -53,9 +55,12 @@ function renderFormattedTitle(title: string): React.ReactNode {
 }
 
 export function Viewer() {
-  const { id } = useParams<{ id: string }>();
+  const { slug, id } = useParams<{ slug?: string; id?: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const shouldResumeParam = searchParams.get('resume') === 'true';
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const { isBookmarked, toggleBookmark } = useBookmarks();
   const { stats, markAsRead, unmarkAsRead, addTime, recordCategoryView } = useReadingStats();
@@ -182,17 +187,46 @@ export function Viewer() {
     }
   };
 
-  const item = MOCK_DATA.find((d) => d.id === id);
+  const item = useMemo(() => findItemBySlugOrId(slug || id), [slug, id]);
+  const canonicalPath = item ? getItemPath(item) : '';
+  const canMakeCard = item ? canExportAsCard(item) : false;
   const bookmarked = item ? isBookmarked(item.id) : false;
   const isRead = item ? stats.readBooks.includes(item.id) : false;
+
+  // Canonicalize legacy /viewer/:id or mismatched prefixes to the clean descriptive URL
+  useEffect(() => {
+    if (!item || !canonicalPath) return;
+    if (location.pathname !== canonicalPath) {
+      navigate(`${canonicalPath}${location.search}${location.hash}`, { replace: true });
+    }
+  }, [item, canonicalPath, location.pathname, location.search, location.hash, navigate]);
+
+  // Keep browser tab title synced to the active publication
+  useEffect(() => {
+    if (!item) return;
+    const rawTitle = item.structuredArticle?.title || item.title;
+    const cleanTitle = toCurlyQuotes(rawTitle.replace(/\*+/g, ''));
+    document.title = `${cleanTitle} — Dār al-Waḥī`;
+    return () => {
+      document.title = 'Dār al-Waḥī';
+    };
+  }, [item]);
 
   const renderedHtml = useMemo(() => {
     if (!item?.htmlText) return '';
     return toCurlyHtml(item.htmlText);
   }, [item?.htmlText]);
 
-  const { noteContent, saveNote } = useNotes(id || '');
-  const savedProgress = id ? getProgress(id) : undefined;
+  const { noteContent, saveNote } = useNotes(item?.id || '');
+  const savedProgress = item?.id ? getProgress(item.id) : undefined;
+
+  const handleCopyShareLink = () => {
+    if (!item || !canonicalPath) return;
+    const shareUrl = `${window.location.origin}${canonicalPath}`;
+    void copyTextToClipboard(shareUrl);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2200);
+  };
 
   const handleCopyArabic = () => {
     if (!item?.arabicText) return;
@@ -214,9 +248,10 @@ export function Viewer() {
 
   const handleCopyCitation = () => {
     if (!item) return;
+    const pageUrl = `${window.location.origin}${getItemPath(item)}`;
     if (item.structuredArticle) {
       const cleanTitle = toCurlyQuotes(item.structuredArticle.title.replace(/\*+/g, ''));
-      const formatted = `${cleanTitle}\nAuthor: ${item.structuredArticle.author}\nDate: ${item.structuredArticle.publicationDate}\n[Dār al-Waḥī — daralwahi.org]`;
+      const formatted = `${cleanTitle}\nAuthor: ${item.structuredArticle.author}\nDate: ${item.structuredArticle.publicationDate}\n[Dār al-Waḥī — ${pageUrl}]`;
       void copyTextToClipboard(formatted);
       setCopyFeedback('citation');
       setTimeout(() => setCopyFeedback('idle'), 2200);
@@ -233,7 +268,7 @@ export function Viewer() {
       item.translatorName ||
       (item.translator === 'Abu_Mundhir' ? 'Abū Mundhir ar-Ruwāndī' : 'Abū Ṭalḥah al-ʾAfġhānī');
     const translator = item.translator && item.translator !== 'None' ? `Translator: ${translatorName}\n` : '';
-    const formatted = `${arabic}${english}${authorOrSpeaker}${source}${translator}[Dār al-Waḥī]`;
+    const formatted = `${arabic}${english}${authorOrSpeaker}${source}${translator}[Dār al-Waḥī — ${pageUrl}]`;
     void copyTextToClipboard(formatted);
     setCopyFeedback('citation');
     setTimeout(() => setCopyFeedback('idle'), 2200);
@@ -310,7 +345,7 @@ export function Viewer() {
     } else {
       setActiveVideoIndex(0);
     }
-  }, [id, item?.id, searchParams]);
+  }, [slug, id, item?.id, searchParams]);
 
   useEffect(() => {
     if (!item || item.type !== 'pdf' || !item.pages || item.pages.length === 0) return;
@@ -575,6 +610,21 @@ export function Viewer() {
                   <span>Notes</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className={`inline-flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
+                  linkCopied
+                    ? 'bg-emerald-800 text-white border-emerald-800'
+                    : utilityBtnClass
+                }`}
+                title="Copy direct link to this page"
+                aria-label="Copy direct link to this page"
+              >
+                {linkCopied ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{linkCopied ? 'Link Copied' : 'Share Link'}</span>
+              </button>
 
               <button
                 type="button"
@@ -850,7 +900,7 @@ export function Viewer() {
                   </div>
                 )}
 
-              {isTextReadable && !item.structuredArticle && (
+              {canMakeCard && (
                 <button
                   type="button"
                   onClick={() => setShowCardModal(true)}
@@ -1636,7 +1686,7 @@ export function Viewer() {
         </div>
       </div>
 
-      {isTextReadable && (
+      {canMakeCard && (
         <CollectionCardModal
           item={item}
           isOpen={showCardModal}

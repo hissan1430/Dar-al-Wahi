@@ -21,10 +21,18 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<Search />} />
+            <Route path="/quote/:slug" element={<Viewer />} />
+            <Route path="/article/:slug" element={<Viewer />} />
+            <Route path="/poem/:slug" element={<Viewer />} />
+            <Route path="/treatise/:slug" element={<Viewer />} />
+            <Route path="/video/:slug" element={<Viewer />} />
+            <Route path="/audio/:slug" element={<Viewer />} />
+            <Route path="/publication/:slug" element={<Viewer />} />
             <Route path="/viewer/:id" element={<Viewer />} />
             <Route path="/bookmarks" element={<Bookmarks />} />
             <Route path="/notes" element={<Notes />} />
             <Route path="/glossary" element={<Glossary />} />
+            <Route path="*" element={<Home />} />
           </Routes>
         </Layout>
       </ReadingModeProvider>

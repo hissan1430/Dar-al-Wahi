@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { MOCK_DATA, ContentItem } from '../data';
 import { SmartSearchEngine } from '../utils/smartSearch';
 import { toCurlyQuotes } from '../utils/typography';
+import { getItemPath } from '../utils/slugs';
 
 interface SearchBarProps {
   initialQuery?: string;
@@ -148,7 +149,7 @@ export function SearchBar({
     saveRecentSearch(searchQuery.trim() || item.title);
     setIsSearchFocused(false);
     setShowDiacriticsPad(false);
-    navigate(`/viewer/${item.id}`);
+    navigate(getItemPath(item));
   };
 
   const handleClearSearch = () => {

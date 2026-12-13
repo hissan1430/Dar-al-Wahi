@@ -4,6 +4,7 @@ import { MOCK_DATA } from '../data';
 import { ArrowRight, BookOpen, X } from 'lucide-react';
 import { useState } from 'react';
 import { toCurlyQuotes } from '../utils/typography';
+import { getItemPath } from '../utils/slugs';
 
 export function ContinueReadingBanner() {
   const { latestRead } = useReadingProgress();
@@ -37,7 +38,7 @@ export function ContinueReadingBanner() {
 
       <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
         <Link
-          to={`/viewer/${item.id}?resume=true`}
+          to={`${getItemPath(item)}?resume=true`}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.06em] rounded-[2px] transition-colors"
         >
           <span>Resume</span>

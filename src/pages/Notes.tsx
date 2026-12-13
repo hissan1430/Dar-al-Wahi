@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { exportNotesToPdf, NoteToExport } from '../utils/pdfExport';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { getItemPathById } from '../utils/slugs';
 
 export function Notes() {
   const { notes, deleteNote } = useAllNotes();
@@ -283,7 +284,7 @@ export function Notes() {
                     </button>
 
                     <Link
-                      to={`/viewer/${note.documentId}`}
+                      to={getItemPathById(note.documentId)}
                       className="flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8] rounded-[2px] transition-colors touch-manipulation"
                       title="Open publication"
                       aria-label="Open publication"

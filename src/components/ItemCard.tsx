@@ -6,6 +6,8 @@ import { useReadingProgress } from '../hooks/useReadingProgress';
 import { CollectionCardModal } from './CollectionCardModal';
 import { PdfCoverPreview } from './PdfCoverPreview';
 import { toCurlyQuotes } from '../utils/typography';
+import { canExportAsCard } from '../utils/collectionCardGenerator';
+import { getItemPath } from '../utils/slugs';
 import React, { useState } from 'react';
 
 interface ItemCardProps {
@@ -34,11 +36,8 @@ export function ItemCard({ item }: ItemCardProps) {
       progress.currentPage > 1
   );
 
-  const canMakeCard =
-    item.type !== 'pdf' &&
-    item.type !== 'video' &&
-    item.type !== 'audio' &&
-    !item.structuredArticle;
+  const itemPath = getItemPath(item);
+  const canMakeCard = canExportAsCard(item);
 
   const getFormatLabel = () => {
     if (isSeries) return `Series (${item.videos!.length} Lessons)`;
@@ -93,7 +92,7 @@ export function ItemCard({ item }: ItemCardProps) {
         {/* Clean Unobstructed Media Frame */}
         {hasPreviewBanner && (
           <div
-            onClick={() => navigate(`/viewer/${item.id}`)}
+            onClick={() => navigate(itemPath)}
             className="relative w-full aspect-[16/10] bg-[#F8F8F8] border-b border-[#E5E5E5] overflow-hidden cursor-pointer shrink-0"
           >
             {item.imageUrl ? (
@@ -170,7 +169,7 @@ export function ItemCard({ item }: ItemCardProps) {
           </div>
 
           {/* Playfair Display Title */}
-          <Link to={`/viewer/${item.id}`} className="block mb-2">
+          <Link to={itemPath} className="block mb-2">
             <h3
               className="font-heading text-[18px] font-semibold text-[#222222] group-hover:text-[#8E7B55] line-clamp-2 leading-snug transition-colors"
               title={toCurlyQuotes(item.title)}
@@ -210,7 +209,7 @@ export function ItemCard({ item }: ItemCardProps) {
 
             {hasProgress ? (
               <Link
-                to={`/viewer/${item.id}?resume=true`}
+                to={`${itemPath}?resume=true`}
                 className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-white bg-[#222222] hover:bg-[#333333] px-2.5 py-1 rounded-[2px] transition-colors"
               >
                 <span>Resume</span>
@@ -218,7 +217,7 @@ export function ItemCard({ item }: ItemCardProps) {
               </Link>
             ) : (
               <Link
-                to={`/viewer/${item.id}`}
+                to={itemPath}
                 className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.06em] text-[#222222] group-hover:text-[#8E7B55] transition-colors"
               >
                 <span>{getReadText()}</span>

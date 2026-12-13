@@ -10,6 +10,7 @@ import { useReadingStats } from '../hooks/useReadingStats';
 import { BookOpen, Clock, TrendingUp, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toCurlyQuotes } from '../utils/typography';
+import { getItemPath } from '../utils/slugs';
 
 type ActiveType = 'all' | ContentType | 'overview';
 type TranslatorFilter = 'all' | 'Abu_Talhah' | 'Abu_Mundhir';
@@ -172,7 +173,7 @@ export function Home() {
             {/* Lead Editorial Feature */}
             <article className="bg-white border border-[#E5E5E5] rounded-[2px] overflow-hidden grid grid-cols-1 lg:grid-cols-12 mb-6 group">
               <Link
-                to={`/viewer/${lead.id}`}
+                to={getItemPath(lead)}
                 className="lg:col-span-6 bg-[#F2F2F2] aspect-[16/10] lg:aspect-auto lg:min-h-[300px] overflow-hidden block border-b lg:border-b-0 lg:border-r border-[#E5E5E5]"
               >
                 {lead.imageUrl ? (
@@ -211,7 +212,7 @@ export function Home() {
                   </span>
                 </div>
 
-                <Link to={`/viewer/${lead.id}`} className="block mb-3">
+                <Link to={getItemPath(lead)} className="block mb-3">
                   <h3 className="font-heading text-2xl sm:text-[28px] font-semibold text-[#222222] group-hover:text-[#8E7B55] leading-snug transition-colors">
                     {toCurlyQuotes(lead.title)}
                   </h3>
@@ -238,7 +239,7 @@ export function Home() {
                     })}
                   </span>
                   <Link
-                    to={`/viewer/${lead.id}`}
+                    to={getItemPath(lead)}
                     className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 bg-[#222222] hover:bg-[#333333] text-white text-xs font-semibold uppercase tracking-[0.08em] rounded-[2px] transition-colors whitespace-nowrap"
                   >
                     <span>Read Publication</span>
