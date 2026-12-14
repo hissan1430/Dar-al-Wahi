@@ -7,10 +7,12 @@ import { ContinueReadingBanner } from '../components/ContinueReadingBanner';
 import { PdfCoverPreview } from '../components/PdfCoverPreview';
 import { Logo } from '../components/Logo';
 import { useReadingStats } from '../hooks/useReadingStats';
-import { BookOpen, Clock, TrendingUp, ArrowRight } from 'lucide-react';
+import { BookOpen, Clock, TrendingUp, ArrowRight, Users, BookMarked, Compass } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toCurlyQuotes } from '../utils/typography';
 import { getItemPath } from '../utils/slugs';
+import { getIndexedClassicalBooks, getIndexedScholars } from '../utils/archiveIndex';
+import { STUDY_TRACKS } from '../data/studyTracks';
 
 type ActiveType = 'all' | ContentType | 'overview';
 type TranslatorFilter = 'all' | 'Abu_Talhah' | 'Abu_Mundhir';
@@ -142,11 +144,95 @@ export function Home() {
         </div>
       </section>
 
-      {/* Band 2: Continue Reading & Athār of the Day */}
+      {/* Band 2: Continue Reading, Athār of the Day & Archive Indexes */}
       <section className="bg-white border-b border-[#E5E5E5]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
           <ContinueReadingBanner />
           <DailyAtharCard />
+
+          {/* Archival Exploration Strip */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <Link
+              to="/scholars"
+              className="group bg-[#F8F8F8] hover:bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition-colors"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E7B55]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5" />
+                    <span>Ṭabaqāt Index</span>
+                  </span>
+                  <span className="tabular-nums text-[#666666]">
+                    {getIndexedScholars().length} Scholars
+                  </span>
+                </div>
+                <h3 className="font-heading text-lg font-semibold text-[#222222] group-hover:text-[#8E7B55] transition-colors">
+                  Scholars &amp; Generations
+                </h3>
+                <p className="text-xs text-[#666666] leading-relaxed">
+                  Browse Companions, Tābiʿīn, and classical Imāms chronologically with all linked works.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#222222] group-hover:text-[#8E7B55]">
+                <span>Open Directory</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+
+            <Link
+              to="/sources"
+              className="group bg-[#F8F8F8] hover:bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition-colors"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E7B55]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookMarked className="w-3.5 h-3.5" />
+                    <span>Bibliography</span>
+                  </span>
+                  <span className="tabular-nums text-[#666666]">
+                    {getIndexedClassicalBooks().length} Books
+                  </span>
+                </div>
+                <h3 className="font-heading text-lg font-semibold text-[#222222] group-hover:text-[#8E7B55] transition-colors">
+                  Source &amp; Book Index
+                </h3>
+                <p className="text-xs text-[#666666] leading-relaxed">
+                  Inspect classical works from Ṣaḥīḥ al-Bukhārī to Kitāb az-Zuhd and every entry cited from them.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#222222] group-hover:text-[#8E7B55]">
+                <span>Browse Sources</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+
+            <Link
+              to="/tracks"
+              className="group bg-[#F8F8F8] hover:bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition-colors"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E7B55]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>Guided Reading</span>
+                  </span>
+                  <span className="tabular-nums text-[#666666]">
+                    {STUDY_TRACKS.length} Tracks
+                  </span>
+                </div>
+                <h3 className="font-heading text-lg font-semibold text-[#222222] group-hover:text-[#8E7B55] transition-colors">
+                  Curated Study Tracks
+                </h3>
+                <p className="text-xs text-[#666666] leading-relaxed">
+                  Follow structured sequences uniting glossary foundations, treatises, and primary āthār.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#222222] group-hover:text-[#8E7B55]">
+                <span>Start Studying</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+          </div>
         </div>
       </section>
 

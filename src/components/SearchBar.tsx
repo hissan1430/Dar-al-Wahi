@@ -53,27 +53,10 @@ export function SearchBar({
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [showDiacriticsPad, setShowDiacriticsPad] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-
-  const ARABIC_DIACRITICS = [
-    { char: 'َ', label: 'Fatḥah' },
-    { char: 'ُ', label: 'Ḍammah' },
-    { char: 'ِ', label: 'Kasrah' },
-    { char: 'ْ', label: 'Sukūn' },
-    { char: 'ّ', label: 'Shaddah' },
-    { char: 'ً', label: 'Tanwīn Fatḥ' },
-    { char: 'ٌ', label: 'Tanwīn Ḍamm' },
-    { char: 'ٍ', label: 'Tanwīn Kasr' },
-    { char: 'ـ', label: 'Kashīdah' },
-    { char: 'ء', label: 'Hamzah' },
-    { char: 'آ', label: 'Alif Maddah' },
-    { char: 'إ', label: 'Hamzah Below' },
-    { char: 'أ', label: 'Hamzah Above' },
-  ];
 
   useEffect(() => {
     setSearchQuery(initialQuery);
@@ -94,7 +77,6 @@ export function SearchBar({
     const handleClickOutside = (event: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
         setIsSearchFocused(false);
-        setShowDiacriticsPad(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -136,7 +118,6 @@ export function SearchBar({
 
     saveRecentSearch(trimmed);
     setIsSearchFocused(false);
-    setShowDiacriticsPad(false);
 
     if (onSearch) {
       onSearch(trimmed);
@@ -148,7 +129,6 @@ export function SearchBar({
   const handleSelectSuggestion = (item: ContentItem) => {
     saveRecentSearch(searchQuery.trim() || item.title);
     setIsSearchFocused(false);
-    setShowDiacriticsPad(false);
     navigate(getItemPath(item));
   };
 
@@ -161,11 +141,10 @@ export function SearchBar({
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       setIsSearchFocused(false);
-      setShowDiacriticsPad(false);
       return;
     }
 
-    if (liveSuggestions.length > 0 && isSearchFocused && !showDiacriticsPad) {
+    if (liveSuggestions.length > 0 && isSearchFocused) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setHighlightedIndex((prev) => (prev < liveSuggestions.length - 1 ? prev + 1 : 0));
@@ -188,27 +167,10 @@ export function SearchBar({
     }
   };
 
-  const insertDiacritic = (char: string) => {
-    if (inputRef.current) {
-      const start = inputRef.current.selectionStart ?? searchQuery.length;
-      const end = inputRef.current.selectionEnd ?? searchQuery.length;
-      const updated = searchQuery.slice(0, start) + char + searchQuery.slice(end);
-      setSearchQuery(updated);
-      setTimeout(() => {
-        if (inputRef.current) {
-          inputRef.current.focus();
-          inputRef.current.setSelectionRange(start + char.length, start + char.length);
-        }
-      }, 0);
-    } else {
-      setSearchQuery((prev) => prev + char);
-    }
-  };
-
   const showLiveDropdown =
-    isSearchFocused && !showDiacriticsPad && searchQuery.trim().length >= 2 && liveSuggestions.length > 0;
+    isSearchFocused && searchQuery.trim().length >= 2 && liveSuggestions.length > 0;
   const showRecentDropdown =
-    isSearchFocused && !showDiacriticsPad && searchQuery.trim().length < 2 && recentSearches.length > 0;
+    isSearchFocused && searchQuery.trim().length < 2 && recentSearches.length > 0;
 
   return (
     <div ref={searchContainerRef} className="w-full relative z-30">
@@ -230,19 +192,6 @@ export function SearchBar({
         />
 
         <div className="flex items-center gap-0.5 sm:gap-1 pr-1 py-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowDiacriticsPad((prev) => !prev)}
-            className={`min-h-[36px] min-w-[36px] px-2 py-1.5 text-sm sm:text-xs rounded-[2px] transition-colors cursor-pointer font-arabic touch-manipulation flex items-center justify-center ${
-              showDiacriticsPad
-                ? 'bg-[#222222] text-[#B2A07A]'
-                : 'text-[#666666] hover:text-[#222222] hover:bg-[#F8F8F8]'
-            }`}
-            title="Arabic Harakāt & Tashkeel Toolbar (لوحة التشكيل)"
-            aria-label="Toggle Arabic diacritics keyboard"
-          >
-            َـِـُ
-          </button>
 
           {searchQuery && (
             <button
@@ -271,36 +220,6 @@ export function SearchBar({
           </button>
         </div>
       </div>
-
-      {/* Arabic Diacritics Toolbar */}
-      {showDiacriticsPad && (
-        <div className="absolute top-full left-0 right-0 mt-1 p-3 bg-white border border-[#E5E5E5] rounded-[2px] shadow-md z-50">
-          <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EEEEEE] text-[11px] text-[#666666] font-medium">
-            <span>Arabic Tashkeel &amp; Diacritics (انقر لإدراج الحركات)</span>
-            <button
-              type="button"
-              onClick={() => setShowDiacriticsPad(false)}
-              className="text-[#666666] hover:text-[#222222] p-0.5 cursor-pointer"
-              aria-label="Close diacritics pad"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 font-arabic" dir="rtl">
-            {ARABIC_DIACRITICS.map((item, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => insertDiacritic(item.char)}
-                title={item.label}
-                className="w-8 h-8 rounded-[2px] bg-[#F8F8F8] hover:bg-[#222222] hover:text-white border border-[#E5E5E5] text-lg text-[#222222] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                {item.char}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Live Smart Suggestions Dropdown */}
       {showLiveDropdown && (

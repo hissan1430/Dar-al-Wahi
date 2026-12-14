@@ -1,16 +1,32 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
-import { ChevronDown, ChevronsUpDown, ChevronsDownUp } from 'lucide-react';
+import { ChevronDown, ChevronsUpDown, ChevronsDownUp, X, ArrowDown } from 'lucide-react';
 import {
   StructuredArticle,
   ArticleBlock,
   ArticleWideTableBlock,
 } from '../types/article';
 import type { ReaderTheme } from '../pages/Viewer';
+import type { LineSpacingOption, TextScaleOption } from '../hooks/useReaderPreferences';
+import { getArabicTypographyStyle, getEnglishTypographyStyle } from '../hooks/useReaderPreferences';
+import type { PassageHighlight } from '../hooks/useHighlights';
+import { buildHighlightCharMask } from '../utils/highlightText';
+
+export interface StructuredExpandTarget {
+  sectionId?: string;
+  chapterId?: string;
+  subchapterId?: string;
+  triggerKey: number;
+}
 
 interface StructuredArticleViewerProps {
   article: StructuredArticle;
   theme: ReaderTheme;
   fontSize: 'compact' | 'normal' | 'large';
+  englishScale?: TextScaleOption;
+  arabicScale?: TextScaleOption;
+  lineSpacing?: LineSpacingOption;
+  expandTarget?: StructuredExpandTarget | null;
+  highlights?: PassageHighlight[];
 }
 
 interface CitationOrigin {
@@ -18,6 +34,14 @@ interface CitationOrigin {
   chapterId?: string;
   subchapterId?: string;
   sectionId?: string;
+}
+
+interface ActiveFootnotePopover {
+  noteNumber: number;
+  origin: CitationOrigin;
+  top: number;
+  left: number;
+  placement: 'above' | 'below';
 }
 
 const SUPERSCRIPT_DIGIT_MAP: Record<string, string> = {
@@ -181,10 +205,15 @@ function renderInlineTokens(
     sectionId?: string;
     occurrenceTracker?: Record<number, number>;
     highlightedAnchorId: string | null;
-    onCitationClick?: (noteNumber: number, origin: CitationOrigin) => void;
+    onCitationClick?: (
+      noteNumber: number,
+      origin: CitationOrigin,
+      triggerEl: HTMLElement
+    ) => void;
     citationBtnClass: string;
     citationActiveClass: string;
     strongTextClass: string;
+    highlights?: PassageHighlight[];
   }
 ): React.ReactNode[] {
   const {
@@ -199,9 +228,16 @@ function renderInlineTokens(
     citationBtnClass,
     citationActiveClass,
     strongTextClass,
+    highlights = [],
   } = options;
 
+  // Build visible-character highlight mask across markdown (**bold** / *italic*) boundaries
+  const visiblePlain = input.replace(/\*+/g, '');
+  const highlightMask =
+    highlights.length > 0 ? buildHighlightCharMask(visiblePlain, highlights) : null;
+
   let pos = 0;
+  let visibleCursor = 0;
   let nodeIdx = 0;
 
   const renderArabicAwareText = (text: string, baseKey: string): React.ReactNode => {
@@ -230,18 +266,79 @@ function renderInlineTokens(
     );
   };
 
+  const renderMaskedText = (
+    text: string,
+    startVisibleIdx: number,
+    baseKey: string
+  ): React.ReactNode => {
+    if (!highlightMask || !text) {
+      return renderArabicAwareText(text, baseKey);
+    }
+
+    const runs: { text: string; hl: PassageHighlight | null }[] = [];
+    let currentHl = highlightMask[startVisibleIdx] ?? null;
+    let buf = '';
+
+    for (let i = 0; i < text.length; i++) {
+      const hl = highlightMask[startVisibleIdx + i] ?? null;
+      if (hl !== currentHl) {
+        if (buf) runs.push({ text: buf, hl: currentHl });
+        buf = text[i];
+        currentHl = hl;
+      } else {
+        buf += text[i];
+      }
+    }
+    if (buf) runs.push({ text: buf, hl: currentHl });
+
+    if (runs.length === 1 && !runs[0].hl) {
+      return renderArabicAwareText(text, baseKey);
+    }
+
+    return (
+      <React.Fragment key={baseKey}>
+        {runs.map((run, rIdx) => {
+          const content = renderArabicAwareText(run.text, `${baseKey}-r-${rIdx}`);
+          if (!run.hl) return content;
+          return (
+            <mark
+              key={`${baseKey}-m-${rIdx}`}
+              className="passage-mark"
+              data-highlight-id={run.hl.id}
+              data-highlight-color={run.hl.color}
+              data-has-note={run.hl.note.trim() ? 'true' : 'false'}
+              title={
+                run.hl.note.trim()
+                  ? 'Click to view or edit highlight note'
+                  : 'Click to add a note or edit highlight'
+              }
+            >
+              {content}
+            </mark>
+          );
+        })}
+      </React.Fragment>
+    );
+  };
+
   const renderPlainSegment = (segment: string, segKey: string): React.ReactNode => {
+    const segStartVisible = visibleCursor;
+    visibleCursor += segment.length;
+
     if (!interactiveCitations || !SUPERSCRIPT_REGEX.test(segment)) {
       SUPERSCRIPT_REGEX.lastIndex = 0;
-      return renderArabicAwareText(segment, segKey);
+      return renderMaskedText(segment, segStartVisible, segKey);
     }
     SUPERSCRIPT_REGEX.lastIndex = 0;
 
     const parts = segment.split(SUPERSCRIPT_REGEX);
+    let localOffset = 0;
     return (
       <React.Fragment key={segKey}>
         {parts.map((part, idx) => {
           if (!part) return null;
+          const partStartVisible = segStartVisible + localOffset;
+          localOffset += part.length;
           if (/^[⁰¹²³⁴⁵⁶⁷⁸⁹]+$/.test(part)) {
             const noteNum = parseSuperscriptNumber(part);
             if (!Number.isFinite(noteNum)) return part;
@@ -259,10 +356,14 @@ function renderInlineTokens(
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onCitationClick?.(noteNum, { anchorId, chapterId, subchapterId, sectionId });
+                  onCitationClick?.(
+                    noteNum,
+                    { anchorId, chapterId, subchapterId, sectionId },
+                    e.currentTarget
+                  );
                 }}
-                aria-label={`Jump to endnote ${noteNum}`}
-                title={`View source [${noteNum}]`}
+                aria-label={`View footnote ${noteNum}`}
+                title={`View footnote [${noteNum}]`}
                 className={`inline-flex items-baseline align-baseline px-0.5 mx-[1px] rounded-[2px] font-sans font-semibold text-[0.88em] leading-none transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#B2A07A] ${
                   isHighlighted ? citationActiveClass : citationBtnClass
                 }`}
@@ -271,7 +372,7 @@ function renderInlineTokens(
               </button>
             );
           }
-          return renderArabicAwareText(part, `${segKey}-txt-${idx}`);
+          return renderMaskedText(part, partStartVisible, `${segKey}-txt-${idx}`);
         })}
       </React.Fragment>
     );
@@ -357,6 +458,11 @@ export function StructuredArticleViewer({
   article,
   theme,
   fontSize,
+  englishScale,
+  arabicScale,
+  lineSpacing = 'comfortable',
+  expandTarget,
+  highlights = [],
 }: StructuredArticleViewerProps) {
   const isDark = theme === 'dark';
   const isSepia = theme === 'sepia';
@@ -366,17 +472,71 @@ export function StructuredArticleViewer({
   const endnotes = article.endnotes ?? [];
   const isSingleLevel = sections.length > 0 && chapters.length === 0;
 
+  const endnotesByNumber = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const note of endnotes) {
+      map.set(note.number, note.text);
+    }
+    return map;
+  }, [endnotes]);
+
   // All collapsible chapters, subchapters, and single-level dossiers start collapsed by default
   const [openChapters, setOpenChapters] = useState<Set<string>>(() => new Set());
   const [openSubchapters, setOpenSubchapters] = useState<Set<string>>(() => new Set());
   const [openSections, setOpenSections] = useState<Set<string>>(() => new Set());
+  const [activePopover, setActivePopover] = useState<ActiveFootnotePopover | null>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   // Reset open accordion panels when navigating between structured articles
   useEffect(() => {
     setOpenChapters(new Set());
     setOpenSubchapters(new Set());
     setOpenSections(new Set());
+    setActivePopover(null);
   }, [article.title]);
+
+  // Auto-expand requested section/chapter/subchapter when jumping from a saved highlight
+  useEffect(() => {
+    if (!expandTarget) return;
+    if (expandTarget.sectionId) {
+      setOpenSections((prev) => new Set(prev).add(expandTarget.sectionId!));
+    }
+    if (expandTarget.chapterId) {
+      setOpenChapters((prev) => new Set(prev).add(expandTarget.chapterId!));
+    }
+    if (expandTarget.subchapterId) {
+      setOpenSubchapters((prev) => new Set(prev).add(expandTarget.subchapterId!));
+    }
+    // If no specific section was stored, expand all so text highlight scroll can locate it
+    if (!expandTarget.sectionId && !expandTarget.chapterId && !expandTarget.subchapterId) {
+      if (isSingleLevel) {
+        setOpenSections(new Set(sections.map((s) => s.id)));
+      } else {
+        setOpenChapters(new Set(chapters.map((c) => c.id)));
+        setOpenSubchapters(new Set(chapters.flatMap((c) => c.subchapters.map((s) => s.id))));
+      }
+    }
+  }, [expandTarget, isSingleLevel, sections, chapters]);
+
+  // Dismiss inline footnote popover on outside click or Escape
+  useEffect(() => {
+    if (!activePopover) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (popoverRef.current?.contains(target)) return;
+      if (target.closest(`#${CSS.escape(activePopover.origin.anchorId)}`)) return;
+      setActivePopover(null);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActivePopover(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activePopover]);
 
   // Track the exact citation clicked for each endnote so ↩ jumps back accurately
   const defaultOrigins = useMemo(() => buildDefaultCitationOrigins(article), [article]);
@@ -477,6 +637,7 @@ export function StructuredArticleViewer({
 
   const handleJumpToEndnote = useCallback((noteNumber: number, origin: CitationOrigin) => {
     lastOriginRef.current[noteNumber] = origin;
+    setActivePopover(null);
 
     const targetEl = document.getElementById(`endnote-${noteNumber}`);
     if (targetEl) {
@@ -489,6 +650,48 @@ export function StructuredArticleViewer({
       setHighlightedEndnote(null);
     }, 2400);
   }, []);
+
+  const handleCitationClick = useCallback(
+    (noteNumber: number, origin: CitationOrigin, triggerEl: HTMLElement) => {
+      lastOriginRef.current[noteNumber] = origin;
+
+      // Toggle closed if clicking the same active citation
+      if (
+        activePopover &&
+        activePopover.noteNumber === noteNumber &&
+        activePopover.origin.anchorId === origin.anchorId
+      ) {
+        setActivePopover(null);
+        return;
+      }
+
+      if (!endnotesByNumber.has(noteNumber)) {
+        handleJumpToEndnote(noteNumber, origin);
+        return;
+      }
+
+      const rect = triggerEl.getBoundingClientRect();
+      const popoverWidth = Math.min(380, window.innerWidth - 32);
+      const preferredLeft = rect.left + rect.width / 2 - popoverWidth / 2;
+      const clampedLeft = Math.max(
+        16,
+        Math.min(preferredLeft, window.innerWidth - popoverWidth - 16)
+      );
+
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const placement: 'above' | 'below' = spaceBelow < 220 && rect.top > 220 ? 'above' : 'below';
+      const top = placement === 'below' ? rect.bottom + 10 : rect.top - 10;
+
+      setActivePopover({
+        noteNumber,
+        origin,
+        top,
+        left: clampedLeft,
+        placement,
+      });
+    },
+    [activePopover, endnotesByNumber, handleJumpToEndnote]
+  );
 
   const handleReturnToCitation = useCallback(
     (noteNumber: number) => {
@@ -543,26 +746,18 @@ export function StructuredArticleViewer({
     [defaultOrigins, openChapters, openSubchapters, openSections]
   );
 
-  // Typography scale matched to Viewer A- / A / A+ control
+  // Typography scale matched to Viewer preferences
+  const effectiveEnglishScale: TextScaleOption = englishScale || fontSize;
+  const effectiveArabicScale: TextScaleOption = arabicScale || fontSize;
+
   const bodySizeStyle = useMemo(
-    () => ({
-      fontSize:
-        fontSize === 'compact' ? '0.98rem' : fontSize === 'large' ? '1.26rem' : '1.1rem',
-      lineHeight:
-        fontSize === 'compact' ? '1.72' : fontSize === 'large' ? '1.98' : '1.85',
-    }),
-    [fontSize]
+    () => getEnglishTypographyStyle(effectiveEnglishScale, lineSpacing),
+    [effectiveEnglishScale, lineSpacing]
   );
 
   const arabicSizeStyle = useMemo(
-    () => ({
-      fontSize:
-        fontSize === 'compact' ? '1.35rem' : fontSize === 'large' ? '2.05rem' : '1.68rem',
-      lineHeight:
-        fontSize === 'compact' ? '2.15' : fontSize === 'large' ? '2.55' : '2.35',
-      wordSpacing: '0.04em',
-    }),
-    [fontSize]
+    () => getArabicTypographyStyle(effectiveArabicScale, lineSpacing),
+    [effectiveArabicScale, lineSpacing]
   );
 
   // Theme-aware archival color tokens
@@ -643,10 +838,11 @@ export function StructuredArticleViewer({
           ? getScopeTracker(ctx?.subchapterId || ctx?.sectionId || 'top')
           : undefined,
       highlightedAnchorId,
-      onCitationClick: handleJumpToEndnote,
+      onCitationClick: handleCitationClick,
       citationBtnClass,
       citationActiveClass,
       strongTextClass,
+      highlights: interactive ? highlights : [],
     });
 
   const renderScriptureFrame = (
@@ -1358,6 +1554,8 @@ export function StructuredArticleViewer({
               <div
                 key={section.id}
                 id={section.id}
+                data-section-id={section.id}
+                data-section-label={`Section ${section.roman}: ${section.title.replace(/\*+/g, '')}`}
                 className={`scroll-mt-24 border rounded-[2px] transition-colors ${borderClass} ${
                   isDark ? 'bg-[#1A1C20]' : isSepia ? 'bg-[#FBF8F1]' : 'bg-white'
                 }`}
@@ -1467,6 +1665,8 @@ export function StructuredArticleViewer({
             return (
               <div
                 key={chapter.id}
+                data-chapter-id={chapter.id}
+                data-section-label={`${chapter.roman}: ${chapter.title.replace(/\*+/g, '')}`}
                 className={`border rounded-[2px] transition-colors ${borderClass} ${
                   isDark ? 'bg-[#1A1C20]' : isSepia ? 'bg-[#FBF8F1]' : 'bg-white'
                 }`}
@@ -1555,6 +1755,8 @@ export function StructuredArticleViewer({
                         return (
                           <div
                             key={subchapter.id}
+                            data-subchapter-id={subchapter.id}
+                            data-section-label={`${subchapter.number} ${subchapter.title.replace(/\*+/g, '')}`}
                             className={`border rounded-[2px] overflow-hidden transition-colors duration-200 ${borderClass} ${
                               isSubOpen ? 'border-l-2 border-l-[#B2A07A]' : ''
                             }`}
@@ -1707,11 +1909,9 @@ export function StructuredArticleViewer({
                 <li
                   key={note.number}
                   id={`endnote-${note.number}`}
-                  className={`scroll-mt-24 flex items-start gap-3 px-3 py-2 rounded-[2px] text-sm leading-relaxed transition-colors duration-300 ${
+                  className={`scroll-mt-24 flex items-start gap-3 px-3 py-2 rounded-[2px] text-sm leading-relaxed transition-all duration-300 ${
                     isHighlighted
-                      ? isDark
-                        ? 'bg-[#C9B58C]/20 ring-1 ring-[#C9B58C]/60'
-                        : 'bg-[#B2A07A]/20 ring-1 ring-[#B2A07A]/60'
+                      ? 'footnote-glow-pulse'
                       : isDark
                         ? 'hover:bg-white/[0.03]'
                         : isSepia
@@ -1745,6 +1945,67 @@ export function StructuredArticleViewer({
             })}
           </ol>
         </section>
+      )}
+      {/* Inline Anchored Footnote Popover */}
+      {activePopover && endnotesByNumber.has(activePopover.noteNumber) && (
+        <div
+          ref={popoverRef}
+          role="dialog"
+          aria-label={`Footnote ${activePopover.noteNumber}`}
+          style={{
+            top: `${activePopover.top}px`,
+            left: `${activePopover.left}px`,
+            transform: activePopover.placement === 'above' ? 'translateY(-100%)' : undefined,
+          }}
+          className={`fixed z-50 w-[min(380px,calc(100vw-2rem))] border rounded-[2px] shadow-xl p-4 space-y-3 ${
+            isDark
+              ? 'bg-[#1D1F25] border-[#393D47] text-[#EAEAEA]'
+              : isSepia
+                ? 'bg-[#FBF8F1] border-[#D8CBB0] text-[#2A2118]'
+                : 'bg-white border-[#D6D6D6] text-[#222222]'
+          }`}
+        >
+          <div className={`flex items-center justify-between gap-2 pb-2 border-b ${borderClass}`}>
+            <span className={`text-[11px] font-semibold uppercase tracking-[0.13em] tabular-nums ${goldTextClass}`}>
+              Footnote {activePopover.noteNumber}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActivePopover(null)}
+              aria-label="Close footnote preview"
+              className={`p-1 rounded-[2px] transition-colors cursor-pointer ${mutedTextClass} hover:opacity-100`}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className={`font-serif text-sm leading-relaxed max-h-56 overflow-y-auto pr-1 ${bodyTextClass}`}>
+            {renderText(
+              endnotesByNumber.get(activePopover.noteNumber) || '',
+              `popover-fn-${activePopover.noteNumber}`,
+              undefined,
+              false
+            )}
+          </div>
+
+          <div className={`pt-2 border-t flex items-center justify-between gap-2 ${borderClass}`}>
+            <button
+              type="button"
+              onClick={() => handleJumpToEndnote(activePopover.noteNumber, activePopover.origin)}
+              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer ${goldTextClass} hover:underline`}
+            >
+              <span>Jump to full endnotes</span>
+              <ArrowDown className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePopover(null)}
+              className={`text-[11px] font-medium cursor-pointer ${mutedTextClass} hover:underline`}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

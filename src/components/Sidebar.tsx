@@ -1,7 +1,9 @@
-import { X, Bookmark, Library, ChevronDown, Users, Layers, Newspaper, PlayCircle, Headphones, Download, Quote, BookOpen, PenTool } from 'lucide-react';
+import { X, Bookmark, Library, ChevronDown, Users, Layers, Newspaper, PlayCircle, Headphones, Download, Quote, BookOpen, PenTool, BookMarked, Compass, Highlighter } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useBookmarks } from '../hooks/useBookmarks';
+import { useAllNotes, hasMeaningfulNoteContent } from '../hooks/useNotes';
+import { useHighlights } from '../hooks/useHighlights';
 import { Logo } from './Logo';
 
 interface SidebarProps {
@@ -27,6 +29,11 @@ const FORMAT_OPTIONS: FormatOption[] = [
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const navigate = useNavigate();
   const { bookmarks } = useBookmarks();
+  const { notes } = useAllNotes();
+  const { allHighlights } = useHighlights();
+  const notesCount = notes.filter(
+    (n) => !n.documentId || hasMeaningfulNoteContent(n.content)
+  ).length;
   const [isFormatsOpen, setIsFormatsOpen] = useState(true);
   const [openFormatDropdown, setOpenFormatDropdown] = useState<string | null>(null);
   const [isTranslatorsOpen, setIsTranslatorsOpen] = useState(true);
@@ -119,7 +126,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   onClick={onClose}
                   className="hover:text-[#8E7B55] transition-colors flex items-center justify-between py-1.5"
                 >
-                  <span>My Bookmarks</span>
+                  <span>Study Desk · Bookmarks</span>
                   {bookmarks.length > 0 && (
                     <span className="text-xs font-semibold text-[#8E7B55] tabular-nums">
                       {bookmarks.length}
@@ -131,10 +138,74 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 <Link
                   to="/notes"
                   onClick={onClose}
+                  className="hover:text-[#8E7B55] transition-colors flex items-center justify-between py-1.5"
+                >
+                  <span className="flex items-center gap-2">
+                    <PenTool className="w-3.5 h-3.5 text-[#666666]" />
+                    <span>Study Notes</span>
+                  </span>
+                  {notesCount > 0 && (
+                    <span className="text-xs font-semibold text-[#8E7B55] tabular-nums">
+                      {notesCount}
+                    </span>
+                  )}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/study?tab=highlights"
+                  onClick={onClose}
+                  className="hover:text-[#8E7B55] transition-colors flex items-center justify-between py-1.5"
+                >
+                  <span className="flex items-center gap-2">
+                    <Highlighter className="w-3.5 h-3.5 text-[#666666]" />
+                    <span>Passage Highlights</span>
+                  </span>
+                  {allHighlights.length > 0 && (
+                    <span className="text-xs font-semibold text-[#8E7B55] tabular-nums">
+                      {allHighlights.length}
+                    </span>
+                  )}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* ARCHIVE INDEXES & GUIDED READING */}
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[#666666] tracking-[0.12em] uppercase mb-3 pb-2 border-b border-[#E5E5E5]">
+              <BookMarked className="w-3.5 h-3.5 text-[#8E7B55]" />
+              <span>Indexes &amp; Tracks</span>
+            </div>
+            <ul className="space-y-1.5 text-sm text-[#292929]">
+              <li>
+                <Link
+                  to="/scholars"
+                  onClick={onClose}
                   className="hover:text-[#8E7B55] transition-colors flex items-center gap-2 py-1.5"
                 >
-                  <PenTool className="w-3.5 h-3.5 text-[#666666]" />
-                  <span>My Notes</span>
+                  <Users className="w-3.5 h-3.5 text-[#666666]" />
+                  <span>Scholars &amp; Ṭabaqāt</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/sources"
+                  onClick={onClose}
+                  className="hover:text-[#8E7B55] transition-colors flex items-center gap-2 py-1.5"
+                >
+                  <BookMarked className="w-3.5 h-3.5 text-[#666666]" />
+                  <span>Source &amp; Book Index</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/tracks"
+                  onClick={onClose}
+                  className="hover:text-[#8E7B55] transition-colors flex items-center gap-2 py-1.5"
+                >
+                  <Compass className="w-3.5 h-3.5 text-[#666666]" />
+                  <span>Curated Study Tracks</span>
                 </Link>
               </li>
               <li>

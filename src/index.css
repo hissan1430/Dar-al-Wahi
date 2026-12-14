@@ -78,7 +78,72 @@
     outline-offset: 2px;
   }
 
-  /* Robust styling for notes and rich text editor lists */
+  /* Robust styling for notes and rich text editor content */
+  .rich-text-editor:empty::before {
+    content: attr(data-placeholder);
+    color: #888888;
+    pointer-events: none;
+    display: block;
+    font-style: italic;
+  }
+
+  .note-editor-dark:empty::before {
+    color: #777D8A;
+  }
+
+  .note-editor-sepia:empty::before {
+    color: #8A7760;
+  }
+
+  .rich-text-editor h2,
+  .rich-text-editor h3,
+  .note-rich-text h2,
+  .note-rich-text h3 {
+    font-family: var(--font-heading);
+    font-size: 1.175rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-top: 1.15rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .rich-text-editor p,
+  .note-rich-text p {
+    margin-bottom: 0.65rem;
+  }
+
+  .rich-text-editor blockquote,
+  .note-rich-text blockquote {
+    margin: 0.9rem 0;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid #E5E5E5;
+    border-bottom: 1px solid #E5E5E5;
+    background-color: #F8F8F8;
+    font-style: italic;
+  }
+
+  .note-editor-sepia blockquote {
+    border-color: #DFD4BA;
+    background-color: #F3ECDC;
+  }
+
+  .note-editor-dark blockquote {
+    border-color: #2E3138;
+    background-color: #1F2127;
+    color: #D7DCE5;
+  }
+
+  .rich-text-editor [dir="rtl"],
+  .rich-text-editor .arabic-note-block,
+  .note-rich-text [dir="rtl"],
+  .note-rich-text .arabic-note-block {
+    direction: rtl;
+    text-align: right;
+    font-family: var(--font-arabic);
+    font-size: 1.3rem;
+    line-height: 2.05;
+  }
+
   .rich-text-editor ul,
   .note-rich-text ul,
   .pdf-rich-text ul,
@@ -105,6 +170,15 @@
   [contenteditable] li {
     display: list-item !important;
     margin-bottom: 0.25rem !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   /* Editorial harmonization for stored scholarly quote HTML */
@@ -273,6 +347,135 @@
 sup[data-fn-target]:hover {
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* Persistent in-text passage highlight marks (Light / Sepia / Dark) */
+.passage-mark {
+  border-radius: 2px;
+  padding: 0.03em 0.12em;
+  margin: 0 -0.04em;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.passage-mark[data-highlight-color="gold"] {
+  background-color: rgba(201, 168, 92, 0.34);
+  border-bottom: 1.5px solid rgba(158, 126, 56, 0.72);
+}
+.passage-mark[data-highlight-color="gold"]:hover {
+  background-color: rgba(201, 168, 92, 0.5);
+}
+
+.passage-mark[data-highlight-color="sage"] {
+  background-color: rgba(111, 143, 114, 0.28);
+  border-bottom: 1.5px solid rgba(79, 114, 83, 0.72);
+}
+.passage-mark[data-highlight-color="sage"]:hover {
+  background-color: rgba(111, 143, 114, 0.44);
+}
+
+.passage-mark[data-highlight-color="slate"] {
+  background-color: rgba(100, 116, 139, 0.24);
+  border-bottom: 1.5px solid rgba(71, 85, 105, 0.68);
+}
+.passage-mark[data-highlight-color="slate"]:hover {
+  background-color: rgba(100, 116, 139, 0.38);
+}
+
+.passage-mark[data-has-note="true"] {
+  border-bottom-width: 2px;
+}
+
+/* Sepia reader highlight calibration */
+.reader-sepia .passage-mark[data-highlight-color="gold"] {
+  background-color: rgba(196, 156, 68, 0.36);
+  border-bottom-color: rgba(146, 112, 40, 0.76);
+}
+.reader-sepia .passage-mark[data-highlight-color="sage"] {
+  background-color: rgba(102, 136, 105, 0.28);
+  border-bottom-color: rgba(70, 104, 74, 0.72);
+}
+.reader-sepia .passage-mark[data-highlight-color="slate"] {
+  background-color: rgba(96, 113, 135, 0.26);
+  border-bottom-color: rgba(66, 82, 104, 0.7);
+}
+
+/* Dark reader highlight calibration */
+.dark .passage-mark[data-highlight-color="gold"] {
+  background-color: rgba(201, 181, 140, 0.28);
+  border-bottom-color: rgba(201, 181, 140, 0.78);
+  color: #FBF7EE;
+}
+.dark .passage-mark[data-highlight-color="gold"]:hover {
+  background-color: rgba(201, 181, 140, 0.4);
+}
+.dark .passage-mark[data-highlight-color="sage"] {
+  background-color: rgba(116, 162, 121, 0.28);
+  border-bottom-color: rgba(132, 180, 137, 0.78);
+  color: #F0F7F1;
+}
+.dark .passage-mark[data-highlight-color="sage"]:hover {
+  background-color: rgba(116, 162, 121, 0.4);
+}
+.dark .passage-mark[data-highlight-color="slate"] {
+  background-color: rgba(130, 152, 184, 0.28);
+  border-bottom-color: rgba(152, 174, 206, 0.78);
+  color: #F2F5FA;
+}
+.dark .passage-mark[data-highlight-color="slate"]:hover {
+  background-color: rgba(130, 152, 184, 0.4);
+}
+
+@keyframes passageMarkPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(178, 160, 122, 0.75);
+  }
+  35% {
+    box-shadow: 0 0 0 4px rgba(178, 160, 122, 0.45), 0 0 16px rgba(201, 168, 92, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 2px rgba(178, 160, 122, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(178, 160, 122, 0);
+  }
+}
+
+.passage-mark-pulse {
+  animation: passageMarkPulse 2.1s ease-out;
+}
+
+/* Luminous archival gold glow when jumping from a floating footnote popover to the bottom footnote */
+@keyframes footnoteGlowPulse {
+  0% {
+    background-color: rgba(201, 168, 92, 0.34);
+    box-shadow: 0 0 0 2px rgba(178, 160, 122, 0.9), 0 0 22px rgba(201, 168, 92, 0.48);
+  }
+  45% {
+    background-color: rgba(201, 168, 92, 0.22);
+    box-shadow: 0 0 0 2px rgba(178, 160, 122, 0.65), 0 0 14px rgba(201, 168, 92, 0.28);
+  }
+  75% {
+    background-color: rgba(201, 168, 92, 0.28);
+    box-shadow: 0 0 0 2px rgba(178, 160, 122, 0.8), 0 0 20px rgba(201, 168, 92, 0.38);
+  }
+  100% {
+    background-color: rgba(201, 168, 92, 0.06);
+    box-shadow: 0 0 0 1px rgba(178, 160, 122, 0.2);
+  }
+}
+
+.footnote-glow-pulse {
+  border-radius: 3px;
+  padding: 0.45rem 0.65rem;
+  animation: footnoteGlowPulse 2.8s ease-out forwards;
+}
+
+.dark .footnote-glow-pulse {
+  background-color: rgba(201, 181, 140, 0.24);
 }
 
 /* Hide native scrollbars on horizontal touch tab strips */

@@ -51,18 +51,28 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/scholars" className="text-white/75 hover:text-white transition-colors">
+                  Scholars &amp; Ṭabaqāt
+                </Link>
+              </li>
+              <li>
+                <Link to="/sources" className="text-white/75 hover:text-white transition-colors">
+                  Source &amp; Book Index
+                </Link>
+              </li>
+              <li>
+                <Link to="/tracks" className="text-white/75 hover:text-white transition-colors">
+                  Study Tracks
+                </Link>
+              </li>
+              <li>
                 <Link to="/glossary" className="text-white/75 hover:text-white transition-colors">
                   Glossary
                 </Link>
               </li>
               <li>
-                <Link to="/bookmarks" className="text-white/75 hover:text-white transition-colors">
-                  Bookmarks
-                </Link>
-              </li>
-              <li>
-                <Link to="/notes" className="text-white/75 hover:text-white transition-colors">
-                  My Notes
+                <Link to="/study" className="text-white/75 hover:text-white transition-colors">
+                  Study Desk
                 </Link>
               </li>
             </ul>

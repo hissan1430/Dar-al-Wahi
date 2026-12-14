@@ -1,15 +1,20 @@
 import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import { useGlossary } from '../hooks/useGlossary';
 import { GlossaryTerm } from '../types/glossary';
-import { BookOpen, X, Check } from 'lucide-react';
+import { BookOpen, X, Check, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toCurlyQuotes } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
+import type { PassageHighlight } from '../hooks/useHighlights';
+import { findHighlightRangesInText } from '../utils/highlightText';
+import { formatContentTypeLabel, getRelatedArchiveItemsForGlossaryTerm } from '../utils/archiveIndex';
+import { getItemPath } from '../utils/slugs';
 
 interface AnnotatedTextProps {
   text: string;
   className?: string;
   theme?: 'cream' | 'light' | 'dark' | 'sepia';
+  highlights?: PassageHighlight[];
 }
 
 interface TermPopoverState {
@@ -28,6 +33,7 @@ export function AnnotatedText({
   text: rawText,
   className = '',
   theme = 'light',
+  highlights = [],
 }: AnnotatedTextProps) {
   const text = useMemo(() => toCurlyQuotes(rawText), [rawText]);
   const { terms } = useGlossary();
@@ -103,65 +109,102 @@ export function AnnotatedText({
   }, [terms]);
 
   const renderedContent = useMemo(() => {
-    if (!regex || !text) return text;
+    if (!text) return text;
 
-    const parts: ReactNode[] = [];
-    let lastIndex = 0;
-    let match: RegExpExecArray | null;
+    const renderGlossarySlice = (slice: string, baseKey: string): ReactNode[] => {
+      if (!regex || !slice) return [slice];
+      const nodes: ReactNode[] = [];
+      let lastIndex = 0;
+      let match: RegExpExecArray | null;
+      let keyIdx = 0;
 
-    regex.lastIndex = 0;
+      regex.lastIndex = 0;
+      while ((match = regex.exec(slice)) !== null) {
+        const matchedStr = match[0];
+        if (!matchedStr) {
+          regex.lastIndex++;
+          continue;
+        }
+        const matchStart = match.index;
+        const matchEnd = matchStart + matchedStr.length;
 
-    let keyIdx = 0;
-    while ((match = regex.exec(text)) !== null) {
-      const matchedStr = match[0];
-      if (!matchedStr) {
-        regex.lastIndex++;
-        continue;
+        if (matchStart > lastIndex) {
+          nodes.push(slice.substring(lastIndex, matchStart));
+        }
+
+        const termData = termLookup.get(matchedStr.toLowerCase());
+        if (termData) {
+          nodes.push(
+            <button
+              key={`${baseKey}-term-${keyIdx++}`}
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                setCopied(false);
+                setActivePopover({
+                  term: termData,
+                  rect,
+                  isMobile: window.innerWidth < 640,
+                });
+              }}
+              className="glossary-trigger inline border-b border-dotted border-[#8E7B55] hover:border-solid hover:bg-[#B2A07A]/15 text-inherit font-medium cursor-help transition-colors px-0.5"
+              title={`Lexicon entry: ${termData.term}`}
+            >
+              {matchedStr}
+            </button>
+          );
+        } else {
+          nodes.push(matchedStr);
+        }
+
+        lastIndex = matchEnd;
       }
-      const matchStart = match.index;
-      const matchEnd = matchStart + matchedStr.length;
 
-      if (matchStart > lastIndex) {
-        parts.push(text.substring(lastIndex, matchStart));
+      if (lastIndex < slice.length) {
+        nodes.push(slice.substring(lastIndex));
       }
+      return nodes;
+    };
 
-      const termData = termLookup.get(matchedStr.toLowerCase());
-
-      if (termData) {
-        parts.push(
-          <button
-            key={`term-${keyIdx++}`}
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              const rect = e.currentTarget.getBoundingClientRect();
-              setCopied(false);
-              setActivePopover({
-                term: termData,
-                rect,
-                isMobile: window.innerWidth < 640,
-              });
-            }}
-            className="glossary-trigger inline border-b border-dotted border-[#8E7B55] hover:border-solid hover:bg-[#B2A07A]/15 text-inherit font-medium cursor-help transition-colors px-0.5"
-            title={`Lexicon entry: ${termData.term}`}
-          >
-            {matchedStr}
-          </button>
-        );
-      } else {
-        parts.push(matchedStr);
-      }
-
-      lastIndex = matchEnd;
+    const hlRanges = findHighlightRangesInText(text, highlights);
+    if (hlRanges.length === 0) {
+      return renderGlossarySlice(text, 'plain');
     }
 
-    if (lastIndex < text.length) {
-      parts.push(text.substring(lastIndex));
+    const parts: ReactNode[] = [];
+    let cursor = 0;
+    hlRanges.forEach((range, idx) => {
+      if (range.start > cursor) {
+        parts.push(...renderGlossarySlice(text.slice(cursor, range.start), `pre-${idx}`));
+      }
+      const hl = range.highlight;
+      parts.push(
+        <mark
+          key={`hl-${hl.id}-${idx}`}
+          className="passage-mark"
+          data-highlight-id={hl.id}
+          data-highlight-color={hl.color}
+          data-has-note={hl.note.trim() ? 'true' : 'false'}
+          title={
+            hl.note.trim()
+              ? 'Click to view or edit highlight note'
+              : 'Click to add a note or edit highlight'
+          }
+        >
+          {renderGlossarySlice(text.slice(range.start, range.end), `hl-${idx}`)}
+        </mark>
+      );
+      cursor = range.end;
+    });
+
+    if (cursor < text.length) {
+      parts.push(...renderGlossarySlice(text.slice(cursor), 'tail'));
     }
 
     return parts;
-  }, [text, regex, termLookup]);
+  }, [text, regex, termLookup, highlights]);
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -299,6 +342,34 @@ export function AnnotatedText({
                 Source: <span className="italic">{activePopover.term.source}</span>
               </p>
             )}
+
+            {(() => {
+              const relatedWorks = getRelatedArchiveItemsForGlossaryTerm(activePopover.term, 2);
+              if (relatedWorks.length === 0) return null;
+              return (
+                <div className="pt-2 border-t border-current/10 space-y-1 text-[12px]">
+                  <div className={`font-semibold uppercase tracking-[0.09em] text-[10px] ${isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'}`}>
+                    Related in Archive
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {relatedWorks.map((work) => (
+                      <Link
+                        key={work.id}
+                        to={getItemPath(work)}
+                        onClick={() => setActivePopover(null)}
+                        className="inline-flex items-baseline justify-between gap-2 hover:underline"
+                      >
+                        <span className="truncate">{toCurlyQuotes(work.title)}</span>
+                        <span className="inline-flex items-center gap-0.5 text-[10px] uppercase tracking-[0.07em] opacity-75 shrink-0">
+                          <span>{formatContentTypeLabel(work.type)}</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Footer */}

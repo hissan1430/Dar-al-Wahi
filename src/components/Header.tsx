@@ -1,5 +1,5 @@
-import { Search, Menu } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { Logo } from './Logo';
@@ -11,37 +11,31 @@ interface HeaderProps {
 
 export function Header(_props: HeaderProps) {
   const location = useLocation();
-  const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { bookmarks } = useBookmarks();
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
+    if (path === '/study') {
+      return (
+        location.pathname.startsWith('/study') ||
+        location.pathname.startsWith('/bookmarks') ||
+        location.pathname.startsWith('/notes')
+      );
+    }
     return location.pathname.startsWith(path);
   };
 
   const navLinks = [
     { to: '/', label: 'Home' },
     { to: '/search', label: 'Library' },
+    { to: '/scholars', label: 'Scholars' },
     { to: '/glossary', label: 'Glossary' },
     {
-      to: '/bookmarks',
-      label: bookmarks.length > 0 ? `Bookmarks (${bookmarks.length})` : 'Bookmarks',
+      to: '/study',
+      label: bookmarks.length > 0 ? `Study (${bookmarks.length})` : 'Study',
     },
-    { to: '/notes', label: 'Notes' },
   ];
-
-  const handleSearchAction = () => {
-    if (location.pathname === '/') {
-      const searchEl = document.getElementById('editorial-home-search');
-      if (searchEl) {
-        searchEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        searchEl.focus();
-        return;
-      }
-    }
-    navigate('/search');
-  };
 
   return (
     <>
@@ -95,19 +89,6 @@ export function Header(_props: HeaderProps) {
                 );
               })}
             </nav>
-
-            {/* Zone 3: Single Primary Action */}
-            <div className="flex items-center shrink-0">
-              <button
-                type="button"
-                onClick={handleSearchAction}
-                className="inline-flex items-center justify-center gap-2 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 px-2.5 sm:px-3.5 py-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/90 hover:text-white border border-white/20 hover:border-[#B2A07A] bg-transparent hover:bg-white/5 rounded-[2px] transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation"
-                aria-label="Search Library"
-              >
-                <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#B2A07A]" />
-                <span className="hidden sm:inline">Search</span>
-              </button>
-            </div>
           </div>
         </div>
       </header>

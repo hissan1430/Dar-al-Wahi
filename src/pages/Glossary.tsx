@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   useGlossary,
   getGlossaryInitialLetter,
@@ -7,6 +7,12 @@ import {
 import { GlossaryCategory, GlossaryTerm } from '../types/glossary';
 import { toCurlyQuotes } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { getItemPath } from '../utils/slugs';
+import {
+  formatContentTypeLabel,
+  getGlossarySourceLinks,
+  getRelatedArchiveItemsForGlossaryTerm,
+} from '../utils/archiveIndex';
 import {
   Search,
   BookOpen,
@@ -564,6 +570,9 @@ export function Glossary() {
                     const resolvedRelated = (item.relatedTerms || [])
                       .map((relId) => termsById.get(relId))
                       .filter((t): t is GlossaryTerm => Boolean(t));
+                    const archiveWorks = getRelatedArchiveItemsForGlossaryTerm(item, 4);
+                    const { books: sourceBooks, scholar: attributedScholar } =
+                      getGlossarySourceLinks(item);
 
                     return (
                       <article
@@ -695,7 +704,17 @@ export function Glossary() {
                             </blockquote>
                             {item.quoteAttribution && (
                               <figcaption className="mt-2 text-[13px] text-[#666666]">
-                                — {item.quoteAttribution}
+                                —{' '}
+                                {attributedScholar ? (
+                                  <Link
+                                    to={`/scholars/${attributedScholar.slug}`}
+                                    className="text-[#222222] hover:text-[#8E7B55] underline decoration-[#D4C7A8] hover:decoration-[#8E7B55] underline-offset-4 transition-colors"
+                                  >
+                                    {item.quoteAttribution}
+                                  </Link>
+                                ) : (
+                                  item.quoteAttribution
+                                )}
                               </figcaption>
                             )}
                           </figure>
@@ -711,14 +730,53 @@ export function Glossary() {
                           </p>
                         )}
 
-                        {/* Primary Citation & Cross-References */}
-                        {(item.source || resolvedRelated.length > 0) && (
-                          <footer className="mt-4 pt-3 border-t border-[#F0EEE9] space-y-1.5 text-[13px] text-[#666666]">
+                        {/* Primary Citation, Archive Jump Links & Cross-References */}
+                        {(item.source || archiveWorks.length > 0 || resolvedRelated.length > 0) && (
+                          <footer className="mt-4 pt-3 border-t border-[#F0EEE9] space-y-2 text-[13px] text-[#666666]">
                             {item.source && (
-                              <p className="leading-relaxed">
-                                <span className="text-[#888888] mr-1.5">Primary Source:</span>
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 leading-relaxed">
+                                <span className="text-[#888888]">Primary Source:</span>
                                 <span className="italic text-[#444444]">{item.source}</span>
-                              </p>
+                                {sourceBooks.length > 0 && (
+                                  <span className="inline-flex flex-wrap items-baseline gap-x-2">
+                                    {sourceBooks.slice(0, 2).map((book) => (
+                                      <Link
+                                        key={book.slug}
+                                        to={`/sources/${book.slug}`}
+                                        className="inline-flex items-center gap-0.5 text-[12px] font-medium text-[#8E7B55] hover:text-[#222222] underline decoration-[#D4C7A8] underline-offset-4 transition-colors"
+                                      >
+                                        <span>Inspect {book.title.split(' (')[0]}</span>
+                                        <ArrowUpRight className="w-3 h-3" />
+                                      </Link>
+                                    ))}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {archiveWorks.length > 0 && (
+                              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5">
+                                <span className="text-[#8E7B55] font-medium">In the Archive:</span>
+                                {archiveWorks.map((work, idx) => (
+                                  <span key={work.id} className="inline-flex items-baseline gap-2">
+                                    <Link
+                                      to={getItemPath(work)}
+                                      className="inline-flex items-baseline gap-1 text-[#222222] hover:text-[#8E7B55] underline decoration-[#D4C7A8] hover:decoration-[#8E7B55] underline-offset-4 transition-colors"
+                                    >
+                                      <span>{toCurlyQuotes(work.title)}</span>
+                                      <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8E7B55] no-underline">
+                                        ({formatContentTypeLabel(work.type)})
+                                      </span>
+                                      <ArrowUpRight className="w-3 h-3 opacity-65 self-center" />
+                                    </Link>
+                                    {idx < archiveWorks.length - 1 && (
+                                      <span aria-hidden="true" className="text-[#CCCCCC]">
+                                        ·
+                                      </span>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
                             )}
 
                             {resolvedRelated.length > 0 && (

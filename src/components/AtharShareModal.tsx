@@ -16,7 +16,7 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
     return [
       athar.arabicText,
       '',
-      athar.englishText,
+      `“${athar.englishText}”`,
       '',
       `— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}`,
       `Reference: ${athar.source}`,
@@ -30,7 +30,7 @@ export function AtharShareModal({ athar, isOpen, onClose }: AtharShareModalProps
   const webSharePayload = useMemo(
     () => ({
       title: `Āthār from ${athar.speaker}`,
-      text: `${athar.englishText}\n\n— ${athar.speaker}\n${athar.source}`,
+      text: `“${athar.englishText}”\n\n— ${athar.speaker}\n${athar.source}`,
     }),
     [athar]
   );

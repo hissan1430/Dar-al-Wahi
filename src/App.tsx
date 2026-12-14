@@ -11,7 +11,11 @@ import { Search } from './pages/Search';
 import { Viewer } from './pages/Viewer';
 import { Bookmarks } from './pages/Bookmarks';
 import { Notes } from './pages/Notes';
+import { StudyHub } from './pages/StudyHub';
 import { Glossary } from './pages/Glossary';
+import { Scholars } from './pages/Scholars';
+import { Sources } from './pages/Sources';
+import { StudyTracks } from './pages/StudyTracks';
 
 export default function App() {
   return (
@@ -21,6 +25,12 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<Search />} />
+            <Route path="/scholars" element={<Scholars />} />
+            <Route path="/scholars/:slug" element={<Scholars />} />
+            <Route path="/sources" element={<Sources />} />
+            <Route path="/sources/:slug" element={<Sources />} />
+            <Route path="/tracks" element={<StudyTracks />} />
+            <Route path="/tracks/:slug" element={<StudyTracks />} />
             <Route path="/quote/:slug" element={<Viewer />} />
             <Route path="/article/:slug" element={<Viewer />} />
             <Route path="/poem/:slug" element={<Viewer />} />
@@ -29,6 +39,7 @@ export default function App() {
             <Route path="/audio/:slug" element={<Viewer />} />
             <Route path="/publication/:slug" element={<Viewer />} />
             <Route path="/viewer/:id" element={<Viewer />} />
+            <Route path="/study" element={<StudyHub />} />
             <Route path="/bookmarks" element={<Bookmarks />} />
             <Route path="/notes" element={<Notes />} />
             <Route path="/glossary" element={<Glossary />} />

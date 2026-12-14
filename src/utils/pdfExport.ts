@@ -1,5 +1,8 @@
+import { sanitizeNoteHtml } from '../hooks/useNotes';
+
 export interface NoteToExport {
-  documentId: string;
+  id?: string;
+  documentId?: string;
   title: string;
   author: string;
   category: string;
@@ -8,89 +11,146 @@ export interface NoteToExport {
   lastUpdated: string;
 }
 
+function escapeHtml(text: string): string {
+  return (text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export async function exportNotesToPdf(notes: NoteToExport[], filename?: string): Promise<void> {
   if (!notes || notes.length === 0) return;
 
-  const defaultFilename = notes.length === 1 
-    ? `${notes[0].title.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30)}_Note.pdf`
-    : `Dar_al_Wahi_Notes_${new Date().toISOString().split('T')[0]}.pdf`;
+  const defaultFilename =
+    notes.length === 1
+      ? `${notes[0].title.replace(/[^a-zA-Z0-9]+/g, '_').substring(0, 34)}_Note.pdf`
+      : `Dar_al_Wahi_Study_Booklet_${new Date().toISOString().split('T')[0]}.pdf`;
 
   const outputName = filename || defaultFilename;
 
-  // Create an off-screen container with crisp printable dimensions
+  // Create an off-screen editorial container styled to match Dār al-Waḥī's archival aesthetic
   const container = document.createElement('div');
   container.style.position = 'fixed';
   container.style.left = '-9999px';
   container.style.top = '0';
-  container.style.width = '800px';
-  container.style.padding = '48px';
+  container.style.width = '820px';
+  container.style.padding = '52px 56px';
   container.style.backgroundColor = '#ffffff';
-  container.style.color = '#0f172a';
-  container.style.fontFamily = 'serif';
+  container.style.color = '#222222';
+  container.style.fontFamily = '"Gentium Plus", "EB Garamond", Georgia, serif';
   container.style.zIndex = '-9999';
 
-  const notesHtml = notes.map((note) => `
-    <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 24px; margin-bottom: 24px; background: #ffffff; page-break-inside: avoid;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-        <span style="font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; color: #b91c1c;">
-          ${note.category || 'General'}
+  const notesHtml = notes
+    .map((note) => {
+      const safeContent = sanitizeNoteHtml(note.content);
+      const formattedDate = new Date(note.lastUpdated).toLocaleDateString('en-GB', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+
+      return `
+    <article style="border-bottom: 1px solid #E5E5E5; padding: 0 0 28px 0; margin-bottom: 28px; page-break-inside: avoid;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
+        <span style="font-family: 'Source Sans 3', sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: #8E7B55;">
+          ${escapeHtml(note.category || 'Personal Study')}
         </span>
-        <span style="font-size: 11px; color: #64748b;">
-          ${new Date(note.lastUpdated).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+        <span style="font-family: 'Source Sans 3', sans-serif; font-size: 11px; color: #666666;">
+          ${escapeHtml(formattedDate)}
         </span>
       </div>
-      
-      <h2 style="font-size: 20px; font-weight: bold; margin: 0 0 4px 0; color: #0f172a; line-height: 1.3;">
-        ${note.title}
+
+      <h2 style="font-size: 22px; font-weight: 700; margin: 0 0 4px 0; color: #222222; line-height: 1.3;">
+        ${escapeHtml(note.title)}
       </h2>
-      <p style="font-size: 13px; color: #475569; margin: 0 0 16px 0; font-style: italic;">
-        By ${note.author}
-      </p>
+      ${
+        note.author
+          ? `<p style="font-size: 13px; color: #666666; margin: 0 0 18px 0;">${escapeHtml(note.author)}</p>`
+          : '<div style="height: 14px;"></div>'
+      }
 
-      <div class="pdf-rich-text" style="font-size: 14px; line-height: 1.7; color: #1e293b; margin-bottom: 20px;">
-        ${note.content}
+      <div class="pdf-rich-text" style="font-size: 15px; line-height: 1.75; color: #292929; margin-bottom: 16px;">
+        ${safeContent}
       </div>
 
-      <div style="border-top: 1px dashed #cbd5e1; padding-top: 10px; font-size: 11px; color: #64748b; font-style: italic;">
-        Reference: ${note.citation || 'Dar al-Wahi Library'}
-      </div>
-    </div>
-  `).join('');
+      ${
+        note.citation
+          ? `<div style="font-size: 12px; color: #666666; font-style: italic; padding-top: 8px;">
+              Reference: ${escapeHtml(note.citation)}
+            </div>`
+          : ''
+      }
+    </article>
+  `;
+    })
+    .join('');
 
   container.innerHTML = `
-    <div style="border-bottom: 2px solid #0f172a; padding-bottom: 16px; margin-bottom: 28px;">
+    <header style="border-bottom: 2px solid #222222; padding-bottom: 18px; margin-bottom: 32px;">
       <div style="display: flex; justify-content: space-between; align-items: flex-end;">
         <div>
-          <h1 style="font-size: 26px; font-weight: bold; margin: 0 0 4px 0; color: #0f172a;">
-            Dār al-Waḥī Library
+          <p style="font-family: 'Source Sans 3', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #8E7B55; margin: 0 0 6px 0;">
+            Personal Study Booklet
+          </p>
+          <h1 style="font-size: 28px; font-weight: 700; margin: 0 0 4px 0; color: #222222;">
+            Dār al-Waḥī
           </h1>
-          <p style="font-size: 13px; color: #475569; margin: 0;">
-            Student Notes Compilation • ${notes.length} ${notes.length === 1 ? 'Note' : 'Notes'} Selected
+          <p style="font-family: 'Source Sans 3', sans-serif; font-size: 13px; color: #666666; margin: 0;">
+            ${notes.length} ${notes.length === 1 ? 'Study Note' : 'Study Notes'} Compiled
           </p>
         </div>
-        <div style="text-align: right; font-size: 11px; color: #64748b;">
-          ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+        <div style="text-align: right; font-family: 'Source Sans 3', sans-serif; font-size: 12px; color: #666666;">
+          ${escapeHtml(
+            new Date().toLocaleDateString('en-GB', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })
+          )}
         </div>
       </div>
-    </div>
+    </header>
 
     <div>
       ${notesHtml}
     </div>
 
-    <div style="margin-top: 36px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px;">
-      Knowledge Preserved • Dār al-Waḥī Digital Archive
-    </div>
+    <footer style="margin-top: 28px; text-align: center; font-family: 'Source Sans 3', sans-serif; font-size: 11px; color: #888888; padding-top: 12px;">
+      Dār al-Waḥī Digital Archive · daralwahi.org
+    </footer>
 
     <style>
+      .pdf-rich-text h2, .pdf-rich-text h3 {
+        font-size: 17px !important;
+        font-weight: 700 !important;
+        color: #222222 !important;
+        margin: 14px 0 6px 0 !important;
+      }
+      .pdf-rich-text blockquote {
+        margin: 12px 0 !important;
+        padding: 10px 16px !important;
+        border-top: 1px solid #E5E5E5 !important;
+        border-bottom: 1px solid #E5E5E5 !important;
+        background: #F8F8F8 !important;
+        font-style: italic !important;
+        color: #333333 !important;
+      }
+      .pdf-rich-text [dir="rtl"], .pdf-rich-text .arabic-note-block {
+        direction: rtl !important;
+        text-align: right !important;
+        font-family: "Amiri", "Noto Naskh Arabic", serif !important;
+        font-size: 19px !important;
+        line-height: 2 !important;
+      }
       .pdf-rich-text ul {
         list-style-type: disc !important;
-        padding-left: 28px !important;
+        padding-left: 26px !important;
         margin: 10px 0 !important;
       }
       .pdf-rich-text ol {
         list-style-type: decimal !important;
-        padding-left: 28px !important;
+        padding-left: 26px !important;
         margin: 10px 0 !important;
       }
       .pdf-rich-text li {
@@ -126,7 +186,7 @@ export async function exportNotesToPdf(notes: NoteToExport[], filename?: string)
       scale: 2,
       useCORS: true,
       logging: false,
-      backgroundColor: '#ffffff'
+      backgroundColor: '#ffffff',
     });
 
     const pdf = new jsPDF('p', 'mm', 'a4');

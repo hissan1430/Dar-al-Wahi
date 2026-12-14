@@ -1,4 +1,4 @@
-import { Home, Bookmark, BookOpen, Layers, PenTool } from 'lucide-react';
+import { Home, Bookmark, BookOpen, Layers } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useReadingMode } from '../context/ReadingModeContext';
 import { useBookmarks } from '../hooks/useBookmarks';
@@ -14,6 +14,13 @@ export function MobileBottomNav() {
 
   const isCurrent = (path: string) => {
     if (path === '/') return location.pathname === '/';
+    if (path === '/study') {
+      return (
+        location.pathname.startsWith('/study') ||
+        location.pathname.startsWith('/bookmarks') ||
+        location.pathname.startsWith('/notes')
+      );
+    }
     return location.pathname.startsWith(path);
   };
 
@@ -22,12 +29,11 @@ export function MobileBottomNav() {
     { to: '/search', label: 'Library', icon: Layers },
     { to: '/glossary', label: 'Glossary', icon: BookOpen },
     {
-      to: '/bookmarks',
-      label: 'Bookmarks',
+      to: '/study',
+      label: 'Study',
       icon: Bookmark,
       count: bookmarks.length > 0 ? bookmarks.length : undefined,
     },
-    { to: '/notes', label: 'Notes', icon: PenTool },
   ];
 
   return (
@@ -35,7 +41,7 @@ export function MobileBottomNav() {
       aria-label="Mobile Navigation"
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5E5E5] shadow-[0_-2px_12px_rgba(0,0,0,0.04)] pb-[env(safe-area-inset-bottom)] print:hidden"
     >
-      <div className="grid grid-cols-5 max-w-lg mx-auto">
+      <div className="grid grid-cols-4 max-w-lg mx-auto">
         {navItems.map((item) => {
           const active = isCurrent(item.to);
           const Icon = item.icon;

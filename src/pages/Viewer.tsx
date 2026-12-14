@@ -23,17 +23,40 @@ import {
   Copy,
   Check,
   Link2,
+  Folder,
+  Type,
+  Highlighter,
+  Trash2,
+  ArrowDown,
 } from 'lucide-react';
 import { useBookmarks } from '../hooks/useBookmarks';
 import { useReadingStats } from '../hooks/useReadingStats';
 import { useNotes } from '../hooks/useNotes';
 import { useReadingProgress } from '../hooks/useReadingProgress';
 import { useReadingMode } from '../context/ReadingModeContext';
+import { useHighlights } from '../hooks/useHighlights';
+import {
+  useReaderPreferences,
+  getArabicTypographyStyle,
+  getEnglishTypographyStyle,
+  TextScaleOption,
+  LineSpacingOption,
+} from '../hooks/useReaderPreferences';
 import { PdfCanvasViewer } from '../components/PdfCanvasViewer';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { AnnotatedText } from '../components/AnnotatedText';
 import { CollectionCardModal } from '../components/CollectionCardModal';
-import { StructuredArticleViewer } from '../components/StructuredArticleViewer';
+import {
+  StructuredArticleViewer,
+  StructuredExpandTarget,
+} from '../components/StructuredArticleViewer';
+import {
+  PassageHighlightToolbar,
+  HighlightDetailPopover,
+  scrollToSavedHighlightMark,
+} from '../components/PassageHighlightTools';
+import { RelatedEntriesSection } from '../components/RelatedEntriesSection';
+import { applyHighlightsToHtml, findHighlightRangesInText } from '../utils/highlightText';
 import { toCurlyQuotes, toCurlyHtml } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { canExportAsCard } from '../utils/collectionCardGenerator';
@@ -61,8 +84,18 @@ export function Viewer() {
   const [searchParams] = useSearchParams();
   const shouldResumeParam = searchParams.get('resume') === 'true';
   const [linkCopied, setLinkCopied] = useState(false);
+  const [showFolderMenu, setShowFolderMenu] = useState(false);
+  const [newViewerFolderName, setNewViewerFolderName] = useState('');
+  const folderMenuRef = useRef<HTMLDivElement>(null);
 
-  const { isBookmarked, toggleBookmark } = useBookmarks();
+  const {
+    isBookmarked,
+    toggleBookmark,
+    folders,
+    createFolder,
+    toggleItemFolder,
+    getItemFolders,
+  } = useBookmarks();
   const { stats, markAsRead, unmarkAsRead, addTime, recordCategoryView } = useReadingStats();
   const { getProgress, updateProgress } = useReadingProgress();
 
@@ -92,12 +125,40 @@ export function Viewer() {
 
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'arabic' | 'clean' | 'citation'>('idle');
   const [showCopyMenu, setShowCopyMenu] = useState(false);
+  const [showTypographyMenu, setShowTypographyMenu] = useState(false);
+  const [showHighlightsPanel, setShowHighlightsPanel] = useState(false);
+  const [structuredExpandTarget, setStructuredExpandTarget] =
+    useState<StructuredExpandTarget | null>(null);
+  const [activeHighlightPopover, setActiveHighlightPopover] = useState<{
+    highlightId: string;
+    rect: DOMRect;
+  } | null>(null);
+  const [activeHtmlFootnote, setActiveHtmlFootnote] = useState<{
+    fnId: string;
+    label: string;
+    htmlContent: string;
+    top: number;
+    left: number;
+    placement: 'above' | 'below';
+  } | null>(null);
   const copyMenuRef = useRef<HTMLDivElement>(null);
+  const typographyMenuRef = useRef<HTMLDivElement>(null);
+  const articleContentRef = useRef<HTMLElement>(null);
+  const htmlFootnotePopoverRef = useRef<HTMLDivElement>(null);
+  const htmlFootnoteGlowTimerRef = useRef<number | null>(null);
+
+  const { prefs, updatePref, resetPrefs } = useReaderPreferences();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (copyMenuRef.current && !copyMenuRef.current.contains(e.target as Node)) {
         setShowCopyMenu(false);
+      }
+      if (folderMenuRef.current && !folderMenuRef.current.contains(e.target as Node)) {
+        setShowFolderMenu(false);
+      }
+      if (typographyMenuRef.current && !typographyMenuRef.current.contains(e.target as Node)) {
+        setShowTypographyMenu(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -115,6 +176,8 @@ export function Viewer() {
 
   const handleFontSizeChange = (size: 'normal' | 'large' | 'compact') => {
     setFontSize(size);
+    updatePref('englishScale', size);
+    updatePref('arabicScale', size);
     try {
       localStorage.setItem('dar_alwahi_quote_font_size', size);
     } catch {
@@ -212,13 +275,183 @@ export function Viewer() {
     };
   }, [item]);
 
+  const {
+    highlights: documentHighlights,
+    addHighlight,
+    updateHighlight,
+    deleteHighlight,
+  } = useHighlights(item?.id || '');
+
   const renderedHtml = useMemo(() => {
     if (!item?.htmlText) return '';
-    return toCurlyHtml(item.htmlText);
-  }, [item?.htmlText]);
+    return applyHighlightsToHtml(toCurlyHtml(item.htmlText), documentHighlights);
+  }, [item?.htmlText, documentHighlights]);
 
-  const { noteContent, saveNote } = useNotes(item?.id || '');
+  const { noteContent, lastUpdated: noteLastUpdated, saveNote } = useNotes(item?.id || '');
   const savedProgress = item?.id ? getProgress(item.id) : undefined;
+  const itemFolderIds = item ? getItemFolders(item.id) : [];
+
+  const highlightParam = searchParams.get('highlight');
+
+  const jumpToSavedHighlight = useCallback(
+    (hlId: string) => {
+      const target = documentHighlights.find((h) => h.id === hlId);
+      if (!target) return;
+
+      if (item?.structuredArticle) {
+        setStructuredExpandTarget({
+          sectionId: target.sectionId,
+          chapterId: target.chapterId,
+          subchapterId: target.subchapterId,
+          triggerKey: Date.now(),
+        });
+        window.setTimeout(() => {
+          scrollToSavedHighlightMark(articleContentRef.current, target.id, target.excerpt);
+        }, 360);
+      } else {
+        window.setTimeout(() => {
+          scrollToSavedHighlightMark(articleContentRef.current, target.id, target.excerpt);
+        }, 80);
+      }
+    },
+    [documentHighlights, item?.structuredArticle]
+  );
+
+  useEffect(() => {
+    if (!highlightParam || documentHighlights.length === 0) return;
+    jumpToSavedHighlight(highlightParam);
+  }, [highlightParam, documentHighlights.length, jumpToSavedHighlight]);
+
+  // Reset active popovers when navigating to another publication
+  useEffect(() => {
+    setActiveHighlightPopover(null);
+    setActiveHtmlFootnote(null);
+  }, [item?.id]);
+
+  // Dismiss HTML footnote popover on outside click or Escape
+  useEffect(() => {
+    if (!activeHtmlFootnote) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (htmlFootnotePopoverRef.current?.contains(target)) return;
+      if (target.closest('[data-fn-target]')) return;
+      if (target.closest('sup')?.textContent?.trim() === '*') return;
+      setActiveHtmlFootnote(null);
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveHtmlFootnote(null);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [activeHtmlFootnote]);
+
+  // Clear any pending footnote glow timer on unmount
+  useEffect(() => {
+    return () => {
+      if (htmlFootnoteGlowTimerRef.current) {
+        window.clearTimeout(htmlFootnoteGlowTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleJumpToHtmlFootnote = useCallback((fnId: string) => {
+    setActiveHtmlFootnote(null);
+    const details = document.getElementById('footnotes-dropdown') as HTMLDetailsElement | null;
+    if (details) details.open = true;
+
+    window.setTimeout(() => {
+      const el = document.getElementById(fnId);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('footnote-glow-pulse');
+      void el.offsetWidth;
+      el.classList.add('footnote-glow-pulse');
+      if (htmlFootnoteGlowTimerRef.current) {
+        window.clearTimeout(htmlFootnoteGlowTimerRef.current);
+      }
+      htmlFootnoteGlowTimerRef.current = window.setTimeout(() => {
+        el.classList.remove('footnote-glow-pulse');
+      }, 3000);
+    }, 65);
+  }, []);
+
+  const handleArticleClick = useCallback(
+    (e: React.MouseEvent<HTMLElement>) => {
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+
+      const target = e.target as HTMLElement;
+      if (target.closest('button, a, sup, .glossary-trigger, input, textarea')) return;
+
+      const markEl = target.closest('mark[data-highlight-id]') as HTMLElement | null;
+      if (!markEl) return;
+
+      const hlId = markEl.getAttribute('data-highlight-id');
+      if (!hlId) return;
+      if (!documentHighlights.some((h) => h.id === hlId)) return;
+
+      setActiveHtmlFootnote(null);
+      setActiveHighlightPopover({
+        highlightId: hlId,
+        rect: markEl.getBoundingClientRect(),
+      });
+    },
+    [documentHighlights]
+  );
+
+  const renderArabicParagraph = useCallback(
+    (para: string): React.ReactNode => {
+      if (documentHighlights.length === 0) return para;
+      const ranges = findHighlightRangesInText(para, documentHighlights);
+      if (ranges.length === 0) return para;
+
+      const nodes: React.ReactNode[] = [];
+      let cursor = 0;
+      ranges.forEach((r, idx) => {
+        if (r.start > cursor) {
+          nodes.push(
+            <React.Fragment key={`ar-t-${idx}`}>{para.slice(cursor, r.start)}</React.Fragment>
+          );
+        }
+        const hasNote = Boolean(r.highlight.note.trim());
+        nodes.push(
+          <mark
+            key={`ar-m-${r.highlight.id}-${idx}`}
+            className="passage-mark"
+            data-highlight-id={r.highlight.id}
+            data-highlight-color={r.highlight.color}
+            data-has-note={hasNote ? 'true' : undefined}
+            title={
+              hasNote
+                ? 'Click to view or edit highlight note'
+                : 'Click to add a note or edit highlight'
+            }
+          >
+            {para.slice(r.start, r.end)}
+          </mark>
+        );
+        cursor = r.end;
+      });
+      if (cursor < para.length) {
+        nodes.push(<React.Fragment key="ar-tail">{para.slice(cursor)}</React.Fragment>);
+      }
+      return nodes;
+    },
+    [documentHighlights]
+  );
+
+  const englishTypographyStyle = useMemo(
+    () => getEnglishTypographyStyle(prefs.englishScale, prefs.lineSpacing),
+    [prefs.englishScale, prefs.lineSpacing]
+  );
+  const arabicTypographyStyle = useMemo(
+    () => getArabicTypographyStyle(prefs.arabicScale, prefs.lineSpacing),
+    [prefs.arabicScale, prefs.lineSpacing]
+  );
 
   const handleCopyShareLink = () => {
     if (!item || !canonicalPath) return;
@@ -533,6 +766,20 @@ export function Viewer() {
 
   const canShowReaderThemes = item.type !== 'video';
   const isTextReadable = item.type !== 'pdf' && item.type !== 'video' && item.type !== 'audio';
+  const hasBilingualSections = Boolean(
+    item.arabicText && !item.interleaved && (item.englishText || item.htmlText) && !item.structuredArticle && !item.pdfUrl
+  );
+
+  const activeHighlightObj = activeHighlightPopover
+    ? documentHighlights.find((h) => h.id === activeHighlightPopover.highlightId) ?? null
+    : null;
+
+  const showArabicBlock =
+    !hasBilingualSections || prefs.bilingualMode === 'both' || prefs.bilingualMode === 'arabic';
+  const showEnglishBlock =
+    !hasBilingualSections || prefs.bilingualMode === 'both' || prefs.bilingualMode === 'english';
+  const isSideBySideBilingual =
+    hasBilingualSections && prefs.bilingualMode === 'both' && prefs.bilingualLayout === 'side-by-side';
 
   return (
     <div className={`w-full min-h-[calc(100vh-4rem)] transition-colors duration-200 ${pageBgClass}`}>
@@ -593,6 +840,33 @@ export function Viewer() {
                 <span className="hidden sm:inline">Focus</span>
               </button>
 
+              {!isReadingMode && isTextReadable && (
+                <button
+                  type="button"
+                  onClick={() => setShowHighlightsPanel((prev) => !prev)}
+                  className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] sm:min-h-0 px-2.5 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
+                    showHighlightsPanel
+                      ? isDark
+                        ? 'bg-[#C9B58C] text-[#16171A] border-[#C9B58C]'
+                        : 'bg-[#222222] text-white border-[#222222]'
+                      : documentHighlights.length > 0
+                        ? isDark
+                          ? 'border-[#C9B58C] text-[#C9B58C] bg-[#C9B58C]/10'
+                          : 'border-[#8E7B55] text-[#8E7B55] bg-[#B2A07A]/10'
+                        : utilityBtnClass
+                  }`}
+                  title="Saved passage highlights for this work"
+                >
+                  <Highlighter className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Highlights</span>
+                  {documentHighlights.length > 0 && (
+                    <span className="text-[11px] font-semibold tabular-nums">
+                      ({documentHighlights.length})
+                    </span>
+                  )}
+                </button>
+              )}
+
               {!isReadingMode && (
                 <button
                   type="button"
@@ -626,17 +900,122 @@ export function Viewer() {
                 <span className="hidden sm:inline">{linkCopied ? 'Link Copied' : 'Share Link'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => toggleBookmark(item.id)}
-                className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-[2px] border transition-colors cursor-pointer ${utilityBtnClass}`}
-                title={bookmarked ? 'Remove Bookmark' : 'Bookmark this publication'}
-                aria-label="Toggle Bookmark"
-              >
-                <Bookmark
-                  className={`w-4 h-4 ${bookmarked ? 'text-[#B2A07A] fill-[#B2A07A]' : ''}`}
-                />
-              </button>
+              <div className="relative flex items-center" ref={folderMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => toggleBookmark(item.id)}
+                  className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-1.5 rounded-[2px] border transition-colors cursor-pointer ${utilityBtnClass}`}
+                  title={bookmarked ? 'Remove Bookmark' : 'Bookmark this publication'}
+                  aria-label="Toggle Bookmark"
+                >
+                  <Bookmark
+                    className={`w-4 h-4 ${bookmarked ? 'text-[#B2A07A] fill-[#B2A07A]' : ''}`}
+                  />
+                </button>
+
+                {bookmarked && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFolderMenu((prev) => !prev)}
+                    className={`ml-1 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-[2px] border text-xs font-medium transition-colors cursor-pointer ${
+                      itemFolderIds.length > 0
+                        ? isDark
+                          ? 'border-[#C9B58C] text-[#C9B58C] bg-[#C9B58C]/10'
+                          : 'border-[#8E7B55] text-[#8E7B55] bg-[#B2A07A]/10'
+                        : utilityBtnClass
+                    }`}
+                    title="Organize into study folders"
+                    aria-label="Organize into study folders"
+                    aria-expanded={showFolderMenu}
+                  >
+                    <Folder className="w-3.5 h-3.5" />
+                    {itemFolderIds.length > 0 && (
+                      <span className="text-[11px] tabular-nums">{itemFolderIds.length}</span>
+                    )}
+                  </button>
+                )}
+
+                {showFolderMenu && bookmarked && (
+                  <div
+                    className={`absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-2rem)] border rounded-[2px] shadow-lg z-50 p-2 space-y-1.5 text-xs ${
+                      isDark
+                        ? 'bg-[#1E2024] border-[#2E3138] text-[#EAEAEA]'
+                        : isSepia
+                          ? 'bg-[#FBF8F1] border-[#DFD4BA] text-[#2A2118]'
+                          : 'bg-white border-[#E5E5E5] text-[#292929]'
+                    }`}
+                  >
+                    <p className={`px-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.1em] ${mutedTextClass}`}>
+                      Study Folders
+                    </p>
+                    {folders.length === 0 ? (
+                      <p className={`px-2 py-1 text-xs ${mutedTextClass}`}>
+                        Create your first study folder below.
+                      </p>
+                    ) : (
+                      <div className="max-h-44 overflow-y-auto space-y-0.5">
+                        {folders.map((folder) => {
+                          const assigned = itemFolderIds.includes(folder.id);
+                          return (
+                            <button
+                              key={folder.id}
+                              type="button"
+                              onClick={() => toggleItemFolder(item.id, folder.id)}
+                              className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left rounded-[2px] cursor-pointer ${
+                                isDark
+                                  ? 'hover:bg-white/5'
+                                  : isSepia
+                                    ? 'hover:bg-[#F1E8D2]'
+                                    : 'hover:bg-[#F8F8F8]'
+                              }`}
+                            >
+                              <span className="truncate">{folder.name}</span>
+                              {assigned && <Check className={`w-3.5 h-3.5 shrink-0 ${goldTextClass}`} />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const created = createFolder(newViewerFolderName);
+                        if (created) {
+                          toggleItemFolder(item.id, created.id);
+                          setNewViewerFolderName('');
+                        }
+                      }}
+                      className={`pt-1.5 border-t ${subtleBorderClass} flex items-center gap-1`}
+                    >
+                      <input
+                        type="text"
+                        value={newViewerFolderName}
+                        onChange={(e) => setNewViewerFolderName(e.target.value)}
+                        placeholder="New folder…"
+                        maxLength={60}
+                        className={`flex-1 min-w-0 px-2 py-1 text-xs border rounded-[2px] focus:outline-none ${
+                          isDark
+                            ? 'bg-[#16171A] border-[#343842] text-white placeholder-[#7B8291]'
+                            : isSepia
+                              ? 'bg-[#F4ECD8] border-[#DFD4BA] text-[#2A2118]'
+                              : 'bg-white border-[#DFDFDF] text-[#222222]'
+                        }`}
+                      />
+                      <button
+                        type="submit"
+                        disabled={!newViewerFolderName.trim()}
+                        className={`px-2 py-1 text-xs font-semibold rounded-[2px] disabled:opacity-40 cursor-pointer ${
+                          isDark
+                            ? 'bg-[#C9B58C] text-[#16171A]'
+                            : 'bg-[#222222] text-white'
+                        }`}
+                      >
+                        Add
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -740,24 +1119,172 @@ export function Viewer() {
               )}
 
               {isTextReadable && (
+                <div className="relative" ref={typographyMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setShowTypographyMenu((prev) => !prev)}
+                    aria-expanded={showTypographyMenu}
+                    className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-0 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer ${
+                      showTypographyMenu
+                        ? isDark
+                          ? 'bg-[#C9B58C] text-[#16171A] border-[#C9B58C]'
+                          : 'bg-[#222222] text-white border-[#222222]'
+                        : utilityBtnClass
+                    }`}
+                    title="Adjust Arabic & English typography and line spacing"
+                  >
+                    <Type className="w-3.5 h-3.5" />
+                    <span>Typography</span>
+                    <ChevronDown className="w-3 h-3 opacity-60" />
+                  </button>
+
+                  {showTypographyMenu && (
+                    <div
+                      className={`absolute left-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] border rounded-[2px] shadow-xl z-50 p-4 space-y-4 text-xs ${
+                        isDark
+                          ? 'bg-[#1E2024] border-[#343842] text-[#EAEAEA]'
+                          : isSepia
+                            ? 'bg-[#FBF8F1] border-[#DFD4BA] text-[#2A2118]'
+                            : 'bg-white border-[#E5E5E5] text-[#222222]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${goldTextClass}`}>
+                          Reading Typography
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            resetPrefs();
+                            handleFontSizeChange('normal');
+                          }}
+                          className={`text-[11px] hover:underline cursor-pointer ${mutedTextClass}`}
+                        >
+                          Reset
+                        </button>
+                      </div>
+
+                      {/* English Size */}
+                      <div className="space-y-1.5">
+                        <span className={`block text-[11px] font-medium ${mutedTextClass}`}>
+                          English Text Size
+                        </span>
+                        <div className={`grid grid-cols-4 border rounded-[2px] overflow-hidden ${subtleBorderClass}`}>
+                          {(
+                            [
+                              { id: 'compact', label: 'S' },
+                              { id: 'normal', label: 'M' },
+                              { id: 'large', label: 'L' },
+                              { id: 'xlarge', label: 'XL' },
+                            ] as { id: TextScaleOption; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                updatePref('englishScale', opt.id);
+                                if (opt.id !== 'xlarge') setFontSize(opt.id);
+                              }}
+                              className={`py-1.5 font-semibold cursor-pointer transition-colors ${
+                                prefs.englishScale === opt.id
+                                  ? isDark
+                                    ? 'bg-[#C9B58C] text-[#16171A]'
+                                    : 'bg-[#222222] text-white'
+                                  : mutedTextClass
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Arabic Script Size */}
+                      <div className="space-y-1.5">
+                        <span className={`block text-[11px] font-medium ${mutedTextClass}`}>
+                          Arabic Script Size
+                        </span>
+                        <div className={`grid grid-cols-4 border rounded-[2px] overflow-hidden ${subtleBorderClass}`}>
+                          {(
+                            [
+                              { id: 'compact', label: 'ص' },
+                              { id: 'normal', label: 'م' },
+                              { id: 'large', label: 'ك' },
+                              { id: 'xlarge', label: 'ك+' },
+                            ] as { id: TextScaleOption; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updatePref('arabicScale', opt.id)}
+                              className={`py-1.5 font-semibold cursor-pointer transition-colors ${
+                                prefs.arabicScale === opt.id
+                                  ? isDark
+                                    ? 'bg-[#C9B58C] text-[#16171A]'
+                                    : 'bg-[#222222] text-white'
+                                  : mutedTextClass
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Line Spacing */}
+                      <div className="space-y-1.5">
+                        <span className={`block text-[11px] font-medium ${mutedTextClass}`}>
+                          Line Spacing
+                        </span>
+                        <div className={`grid grid-cols-3 border rounded-[2px] overflow-hidden ${subtleBorderClass}`}>
+                          {(
+                            [
+                              { id: 'compact', label: 'Tight' },
+                              { id: 'comfortable', label: 'Standard' },
+                              { id: 'relaxed', label: 'Relaxed' },
+                            ] as { id: LineSpacingOption; label: string }[]
+                          ).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => updatePref('lineSpacing', opt.id)}
+                              className={`py-1.5 font-semibold cursor-pointer transition-colors ${
+                                prefs.lineSpacing === opt.id
+                                  ? isDark
+                                    ? 'bg-[#C9B58C] text-[#16171A]'
+                                    : 'bg-[#222222] text-white'
+                                  : mutedTextClass
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {hasBilingualSections && (
                 <div
                   role="group"
-                  aria-label="Text size"
+                  aria-label="Language display mode"
                   className={`inline-flex items-center border rounded-[2px] overflow-hidden ${subtleBorderClass}`}
                 >
                   {(
                     [
-                      { id: 'compact', label: 'A−' },
-                      { id: 'normal', label: 'A' },
-                      { id: 'large', label: 'A+' },
+                      { id: 'both', label: 'Bilingual' },
+                      { id: 'arabic', label: 'Arabic' },
+                      { id: 'english', label: 'English' },
                     ] as const
-                  ).map((sz) => (
+                  ).map((lang) => (
                     <button
-                      key={sz.id}
+                      key={lang.id}
                       type="button"
-                      onClick={() => handleFontSizeChange(sz.id)}
-                      className={`px-2.5 min-h-[36px] sm:min-h-0 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                        fontSize === sz.id
+                      onClick={() => updatePref('bilingualMode', lang.id)}
+                      className={`px-2.5 min-h-[36px] sm:min-h-0 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        prefs.bilingualMode === lang.id
                           ? isDark
                             ? 'bg-[#C9B58C] text-[#16171A]'
                             : 'bg-[#222222] text-white'
@@ -768,9 +1295,45 @@ export function Viewer() {
                               : 'bg-white text-[#666666] hover:text-[#222222]'
                       }`}
                     >
-                      {sz.label}
+                      {lang.label}
                     </button>
                   ))}
+                </div>
+              )}
+
+              {hasBilingualSections && prefs.bilingualMode === 'both' && (
+                <div
+                  role="group"
+                  aria-label="Bilingual layout"
+                  className={`hidden lg:inline-flex items-center border rounded-[2px] overflow-hidden ${subtleBorderClass}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => updatePref('bilingualLayout', 'stacked')}
+                    className={`px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      prefs.bilingualLayout === 'stacked'
+                        ? isDark
+                          ? 'bg-[#C9B58C] text-[#16171A]'
+                          : 'bg-[#222222] text-white'
+                        : mutedTextClass
+                    }`}
+                  >
+                    Stacked
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updatePref('bilingualLayout', 'side-by-side')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      prefs.bilingualLayout === 'side-by-side'
+                        ? isDark
+                          ? 'bg-[#C9B58C] text-[#16171A]'
+                          : 'bg-[#222222] text-white'
+                        : mutedTextClass
+                    }`}
+                  >
+                    <Columns2 className="w-3.5 h-3.5" />
+                    <span>Parallel</span>
+                  </button>
                 </div>
               )}
 
@@ -969,7 +1532,11 @@ export function Viewer() {
       {/* Main Article & Optional Notes Layout */}
       <div
         className={`mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 ${
-          isReadingMode ? 'max-w-5xl' : showNotes || isTwoPageView ? 'max-w-7xl' : 'max-w-4xl'
+          isReadingMode
+            ? 'max-w-5xl'
+            : showNotes || isTwoPageView || isSideBySideBilingual
+              ? 'max-w-7xl'
+              : 'max-w-4xl'
         }`}
       >
         {/* Resumed Toast Notice */}
@@ -1036,9 +1603,109 @@ export function Viewer() {
             </div>
           )}
 
+        {/* Saved Passage Highlights Drawer for Current Document */}
+        {showHighlightsPanel && isTextReadable && (
+          <div
+            className={`mb-8 border rounded-[2px] p-4 sm:p-5 space-y-4 print:hidden ${subtleBorderClass} ${
+              isDark ? 'bg-[#1B1D22]' : isSepia ? 'bg-[#F3ECDC]' : 'bg-[#F8F8F8]'
+            }`}
+          >
+            <div className={`flex items-center justify-between gap-3 pb-3 border-b ${subtleBorderClass}`}>
+              <div>
+                <h2 className="font-heading text-base font-semibold flex items-center gap-2">
+                  <Highlighter className={`w-4 h-4 ${goldTextClass}`} />
+                  <span>Saved Passages in This Work ({documentHighlights.length})</span>
+                </h2>
+                <p className={`text-xs mt-0.5 ${mutedTextClass}`}>
+                  Select any text below to highlight a new passage and attach a note.
+                </p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <Link
+                  to="/study?tab=highlights"
+                  className={`text-xs font-semibold hover:underline ${goldTextClass}`}
+                >
+                  All Highlights
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setShowHighlightsPanel(false)}
+                  aria-label="Close highlights panel"
+                  className={`p-1 cursor-pointer ${mutedTextClass}`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {documentHighlights.length === 0 ? (
+              <p className={`text-xs italic ${mutedTextClass}`}>
+                No passages saved yet. Highlight any sentence in the text below to save it with an optional note.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {documentHighlights.map((hl) => {
+                  const isArabic = /[\u0600-\u06FF]/.test(hl.excerpt);
+                  return (
+                    <div
+                      key={hl.id}
+                      className={`p-3.5 border rounded-[2px] space-y-2 ${subtleBorderClass} ${
+                        isDark ? 'bg-[#16171A]' : isSepia ? 'bg-[#FBF8F1]' : 'bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => jumpToSavedHighlight(hl.id)}
+                          dir={isArabic ? 'rtl' : 'ltr'}
+                          className={`text-left flex-1 hover:opacity-80 cursor-pointer ${
+                            isArabic
+                              ? 'font-arabic text-lg leading-relaxed text-right'
+                              : 'font-serif text-sm leading-relaxed'
+                          }`}
+                        >
+                          {isArabic ? hl.excerpt : `“${toCurlyQuotes(hl.excerpt)}”`}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteHighlight(hl.id)}
+                          aria-label="Remove highlight"
+                          className={`p-1 hover:text-red-600 cursor-pointer shrink-0 ${mutedTextClass}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      {hl.note && (
+                        <p className={`text-xs leading-relaxed ${mutedTextClass}`}>
+                          <span className={`font-semibold mr-1.5 ${goldTextClass}`}>Note:</span>
+                          {hl.note}
+                        </p>
+                      )}
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className={mutedTextClass}>{hl.sectionLabel || 'Highlighted passage'}</span>
+                        <button
+                          type="button"
+                          onClick={() => jumpToSavedHighlight(hl.id)}
+                          className={`font-semibold uppercase tracking-[0.07em] hover:underline cursor-pointer ${goldTextClass}`}
+                        >
+                          Jump to passage
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-col lg:flex-row gap-8 items-start">
           {/* Primary Reading Column */}
-          <article className="flex-1 min-w-0 w-full">
+          <article
+            ref={articleContentRef}
+            onClick={handleArticleClick}
+            className="flex-1 min-w-0 w-full"
+          >
             {/* Editorial Overview Note */}
             {item.summary && !item.structuredArticle && (
               <div
@@ -1273,6 +1940,7 @@ export function Viewer() {
                               ]
                             }
                             theme={theme}
+                            highlights={documentHighlights}
                           />
                         </div>
                         <div className="pt-4 border-t border-current/10 text-[11px] font-mono opacity-60 text-center tabular-nums">
@@ -1308,7 +1976,11 @@ export function Viewer() {
                           return displayRight ? (
                             <>
                               <div className="prose max-w-none text-sm sm:text-base leading-relaxed">
-                                <AnnotatedText text={pages[displayRight - 1]} theme={theme} />
+                                <AnnotatedText
+                                  text={pages[displayRight - 1]}
+                                  theme={theme}
+                                  highlights={documentHighlights}
+                                />
                               </div>
                               <div className="pt-4 border-t border-current/10 text-[11px] font-mono opacity-60 text-center tabular-nums">
                                 {displayRight}
@@ -1340,7 +2012,11 @@ export function Viewer() {
                           fontSize === 'compact' ? '1.65' : fontSize === 'large' ? '2.0' : '1.8',
                       }}
                     >
-                      <AnnotatedText text={pages[currentPage - 1]} theme={theme} />
+                      <AnnotatedText
+                        text={pages[currentPage - 1]}
+                        theme={theme}
+                        highlights={documentHighlights}
+                      />
                     </div>
                   </div>
                 )}
@@ -1422,6 +2098,11 @@ export function Viewer() {
                   article={item.structuredArticle}
                   theme={theme}
                   fontSize={fontSize}
+                  englishScale={prefs.englishScale}
+                  arabicScale={prefs.arabicScale}
+                  lineSpacing={prefs.lineSpacing}
+                  expandTarget={structuredExpandTarget}
+                  highlights={documentHighlights}
                 />
               </div>
             ) : item.type === 'quote' || item.englishText || item.htmlText ? (
@@ -1471,90 +2152,149 @@ export function Viewer() {
                   )
                 )}
 
-                {/* Arabic Matn Block */}
-                {item.arabicText && !item.interleaved && (
-                  <div
-                    className={`p-5 sm:p-8 border-y sm:border rounded-[2px] font-arabic ${
-                      isDark
-                        ? 'bg-[#1C1E22] border-[#2E3138] text-[#F2ECE1]'
-                        : isSepia
-                          ? 'bg-[#F3ECDC] border-[#E0D5BC] text-[#1F170F]'
-                          : 'bg-[#F8F8F8] border-[#E5E5E5] text-[#222222]'
-                    }`}
-                    style={{
-                      fontSize:
-                        fontSize === 'compact' ? '1.35rem' : fontSize === 'large' ? '2.15rem' : '1.7rem',
-                      lineHeight:
-                        fontSize === 'compact' ? '2.1' : fontSize === 'large' ? '2.65' : '2.35',
-                      wordSpacing: '0.04em',
-                    }}
-                    dir="rtl"
-                  >
-                    {item.arabicText.split(/\n\n+/).map((para, pIdx) => {
-                      const isPoemVerse = para.includes('...') || para.includes('…');
-                      return (
-                        <div
-                          key={pIdx}
-                          className={`${pIdx > 0 ? 'mt-4 sm:mt-5' : ''} ${
-                            isPoemVerse ? 'text-center' : 'text-right'
-                          } whitespace-pre-wrap`}
-                        >
-                          {para}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* English Editorial Body */}
+                {/* Bilingual / Monolingual Text Container */}
                 <div
-                  className="mobile-quote-container"
-                  style={{
-                    fontSize:
-                      fontSize === 'compact' ? '1.08rem' : fontSize === 'large' ? '1.46rem' : '1.25rem',
-                    lineHeight:
-                      fontSize === 'compact' ? '1.68' : fontSize === 'large' ? '1.98' : '1.84',
-                  }}
+                  className={
+                    isSideBySideBilingual
+                      ? 'grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start'
+                      : 'space-y-8'
+                  }
                 >
-                  {item.htmlText ? (
+                  {/* Arabic Matn Block */}
+                  {item.arabicText && !item.interleaved && showArabicBlock && (
                     <div
-                      className="font-serif tracking-normal leading-relaxed [&_*]:!text-[1em] [&_blockquote]:!text-[1.03em] [&_.text-xs]:!text-[0.82em] [&_.text-sm]:!text-[0.92em] [&_sup]:!text-[0.72em]"
-                      style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
-                      onClick={(e) => {
-                        const target = e.target as HTMLElement;
-                        const closeBtn = target.closest('[data-fn-action="close"]');
-                        if (closeBtn) {
-                          const details = document.getElementById(
-                            'footnotes-dropdown'
-                          ) as HTMLDetailsElement | null;
-                          if (details) details.open = false;
-                          return;
-                        }
-                        const fnTrigger = target.closest('[data-fn-target]');
-                        if (fnTrigger) {
-                          const fnId = fnTrigger.getAttribute('data-fn-target');
-                          if (fnId) {
-                            const details = document.getElementById(
-                              'footnotes-dropdown'
-                            ) as HTMLDetailsElement | null;
-                            if (details) details.open = true;
-                            setTimeout(() => {
-                              const el = document.getElementById(fnId);
-                              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                            }, 60);
-                          }
-                        }
-                      }}
-                      dangerouslySetInnerHTML={{ __html: renderedHtml }}
-                    />
-                  ) : (
-                    item.englishText && (
-                      <AnnotatedText
-                        text={item.englishText}
-                        theme={theme}
-                        className="font-serif whitespace-pre-wrap tracking-normal"
-                      />
-                    )
+                      className={`p-5 sm:p-8 border-y sm:border rounded-[2px] font-arabic ${
+                        isSideBySideBilingual ? 'lg:order-2' : ''
+                      } ${
+                        isDark
+                          ? 'bg-[#1C1E22] border-[#2E3138] text-[#F2ECE1]'
+                          : isSepia
+                            ? 'bg-[#F3ECDC] border-[#E0D5BC] text-[#1F170F]'
+                            : 'bg-[#F8F8F8] border-[#E5E5E5] text-[#222222]'
+                      }`}
+                      style={arabicTypographyStyle}
+                      dir="rtl"
+                    >
+                      {item.arabicText.split(/\n\n+/).map((para, pIdx) => {
+                        const isPoemVerse = para.includes('...') || para.includes('…');
+                        return (
+                          <div
+                            key={pIdx}
+                            className={`${pIdx > 0 ? 'mt-4 sm:mt-5' : ''} ${
+                              isPoemVerse ? 'text-center' : 'text-right'
+                            } whitespace-pre-wrap`}
+                          >
+                            {renderArabicParagraph(para)}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* English Editorial Body */}
+                  {showEnglishBlock && (
+                    <div
+                      className={`mobile-quote-container ${isSideBySideBilingual ? 'lg:order-1' : ''}`}
+                      style={englishTypographyStyle}
+                    >
+                      {item.htmlText ? (
+                        <div
+                          className="font-serif tracking-normal leading-relaxed [&_*]:!text-[1em] [&_blockquote]:!text-[1.03em] [&_.text-xs]:!text-[0.82em] [&_.text-sm]:!text-[0.92em] [&_sup]:!text-[0.72em]"
+                          style={{ fontSize: 'inherit', lineHeight: 'inherit' }}
+                          onClick={(e) => {
+                            const target = e.target as HTMLElement;
+                            const closeBtn = target.closest('[data-fn-action="close"]');
+                            if (closeBtn) {
+                              const details = document.getElementById(
+                                'footnotes-dropdown'
+                              ) as HTMLDetailsElement | null;
+                              if (details) details.open = false;
+                              return;
+                            }
+
+                            const openFootnotePopover = (
+                              triggerEl: HTMLElement,
+                              fnId: string,
+                              label: string,
+                              htmlContent: string
+                            ) => {
+                              const rect = triggerEl.getBoundingClientRect();
+                              const popoverWidth = Math.min(360, window.innerWidth - 24);
+                              const left = Math.max(
+                                12,
+                                Math.min(
+                                  rect.left + rect.width / 2 - popoverWidth / 2,
+                                  window.innerWidth - popoverWidth - 12
+                                )
+                              );
+                              const spaceBelow = window.innerHeight - rect.bottom;
+                              const placement: 'above' | 'below' =
+                                spaceBelow < 220 && rect.top > 220 ? 'above' : 'below';
+                              const top = placement === 'below' ? rect.bottom + 8 : rect.top - 8;
+
+                              setActiveHighlightPopover(null);
+                              setActiveHtmlFootnote({
+                                fnId,
+                                label,
+                                htmlContent,
+                                top,
+                                left,
+                                placement,
+                              });
+                            };
+
+                            const fnTrigger = target.closest('[data-fn-target]') as HTMLElement | null;
+                            if (fnTrigger) {
+                              e.stopPropagation();
+                              const fnId = fnTrigger.getAttribute('data-fn-target');
+                              if (fnId) {
+                                const fnEl = document.getElementById(fnId);
+                                if (fnEl) {
+                                  const numMatch = fnId.match(/\d+/);
+                                  const label = numMatch ? `Footnote ${numMatch[0]}` : 'Footnote';
+                                  openFootnotePopover(fnTrigger, fnId, label, fnEl.innerHTML);
+                                } else {
+                                  handleJumpToHtmlFootnote(fnId);
+                                }
+                              }
+                              return;
+                            }
+
+                            // Support inline asterisk translator notes (e.g. * ʿabīr)
+                            const supEl = target.closest('sup') as HTMLElement | null;
+                            if (supEl && supEl.textContent?.trim() === '*') {
+                              const container = e.currentTarget as HTMLElement;
+                              const paragraphs = Array.from(container.querySelectorAll('p'));
+                              const asteriskNote = paragraphs.find((p) =>
+                                (p.textContent || '').trim().startsWith('*')
+                              );
+                              if (asteriskNote) {
+                                e.stopPropagation();
+                                if (!asteriskNote.id) {
+                                  asteriskNote.id = 'fn-asterisk-note';
+                                }
+                                openFootnotePopover(
+                                  supEl,
+                                  asteriskNote.id,
+                                  'Translator’s Note',
+                                  asteriskNote.innerHTML
+                                );
+                              }
+                            }
+                          }}
+                          dangerouslySetInnerHTML={{ __html: renderedHtml }}
+                        />
+                      ) : (
+                        item.englishText && (
+                          <AnnotatedText
+                            text={item.englishText}
+                            theme={theme}
+                            highlights={documentHighlights}
+                            className="font-serif whitespace-pre-wrap tracking-normal"
+                          />
+                        )
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -1636,6 +2376,9 @@ export function Viewer() {
                 <p className="text-sm mt-1">Preview is being prepared.</p>
               </div>
             )}
+
+            {/* Related Entries & Archive Cross-References */}
+            <RelatedEntriesSection item={item} theme={theme} />
           </article>
 
           {/* Personal Notes Panel (Bottom Sheet on Mobile/Tablet, Sticky Side Panel on Desktop) */}
@@ -1646,37 +2389,68 @@ export function Viewer() {
                 if (e.target === e.currentTarget) setShowNotes(false);
               }}
             >
-              <aside className="w-full bg-white text-[#292929] rounded-t-xl lg:rounded-[2px] border-t lg:border border-[#E5E5E5] overflow-hidden flex flex-col h-[75dvh] lg:h-[calc(100vh-130px)] lg:sticky lg:top-20 pb-[env(safe-area-inset-bottom)] lg:pb-0 shadow-2xl lg:shadow-none">
-                <div className="flex justify-center pt-2 pb-1 bg-[#F8F8F8] lg:hidden shrink-0" aria-hidden="true">
-                  <div className="w-10 h-1 rounded-full bg-[#D8D5CE]" />
+              <aside
+                className={`w-full rounded-t-xl lg:rounded-[2px] border-t lg:border overflow-hidden flex flex-col h-[75dvh] lg:h-[calc(100vh-130px)] lg:sticky lg:top-20 pb-[env(safe-area-inset-bottom)] lg:pb-0 shadow-2xl lg:shadow-none ${
+                  isDark
+                    ? 'bg-[#16171A] text-[#EAEAEA] border-[#2C2F36]'
+                    : isSepia
+                      ? 'bg-[#FBF8F1] text-[#2A2118] border-[#DFD4BA]'
+                      : 'bg-white text-[#292929] border-[#E5E5E5]'
+                }`}
+              >
+                <div
+                  className={`flex justify-center pt-2 pb-1 lg:hidden shrink-0 ${
+                    isDark ? 'bg-[#1B1D21]' : isSepia ? 'bg-[#F4ECD8]' : 'bg-[#F8F8F8]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <div
+                    className={`w-10 h-1 rounded-full ${
+                      isDark ? 'bg-[#3A3E47]' : isSepia ? 'bg-[#D3C6A8]' : 'bg-[#D8D5CE]'
+                    }`}
+                  />
                 </div>
-                <div className="px-4 py-3 border-b border-[#E5E5E5] bg-[#F8F8F8] flex justify-between items-center shrink-0">
-                  <h3 className="font-heading font-semibold text-sm text-[#222222] flex items-center gap-2">
-                    <PenSquare className="w-4 h-4 text-[#8E7B55]" />
+                <div
+                  className={`px-4 py-3 border-b flex justify-between items-center shrink-0 ${
+                    isDark
+                      ? 'bg-[#1B1D21] border-[#2C2F36]'
+                      : isSepia
+                        ? 'bg-[#F4ECD8] border-[#DFD4BA]'
+                        : 'bg-[#F8F8F8] border-[#E5E5E5]'
+                  }`}
+                >
+                  <h3
+                    className={`font-heading font-semibold text-sm flex items-center gap-2 ${
+                      isDark ? 'text-white' : isSepia ? 'text-[#2A2118]' : 'text-[#222222]'
+                    }`}
+                  >
+                    <PenSquare className={`w-4 h-4 ${goldTextClass}`} />
                     <span>Personal Notes</span>
                   </h3>
                   <div className="flex items-center gap-3">
                     <Link
-                      to="/notes"
-                      className="text-xs text-[#8E7B55] hover:text-[#222222] font-semibold hover:underline"
+                      to={`/notes?note=${encodeURIComponent(`doc:${item.id}`)}`}
+                      className={`text-xs font-semibold hover:underline ${goldTextClass}`}
                     >
-                      All Notes
+                      Open in Study Desk
                     </Link>
                     <button
                       type="button"
                       onClick={() => setShowNotes(false)}
-                      className="min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 flex items-center justify-center text-[#666666] hover:text-[#222222] p-1 cursor-pointer"
+                      className={`min-w-[36px] min-h-[36px] lg:min-w-0 lg:min-h-0 flex items-center justify-center p-1 cursor-pointer ${mutedTextClass}`}
                       aria-label="Close notes"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
-                <div className="flex-1 relative bg-white min-h-0">
+                <div className="flex-1 relative min-h-0">
                   <RichTextEditor
                     value={noteContent}
                     onChange={saveNote}
-                    placeholder="Add your personal reflections, definitions, or summaries here... (Saved automatically)"
+                    theme={theme}
+                    lastUpdated={noteLastUpdated}
+                    placeholder="Add your personal reflections, definitions, or toggle عربي for Arabic text…"
                     className="absolute inset-0"
                   />
                 </div>
@@ -1685,6 +2459,85 @@ export function Viewer() {
           )}
         </div>
       </div>
+
+      {isTextReadable && (
+        <PassageHighlightToolbar
+          containerRef={articleContentRef}
+          theme={theme}
+          onSaveHighlight={(payload) => {
+            addHighlight({
+              documentId: item.id,
+              ...payload,
+            });
+          }}
+        />
+      )}
+
+      {activeHighlightPopover && activeHighlightObj && (
+        <HighlightDetailPopover
+          highlight={activeHighlightObj}
+          anchorRect={activeHighlightPopover.rect}
+          theme={theme}
+          onUpdate={updateHighlight}
+          onDelete={deleteHighlight}
+          onClose={() => setActiveHighlightPopover(null)}
+        />
+      )}
+
+      {activeHtmlFootnote && (
+        <div
+          ref={htmlFootnotePopoverRef}
+          role="dialog"
+          aria-label={activeHtmlFootnote.label}
+          style={{
+            top: `${activeHtmlFootnote.top}px`,
+            left: `${activeHtmlFootnote.left}px`,
+            transform: activeHtmlFootnote.placement === 'above' ? 'translateY(-100%)' : undefined,
+          }}
+          className={`fixed z-50 w-[min(360px,calc(100vw-24px))] rounded-[2px] border shadow-xl p-4 space-y-3 ${
+            isDark
+              ? 'bg-[#1D1F25] border-[#393D47] text-[#EAEAEA]'
+              : isSepia
+                ? 'bg-[#FBF8F1] border-[#D8CBB0] text-[#2A2118]'
+                : 'bg-white border-[#D6D6D6] text-[#222222]'
+          }`}
+        >
+          <div className={`flex items-center justify-between gap-2 pb-2 border-b ${subtleBorderClass}`}>
+            <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${goldTextClass}`}>
+              {activeHtmlFootnote.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveHtmlFootnote(null)}
+              aria-label="Close footnote"
+              className={`p-0.5 cursor-pointer ${mutedTextClass} hover:opacity-100`}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div
+            className="text-xs sm:text-sm font-serif leading-relaxed max-h-[45vh] overflow-y-auto pr-1 [&_a]:underline"
+            dangerouslySetInnerHTML={{ __html: activeHtmlFootnote.htmlContent }}
+          />
+          <div className={`pt-2 border-t flex items-center justify-between gap-2 ${subtleBorderClass}`}>
+            <button
+              type="button"
+              onClick={() => handleJumpToHtmlFootnote(activeHtmlFootnote.fnId)}
+              className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] hover:underline cursor-pointer ${goldTextClass}`}
+            >
+              <ArrowDown className="w-3 h-3" />
+              <span>Jump to footnote</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveHtmlFootnote(null)}
+              className={`text-[11px] font-medium cursor-pointer ${mutedTextClass} hover:underline`}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {canMakeCard && (
         <CollectionCardModal

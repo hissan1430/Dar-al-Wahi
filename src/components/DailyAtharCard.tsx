@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getDailyAthar, formatAtharDate } from '../data/dailyAthar';
 import { AtharShareModal } from './AtharShareModal';
-import { Share2, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Share2, Copy, Check, ChevronDown, ChevronUp, ArrowUpRight } from 'lucide-react';
 import { toCurlyQuotes } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { getAtharIndexLinks } from '../utils/archiveIndex';
 
 export function DailyAtharCard() {
   const athar = getDailyAthar();
   const todayFormatted = formatAtharDate();
+  const { scholar: linkedScholar, book: linkedBook } = useMemo(
+    () => getAtharIndexLinks(athar),
+    [athar]
+  );
 
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
@@ -33,7 +39,7 @@ export function DailyAtharCard() {
   };
 
   const handleCopy = () => {
-    const formatted = `${athar.arabicText}\n\n${athar.englishText}\n\n— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}\nReference: ${athar.source}\n\n[Dār al-Waḥī]`;
+    const formatted = `${athar.arabicText}\n\n“${athar.englishText}”\n\n— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}\nReference: ${athar.source}\n\n[Dār al-Waḥī]`;
     void copyTextToClipboard(formatted);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
@@ -161,17 +167,38 @@ export function DailyAtharCard() {
 
             <div className="pt-3 border-t border-[#E5E5E5] space-y-1 text-xs">
               <div className="text-[#222222]">
-                <span className="font-heading font-semibold text-sm">
-                  {toCurlyQuotes(athar.speaker)}
-                </span>
+                {linkedScholar ? (
+                  <Link
+                    to={`/scholars/${linkedScholar.slug}`}
+                    className="font-heading font-semibold text-sm text-[#222222] hover:text-[#8E7B55] underline decoration-[#D4C7A8] underline-offset-4 transition-colors"
+                  >
+                    {toCurlyQuotes(athar.speaker)}
+                  </Link>
+                ) : (
+                  <span className="font-heading font-semibold text-sm">
+                    {toCurlyQuotes(athar.speaker)}
+                  </span>
+                )}
                 {athar.speakerTitle && (
                   <span className="text-[#666666] ml-1.5 italic">
                     — {toCurlyQuotes(athar.speakerTitle)}
                   </span>
                 )}
               </div>
-              <div className="text-[#666666]">
-                Reference: <span className="text-[#292929] font-medium">{toCurlyQuotes(athar.source)}</span>
+              <div className="text-[#666666] flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span>
+                  Reference:{' '}
+                  <span className="text-[#292929] font-medium">{toCurlyQuotes(athar.source)}</span>
+                </span>
+                {linkedBook && (
+                  <Link
+                    to={`/sources/${linkedBook.slug}`}
+                    className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#8E7B55] hover:text-[#222222] underline decoration-[#D4C7A8] underline-offset-4 transition-colors"
+                  >
+                    <span>View in Sources</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </Link>
+                )}
               </div>
             </div>
           </div>
