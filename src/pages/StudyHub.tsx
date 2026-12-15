@@ -4,12 +4,15 @@ import { HardDriveDownload } from 'lucide-react';
 import { useBookmarks, BookmarkRecord, StudyFolder } from '../hooks/useBookmarks';
 import { useAllNotes, StudyNote, hasMeaningfulNoteContent } from '../hooks/useNotes';
 import { useHighlights, PassageHighlight } from '../hooks/useHighlights';
+import { usePdfBookmarks, PdfPageBookmark } from '../hooks/usePdfBookmarks';
+import { useFlashcards, FlashcardProgressMap } from '../hooks/useFlashcards';
 import { StudyBookmarksTab } from '../components/StudyBookmarksTab';
 import { StudyNotesTab } from '../components/StudyNotesTab';
 import { StudyHighlightsTab } from '../components/StudyHighlightsTab';
+import { StudyFlashcardsTab } from '../components/StudyFlashcardsTab';
 import { StudyBackupModal } from '../components/StudyBackupModal';
 
-export type StudyTab = 'bookmarks' | 'notes' | 'highlights';
+export type StudyTab = 'bookmarks' | 'notes' | 'highlights' | 'flashcards';
 
 interface StudyHubProps {
   defaultTab?: StudyTab;
@@ -28,9 +31,11 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
       ? 'notes'
       : tabParam === 'highlights'
         ? 'highlights'
-        : tabParam === 'bookmarks'
-          ? 'bookmarks'
-          : defaultTab;
+        : tabParam === 'flashcards'
+          ? 'flashcards'
+          : tabParam === 'bookmarks'
+            ? 'bookmarks'
+            : defaultTab;
 
   const [activeTab, setActiveTab] = useState<StudyTab>(resolvedInitialTab);
   const [focusedNoteId, setFocusedNoteId] = useState<string | null>(noteParam);
@@ -66,9 +71,36 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
     importHighlights,
   } = useHighlights();
 
+  const {
+    allPdfBookmarks,
+    updatePdfBookmarkLabel,
+    deletePdfBookmark,
+    restorePdfBookmark,
+    importPdfBookmarks,
+  } = usePdfBookmarks();
+
+  const {
+    progress: flashcardProgress,
+    markCard,
+    resetDeckProgress,
+    importFlashcardProgress,
+  } = useFlashcards();
+
+  const masteredFlashcardsCount = useMemo(
+    () =>
+      Object.keys(flashcardProgress).filter((id) => flashcardProgress[id]?.status === 'mastered')
+        .length,
+    [flashcardProgress]
+  );
+
   // Keep active tab synced when navigating directly between /study, /bookmarks, and /notes
   useEffect(() => {
-    if (tabParam === 'notes' || tabParam === 'bookmarks' || tabParam === 'highlights') {
+    if (
+      tabParam === 'notes' ||
+      tabParam === 'bookmarks' ||
+      tabParam === 'highlights' ||
+      tabParam === 'flashcards'
+    ) {
       setActiveTab(tabParam);
     } else if (location.pathname === '/notes') {
       setActiveTab('notes');
@@ -86,7 +118,11 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
 
   useEffect(() => {
     document.title =
-      activeTab === 'notes' ? 'Study Notes — Dār al-Waḥī' : 'Study Desk — Dār al-Waḥī';
+      activeTab === 'notes'
+        ? 'Study Notes — Dār al-Waḥī'
+        : activeTab === 'flashcards'
+          ? 'Flashcards — Study Desk · Dār al-Waḥī'
+          : 'Study Desk — Dār al-Waḥī';
     return () => {
       document.title = 'Dār al-Waḥī';
     };
@@ -99,8 +135,8 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
 
   const handleTabSwitch = (nextTab: StudyTab) => {
     setActiveTab(nextTab);
-    if (nextTab === 'highlights') {
-      navigate('/study?tab=highlights', { replace: true });
+    if (nextTab === 'highlights' || nextTab === 'flashcards') {
+      navigate(`/study?tab=${nextTab}`, { replace: true });
     } else if (location.pathname === '/bookmarks' && nextTab === 'notes') {
       navigate('/notes', { replace: true });
     } else if (location.pathname === '/notes' && nextTab === 'bookmarks') {
@@ -129,11 +165,15 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
     incomingFolders: StudyFolder[],
     incomingNotes: StudyNote[],
     incomingHighlights: PassageHighlight[],
+    incomingPdfBookmarks: PdfPageBookmark[],
+    incomingFlashcards: FlashcardProgressMap,
     mode: 'merge' | 'replace'
   ) => {
     importBookmarkState(incomingBookmarks, incomingFolders, mode);
     importNotes(incomingNotes, mode);
     importHighlights(incomingHighlights, mode);
+    importPdfBookmarks(incomingPdfBookmarks, mode);
+    importFlashcardProgress(incomingFlashcards, mode);
   };
 
   return (
@@ -159,6 +199,15 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
                   ·
                 </span>
                 {allHighlights.length} {allHighlights.length === 1 ? 'highlight' : 'highlights'}
+                {allPdfBookmarks.length > 0 && (
+                  <>
+                    <span aria-hidden="true" className="mx-2 text-[#CCCCCC]">
+                      ·
+                    </span>
+                    {allPdfBookmarks.length}{' '}
+                    {allPdfBookmarks.length === 1 ? 'PDF page mark' : 'PDF page marks'}
+                  </>
+                )}
                 {folders.length > 0 && (
                   <>
                     <span aria-hidden="true" className="mx-2 text-[#CCCCCC]">
@@ -186,7 +235,7 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
           <div
             role="tablist"
             aria-label="Study workspace sections"
-            className="flex items-center gap-7"
+            className="flex items-center gap-6 sm:gap-7 overflow-x-auto no-scrollbar"
           >
             <button
               type="button"
@@ -203,7 +252,7 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
             >
               <span>Bookmarks</span>
               <span className="ml-1.5 text-[11px] font-normal text-[#8E7B55]">
-                ({bookmarkRecords.length})
+                ({bookmarkRecords.length + allPdfBookmarks.length})
               </span>
               {activeTab === 'bookmarks' && (
                 <span
@@ -262,6 +311,33 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
                 />
               )}
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="study-tab-flashcards"
+              aria-selected={activeTab === 'flashcards'}
+              aria-controls="study-panel-flashcards"
+              onClick={() => handleTabSwitch('flashcards')}
+              className={`relative py-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.09em] transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                activeTab === 'flashcards'
+                  ? 'text-[#222222]'
+                  : 'text-[#666666] hover:text-[#222222]'
+              }`}
+            >
+              <span>Flashcards</span>
+              {masteredFlashcardsCount > 0 && (
+                <span className="ml-1.5 text-[11px] font-normal text-[#8E7B55]">
+                  ({masteredFlashcardsCount} mastered)
+                </span>
+              )}
+              {activeTab === 'flashcards' && (
+                <span
+                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B2A07A]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
           </div>
         </div>
       </section>
@@ -278,6 +354,7 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
               bookmarkRecords={bookmarkRecords}
               folders={folders}
               notes={notes}
+              pdfBookmarks={allPdfBookmarks}
               onToggleBookmark={toggleBookmark}
               onRestoreBookmark={restoreBookmark}
               onCreateFolder={createFolder}
@@ -285,6 +362,9 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
               onDeleteFolder={deleteFolder}
               onToggleItemFolder={toggleItemFolder}
               onOpenNoteForDocument={handleOpenNoteForDocument}
+              onUpdatePdfBookmarkLabel={updatePdfBookmarkLabel}
+              onDeletePdfBookmark={deletePdfBookmark}
+              onRestorePdfBookmark={restorePdfBookmark}
             />
           </div>
         ) : activeTab === 'notes' ? (
@@ -302,7 +382,7 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
               onRestoreNote={restoreNote}
             />
           </div>
-        ) : (
+        ) : activeTab === 'highlights' ? (
           <div
             role="tabpanel"
             id="study-panel-highlights"
@@ -315,6 +395,19 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
               onRestoreHighlight={restoreHighlight}
             />
           </div>
+        ) : (
+          <div
+            role="tabpanel"
+            id="study-panel-flashcards"
+            aria-labelledby="study-tab-flashcards"
+          >
+            <StudyFlashcardsTab
+              highlights={allHighlights}
+              progress={flashcardProgress}
+              onMarkCard={markCard}
+              onResetDeck={resetDeckProgress}
+            />
+          </div>
         )}
       </div>
 
@@ -325,6 +418,8 @@ export function StudyHub({ defaultTab = 'bookmarks' }: StudyHubProps) {
         folders={folders}
         notes={notes}
         highlights={allHighlights}
+        pdfBookmarks={allPdfBookmarks}
+        flashcardProgress={flashcardProgress}
         onImport={handleImportBackup}
       />
     </div>

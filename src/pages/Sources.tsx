@@ -6,7 +6,9 @@ import {
   ArrowUpRight,
   BookMarked,
   BookOpen,
+  Clock,
   FileText,
+  LayoutGrid,
   Quote,
   Search,
   Sparkles,
@@ -23,6 +25,7 @@ import {
   SOURCE_DISCIPLINES,
   SourceDiscipline,
 } from '../utils/archiveIndex';
+import { HijriTimelineView } from '../components/HijriTimelineView';
 import { getItemPath } from '../utils/slugs';
 import { toCurlyQuotes } from '../utils/typography';
 
@@ -33,6 +36,7 @@ export function Sources() {
 
   const [discipline, setDiscipline] = useState<'All' | SourceDiscipline>('All');
   const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'catalog' | 'timeline'>('catalog');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -113,33 +117,68 @@ export function Sources() {
             </div>
           </div>
 
-          {/* Discipline Underline Filter Bar */}
-          <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            <div className="flex items-center gap-6 min-w-max">
-              {(['All', ...SOURCE_DISCIPLINES] as const).map((disc) => {
-                const active = discipline === disc;
-                return (
-                  <button
-                    key={disc}
-                    type="button"
-                    onClick={() => setDiscipline(disc)}
-                    className={`relative py-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                      active ? 'text-[#222222]' : 'text-[#666666] hover:text-[#222222]'
-                    }`}
-                  >
-                    <span>{disc === 'All' ? 'All Works' : disc}</span>
-                    <span className="ml-1.5 text-[11px] font-normal text-[#8E7B55]">
-                      ({disciplineCounts[disc] ?? 0})
-                    </span>
-                    {active && (
-                      <span
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B2A07A]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+          {/* Discipline Underline Filter Bar & Catalog / Timeline Toggle */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="flex items-center gap-6 min-w-max">
+                {(['All', ...SOURCE_DISCIPLINES] as const).map((disc) => {
+                  const active = discipline === disc;
+                  return (
+                    <button
+                      key={disc}
+                      type="button"
+                      onClick={() => setDiscipline(disc)}
+                      className={`relative py-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                        active ? 'text-[#222222]' : 'text-[#666666] hover:text-[#222222]'
+                      }`}
+                    >
+                      <span>{disc === 'All' ? 'All Works' : disc}</span>
+                      <span className="ml-1.5 text-[11px] font-normal text-[#8E7B55]">
+                        ({disciplineCounts[disc] ?? 0})
+                      </span>
+                      {active && (
+                        <span
+                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B2A07A]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Classical sources display layout"
+              className="inline-flex items-center self-start sm:self-auto mb-3 sm:mb-2 border border-[#D8D8D8] rounded-[2px] bg-white overflow-hidden shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('catalog')}
+                aria-pressed={viewMode === 'catalog'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  viewMode === 'catalog'
+                    ? 'bg-[#222222] text-white'
+                    : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Catalog</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('timeline')}
+                aria-pressed={viewMode === 'timeline'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border-l border-[#E5E5E5] transition-colors cursor-pointer whitespace-nowrap ${
+                  viewMode === 'timeline'
+                    ? 'bg-[#222222] text-white'
+                    : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Hijrī Timeline</span>
+              </button>
             </div>
           </div>
         </div>
@@ -161,6 +200,8 @@ export function Sources() {
               Show all classical works
             </button>
           </div>
+        ) : viewMode === 'timeline' ? (
+          <HijriTimelineView mode="books" books={filteredBooks} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredBooks.map((book) => {

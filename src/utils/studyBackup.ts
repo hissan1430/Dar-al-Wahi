@@ -1,6 +1,8 @@
 import { BookmarkRecord, StudyFolder } from '../hooks/useBookmarks';
 import { StudyNote, sanitizeNoteHtml } from '../hooks/useNotes';
 import { PassageHighlight } from '../hooks/useHighlights';
+import { PdfPageBookmark } from '../hooks/usePdfBookmarks';
+import { FlashcardProgressMap } from '../hooks/useFlashcards';
 import { NoteToExport } from './pdfExport';
 
 export interface StudyBackupBundle {
@@ -11,6 +13,8 @@ export interface StudyBackupBundle {
   folders: StudyFolder[];
   notes: StudyNote[];
   highlights?: PassageHighlight[];
+  pdfBookmarks?: PdfPageBookmark[];
+  flashcardProgress?: FlashcardProgressMap;
 }
 
 export interface BackupParseResult {
@@ -21,6 +25,8 @@ export interface BackupParseResult {
     foldersCount: number;
     notesCount: number;
     highlightsCount: number;
+    pdfBookmarksCount: number;
+    flashcardsCount: number;
     exportedAt: string;
   };
 }
@@ -45,7 +51,9 @@ export function exportStudyBackupJson(
   bookmarks: BookmarkRecord[],
   folders: StudyFolder[],
   notes: StudyNote[],
-  highlights: PassageHighlight[] = []
+  highlights: PassageHighlight[] = [],
+  pdfBookmarks: PdfPageBookmark[] = [],
+  flashcardProgress: FlashcardProgressMap = {}
 ) {
   const bundle: StudyBackupBundle = {
     version: 1,
@@ -55,6 +63,8 @@ export function exportStudyBackupJson(
     folders,
     notes,
     highlights,
+    pdfBookmarks,
+    flashcardProgress,
   };
 
   const json = JSON.stringify(bundle, null, 2);
@@ -84,12 +94,14 @@ export function parseStudyBackupJson(rawText: string): BackupParseResult | Backu
     Array.isArray(obj.bookmarks) ||
     Array.isArray(obj.folders) ||
     Array.isArray(obj.notes) ||
-    Array.isArray(obj.highlights);
+    Array.isArray(obj.highlights) ||
+    Array.isArray(obj.pdfBookmarks) ||
+    Boolean(obj.flashcardProgress && typeof obj.flashcardProgress === 'object');
 
   if (!hasAnyKey) {
     return {
       valid: false,
-      error: 'No bookmarks, folders, notes, or highlights were found in this file.',
+      error: 'No bookmarks, folders, notes, highlights, or study records were found in this file.',
     };
   }
 
@@ -187,6 +199,55 @@ export function parseStudyBackupJson(rawText: string): BackupParseResult | Backu
         })
     : [];
 
+  const pdfBookmarks: PdfPageBookmark[] = Array.isArray(obj.pdfBookmarks)
+    ? obj.pdfBookmarks
+        .filter(
+          (b): b is PdfPageBookmark =>
+            Boolean(
+              b &&
+                typeof b === 'object' &&
+                typeof b.documentId === 'string' &&
+                typeof b.page === 'number' &&
+                Number.isFinite(b.page) &&
+                b.page >= 1
+            )
+        )
+        .map((b) => {
+          const createdAt =
+            typeof b.createdAt === 'string' ? b.createdAt : new Date().toISOString();
+          return {
+            id:
+              typeof b.id === 'string' && b.id.trim()
+                ? b.id.trim()
+                : `pdfbm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            documentId: b.documentId.trim(),
+            page: Math.floor(b.page),
+            label: typeof b.label === 'string' ? b.label.trim().slice(0, 140) : '',
+            createdAt,
+            updatedAt: typeof b.updatedAt === 'string' ? b.updatedAt : createdAt,
+          };
+        })
+    : [];
+
+  const flashcardProgress: FlashcardProgressMap = {};
+  if (obj.flashcardProgress && typeof obj.flashcardProgress === 'object') {
+    for (const [cardId, rec] of Object.entries(obj.flashcardProgress)) {
+      if (rec && (rec.status === 'mastered' || rec.status === 'review')) {
+        flashcardProgress[cardId] = {
+          status: rec.status,
+          reviewCount:
+            typeof rec.reviewCount === 'number' && Number.isFinite(rec.reviewCount)
+              ? Math.max(1, Math.floor(rec.reviewCount))
+              : 1,
+          lastReviewedAt:
+            typeof rec.lastReviewedAt === 'string'
+              ? rec.lastReviewedAt
+              : new Date().toISOString(),
+        };
+      }
+    }
+  }
+
   const exportedAt =
     typeof obj.exportedAt === 'string' ? obj.exportedAt : new Date().toISOString();
 
@@ -200,12 +261,16 @@ export function parseStudyBackupJson(rawText: string): BackupParseResult | Backu
       folders,
       notes,
       highlights,
+      pdfBookmarks,
+      flashcardProgress,
     },
     summary: {
       bookmarksCount: bookmarks.length,
       foldersCount: folders.length,
       notesCount: notes.length,
       highlightsCount: highlights.length,
+      pdfBookmarksCount: pdfBookmarks.length,
+      flashcardsCount: Object.keys(flashcardProgress).length,
       exportedAt,
     },
   };

@@ -168,6 +168,18 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   )}
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/study?tab=flashcards"
+                  onClick={onClose}
+                  className="hover:text-[#8E7B55] transition-colors flex items-center justify-between py-1.5"
+                >
+                  <span className="flex items-center gap-2">
+                    <Layers className="w-3.5 h-3.5 text-[#666666]" />
+                    <span>Flashcards &amp; Review</span>
+                  </span>
+                </Link>
+              </li>
             </ul>
           </div>
 

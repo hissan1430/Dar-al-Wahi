@@ -11,10 +11,18 @@ import {
   Maximize,
   Minimize,
   Columns2,
+  Bookmark,
+  BookmarkPlus,
+  Check,
+  Pencil,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { getPdfJs } from '../utils/pdfjs';
+import { usePdfBookmarks } from '../hooks/usePdfBookmarks';
 
 interface PdfCanvasViewerProps {
+  documentId?: string;
   pdfUrl: string;
   title: string;
   downloadFilename?: string;
@@ -26,6 +34,7 @@ interface PdfCanvasViewerProps {
 }
 
 export function PdfCanvasViewer({
+  documentId,
   pdfUrl,
   title,
   downloadFilename,
@@ -49,6 +58,18 @@ export function PdfCanvasViewer({
   const [zoomMultiplier, setZoomMultiplier] = useState<number>(1);
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [isImmersive, setIsImmersive] = useState<boolean>(false);
+
+  const {
+    pdfBookmarks,
+    upsertPdfBookmark,
+    updatePdfBookmarkLabel,
+    deletePdfBookmark,
+  } = usePdfBookmarks(documentId);
+  const [showBookmarkComposer, setShowBookmarkComposer] = useState(false);
+  const [showBookmarksDrawer, setShowBookmarksDrawer] = useState(false);
+  const [bookmarkLabelDraft, setBookmarkLabelDraft] = useState('');
+  const [editingBookmarkId, setEditingBookmarkId] = useState<string | null>(null);
+  const [editingBookmarkDraft, setEditingBookmarkDraft] = useState('');
 
   const [flipState, setFlipState] = useState<{
     direction: 'forward' | 'backward';
@@ -337,6 +358,29 @@ export function PdfCanvasViewer({
   }, [handleNext, handlePrev]);
 
   const effectivePageForProgress = canShowTwoPages ? Math.min(numPages, rightPage || leftPage) : currentPage;
+  const activeBookmarkPage = canShowTwoPages ? leftPage : currentPage;
+  const currentPageBookmark = documentId
+    ? pdfBookmarks.find((b) => b.page === activeBookmarkPage)
+    : undefined;
+
+  const openBookmarkComposer = () => {
+    setBookmarkLabelDraft(currentPageBookmark?.label || '');
+    setShowBookmarkComposer((prev) => !prev);
+  };
+
+  const handleSavePageBookmark = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!documentId) return;
+    upsertPdfBookmark(documentId, activeBookmarkPage, bookmarkLabelDraft);
+    setShowBookmarkComposer(false);
+  };
+
+  const handleJumpToPdfBookmark = (targetPage: number) => {
+    const bounded = Math.max(1, Math.min(targetPage, numPages || targetPage));
+    setCurrentPage(bounded);
+    setPageInputValue(String(bounded));
+    setShowBookmarksDrawer(false);
+  };
 
   return (
     <div ref={containerRef} className={wrapperClass}>
@@ -450,8 +494,60 @@ export function PdfCanvasViewer({
           </div>
         </div>
 
-        {/* Right: Fullscreen, Zoom, Download */}
+        {/* Right: Page Bookmark, Fullscreen, Zoom, Download */}
         <div className="flex items-center gap-1.5">
+          {documentId && !loading && (
+            <>
+              <button
+                type="button"
+                onClick={openBookmarkComposer}
+                className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2 py-1.5 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer whitespace-nowrap ${
+                  currentPageBookmark
+                    ? isDark
+                      ? 'bg-[#C9B58C]/15 border-[#C9B58C] text-[#C9B58C]'
+                      : 'bg-[#FAF5E9] border-[#B2A07A] text-[#6D5A36]'
+                    : `${secondaryBg} ${textClass} hover:border-[#8E7B55]`
+                }`}
+                title={
+                  currentPageBookmark
+                    ? `Edit bookmark on page ${activeBookmarkPage}`
+                    : `Bookmark page ${activeBookmarkPage} with a label`
+                }
+                aria-label={
+                  currentPageBookmark
+                    ? `Edit bookmark on page ${activeBookmarkPage}`
+                    : `Bookmark page ${activeBookmarkPage}`
+                }
+              >
+                {currentPageBookmark ? (
+                  <Bookmark className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <BookmarkPlus className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden md:inline">
+                  {currentPageBookmark ? 'Marked' : 'Mark Page'}
+                </span>
+              </button>
+
+              {pdfBookmarks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowBookmarksDrawer((prev) => !prev)}
+                  className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer tabular-nums whitespace-nowrap ${
+                    showBookmarksDrawer
+                      ? isDark
+                        ? 'bg-[#C9B58C] text-[#16171A] border-[#C9B58C]'
+                        : 'bg-[#222222] text-white border-[#222222]'
+                      : `${secondaryBg} ${textClass} hover:border-[#8E7B55]`
+                  }`}
+                  title="View bookmarked pages in this PDF"
+                >
+                  <span>Pages ({pdfBookmarks.length})</span>
+                </button>
+              )}
+            </>
+          )}
+
           <button
             type="button"
             onClick={() => setIsImmersive(!isImmersive)}
@@ -514,6 +610,191 @@ export function PdfCanvasViewer({
           </a>
         </div>
       </div>
+
+      {/* Inline Page Bookmark Composer */}
+      {documentId && showBookmarkComposer && (
+        <form
+          onSubmit={handleSavePageBookmark}
+          className={`w-full ${
+            canShowTwoPages ? 'max-w-7xl' : 'max-w-4xl'
+          } mb-4 p-3.5 sm:p-4 border rounded-[2px] flex flex-col sm:flex-row sm:items-center gap-3 ${toolbarClass}`}
+        >
+          <div className="flex items-center gap-2 shrink-0">
+            <Bookmark className="w-4 h-4 text-[#8E7B55] fill-current" />
+            <span className={`text-xs font-semibold uppercase tracking-[0.08em] tabular-nums ${textClass}`}>
+              Page {activeBookmarkPage}
+            </span>
+          </div>
+          <input
+            type="text"
+            value={bookmarkLabelDraft}
+            onChange={(e) => setBookmarkLabelDraft(e.target.value)}
+            placeholder="Optional label (e.g., Chapter on Ikhlāṣ, key chain of narration…)"
+            maxLength={140}
+            autoFocus
+            className={`flex-1 min-w-0 px-3 py-1.5 text-xs sm:text-sm rounded-[2px] border focus:outline-none ${
+              isDark
+                ? 'bg-[#16171A] border-[#3A3E47] text-white placeholder-[#888E9B] focus:border-[#C9B58C]'
+                : isSepia
+                  ? 'bg-[#FBF8F1] border-[#D8CBB0] text-[#2A2118] placeholder-[#8A7760] focus:border-[#8E7B55]'
+                  : 'bg-white border-[#D8D8D8] text-[#222222] placeholder-[#888888] focus:border-[#222222]'
+            }`}
+          />
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="submit"
+              className={`px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.07em] rounded-[2px] cursor-pointer ${
+                isDark
+                  ? 'bg-[#C9B58C] text-[#16171A] hover:bg-[#D8C7A4]'
+                  : 'bg-[#222222] text-white hover:bg-[#333333]'
+              }`}
+            >
+              {currentPageBookmark ? 'Update' : 'Save Mark'}
+            </button>
+            {currentPageBookmark && (
+              <button
+                type="button"
+                onClick={() => {
+                  deletePdfBookmark(currentPageBookmark.id);
+                  setShowBookmarkComposer(false);
+                }}
+                className="px-2.5 py-1.5 text-xs font-medium text-red-700 dark:text-red-400 hover:underline cursor-pointer"
+              >
+                Remove
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowBookmarkComposer(false)}
+              className={`p-1.5 rounded-[2px] cursor-pointer ${iconBtnClass}`}
+              aria-label="Close page bookmark form"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Saved Pages Drawer for This PDF */}
+      {documentId && showBookmarksDrawer && pdfBookmarks.length > 0 && (
+        <div
+          className={`w-full ${
+            canShowTwoPages ? 'max-w-7xl' : 'max-w-4xl'
+          } mb-5 border rounded-[2px] overflow-hidden ${toolbarClass}`}
+        >
+          <div className="px-4 py-2.5 border-b border-current/10 flex items-center justify-between gap-2">
+            <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]'}`}>
+              Bookmarked Pages in This Treatise ({pdfBookmarks.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowBookmarksDrawer(false)}
+              className={`p-1 cursor-pointer ${iconBtnClass}`}
+              aria-label="Close bookmarked pages"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="divide-y divide-current/10">
+            {pdfBookmarks.map((bm) => {
+              const isEditing = editingBookmarkId === bm.id;
+              const isCurrent = bm.page === activeBookmarkPage;
+              return (
+                <div
+                  key={bm.id}
+                  className={`px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 ${
+                    isCurrent
+                      ? isDark
+                        ? 'bg-[#C9B58C]/10'
+                        : 'bg-[#FAF5E9]'
+                      : ''
+                  }`}
+                >
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        updatePdfBookmarkLabel(bm.id, editingBookmarkDraft);
+                        setEditingBookmarkId(null);
+                      }}
+                      className="flex-1 flex items-center gap-2 min-w-0"
+                    >
+                      <span className="font-mono text-xs font-semibold tabular-nums shrink-0 text-[#8E7B55]">
+                        p. {bm.page}
+                      </span>
+                      <input
+                        type="text"
+                        value={editingBookmarkDraft}
+                        onChange={(e) => setEditingBookmarkDraft(e.target.value)}
+                        maxLength={140}
+                        autoFocus
+                        className={`flex-1 min-w-0 px-2.5 py-1 text-xs rounded-[2px] border focus:outline-none ${
+                          isDark
+                            ? 'bg-[#16171A] border-[#3A3E47] text-white'
+                            : 'bg-white border-[#CCCCCC] text-[#222222]'
+                        }`}
+                      />
+                      <button
+                        type="submit"
+                        className="p-1 text-[#8E7B55] hover:opacity-80 cursor-pointer"
+                        aria-label="Save page label"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingBookmarkId(null)}
+                        className={`p-1 cursor-pointer ${iconBtnClass}`}
+                        aria-label="Cancel edit"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleJumpToPdfBookmark(bm.page)}
+                        className="flex-1 min-w-0 flex items-baseline gap-2.5 text-left cursor-pointer group"
+                      >
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[#8E7B55] shrink-0">
+                          p. {bm.page}
+                        </span>
+                        <span className={`text-xs sm:text-sm truncate group-hover:underline ${textClass}`}>
+                          {bm.label || `Bookmarked page ${bm.page}`}
+                        </span>
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingBookmarkId(bm.id);
+                            setEditingBookmarkDraft(bm.label);
+                          }}
+                          className={`p-1.5 rounded-[2px] cursor-pointer ${iconBtnClass}`}
+                          title="Edit label"
+                          aria-label={`Edit label for page ${bm.page}`}
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deletePdfBookmark(bm.id)}
+                          className="p-1.5 rounded-[2px] text-red-700/80 dark:text-red-400/80 hover:text-red-700 dark:hover:text-red-300 cursor-pointer"
+                          title="Remove page bookmark"
+                          aria-label={`Remove bookmark on page ${bm.page}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {loading && (
         <div className="py-24 flex flex-col items-center justify-center space-y-3 opacity-70">

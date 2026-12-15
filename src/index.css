@@ -350,9 +350,9 @@ sup[data-fn-target]:hover {
 }
 
 /* Persistent in-text passage highlight marks (Light / Sepia / Dark) */
-.passage-mark {
+mark.passage-mark {
   border-radius: 2px;
-  padding: 0.03em 0.12em;
+  padding: 0.04em 0.14em;
   margin: 0 -0.04em;
   color: inherit;
   cursor: pointer;
@@ -361,72 +361,109 @@ sup[data-fn-target]:hover {
   box-decoration-break: clone;
 }
 
-.passage-mark[data-highlight-color="gold"] {
-  background-color: rgba(201, 168, 92, 0.34);
-  border-bottom: 1.5px solid rgba(158, 126, 56, 0.72);
+mark.passage-mark[data-highlight-color="gold"] {
+  background-color: rgba(218, 178, 76, 0.44) !important;
+  border-bottom: 1.5px solid rgba(154, 118, 38, 0.85);
 }
-.passage-mark[data-highlight-color="gold"]:hover {
-  background-color: rgba(201, 168, 92, 0.5);
-}
-
-.passage-mark[data-highlight-color="sage"] {
-  background-color: rgba(111, 143, 114, 0.28);
-  border-bottom: 1.5px solid rgba(79, 114, 83, 0.72);
-}
-.passage-mark[data-highlight-color="sage"]:hover {
-  background-color: rgba(111, 143, 114, 0.44);
+mark.passage-mark[data-highlight-color="gold"]:hover,
+mark.passage-mark[data-highlight-color="gold"].passage-mark-hovered,
+mark.passage-mark[data-highlight-color="gold"].passage-mark-active {
+  background-color: rgba(218, 178, 76, 0.68) !important;
+  border-bottom-color: rgba(128, 94, 24, 1);
 }
 
-.passage-mark[data-highlight-color="slate"] {
-  background-color: rgba(100, 116, 139, 0.24);
-  border-bottom: 1.5px solid rgba(71, 85, 105, 0.68);
+mark.passage-mark[data-highlight-color="sage"] {
+  background-color: rgba(102, 152, 108, 0.36) !important;
+  border-bottom: 1.5px solid rgba(68, 112, 74, 0.82);
 }
-.passage-mark[data-highlight-color="slate"]:hover {
-  background-color: rgba(100, 116, 139, 0.38);
+mark.passage-mark[data-highlight-color="sage"]:hover,
+mark.passage-mark[data-highlight-color="sage"].passage-mark-hovered,
+mark.passage-mark[data-highlight-color="sage"].passage-mark-active {
+  background-color: rgba(102, 152, 108, 0.58) !important;
+  border-bottom-color: rgba(46, 88, 52, 1);
 }
 
-.passage-mark[data-has-note="true"] {
+mark.passage-mark[data-highlight-color="slate"] {
+  background-color: rgba(100, 126, 162, 0.32) !important;
+  border-bottom: 1.5px solid rgba(66, 86, 118, 0.78);
+}
+mark.passage-mark[data-highlight-color="slate"]:hover,
+mark.passage-mark[data-highlight-color="slate"].passage-mark-hovered,
+mark.passage-mark[data-highlight-color="slate"].passage-mark-active {
+  background-color: rgba(100, 126, 162, 0.54) !important;
+  border-bottom-color: rgba(48, 66, 98, 1);
+}
+
+mark.passage-mark.passage-mark-active {
+  box-shadow: 0 0 0 1.5px rgba(142, 123, 85, 0.65);
+}
+
+mark.passage-mark[data-has-note="true"] {
   border-bottom-width: 2px;
 }
 
 /* Sepia reader highlight calibration */
-.reader-sepia .passage-mark[data-highlight-color="gold"] {
-  background-color: rgba(196, 156, 68, 0.36);
-  border-bottom-color: rgba(146, 112, 40, 0.76);
+.reader-sepia mark.passage-mark[data-highlight-color="gold"] {
+  background-color: rgba(208, 162, 60, 0.46) !important;
+  border-bottom-color: rgba(142, 104, 30, 0.86);
 }
-.reader-sepia .passage-mark[data-highlight-color="sage"] {
-  background-color: rgba(102, 136, 105, 0.28);
-  border-bottom-color: rgba(70, 104, 74, 0.72);
+.reader-sepia mark.passage-mark[data-highlight-color="gold"]:hover,
+.reader-sepia mark.passage-mark[data-highlight-color="gold"].passage-mark-hovered,
+.reader-sepia mark.passage-mark[data-highlight-color="gold"].passage-mark-active {
+  background-color: rgba(208, 162, 60, 0.68) !important;
 }
-.reader-sepia .passage-mark[data-highlight-color="slate"] {
-  background-color: rgba(96, 113, 135, 0.26);
-  border-bottom-color: rgba(66, 82, 104, 0.7);
+.reader-sepia mark.passage-mark[data-highlight-color="sage"] {
+  background-color: rgba(96, 142, 102, 0.36) !important;
+  border-bottom-color: rgba(64, 104, 70, 0.82);
+}
+.reader-sepia mark.passage-mark[data-highlight-color="sage"]:hover,
+.reader-sepia mark.passage-mark[data-highlight-color="sage"].passage-mark-hovered,
+.reader-sepia mark.passage-mark[data-highlight-color="sage"].passage-mark-active {
+  background-color: rgba(96, 142, 102, 0.58) !important;
+}
+.reader-sepia mark.passage-mark[data-highlight-color="slate"] {
+  background-color: rgba(92, 116, 148, 0.34) !important;
+  border-bottom-color: rgba(62, 82, 110, 0.8);
+}
+.reader-sepia mark.passage-mark[data-highlight-color="slate"]:hover,
+.reader-sepia mark.passage-mark[data-highlight-color="slate"].passage-mark-hovered,
+.reader-sepia mark.passage-mark[data-highlight-color="slate"].passage-mark-active {
+  background-color: rgba(92, 116, 148, 0.54) !important;
 }
 
 /* Dark reader highlight calibration */
-.dark .passage-mark[data-highlight-color="gold"] {
-  background-color: rgba(201, 181, 140, 0.28);
-  border-bottom-color: rgba(201, 181, 140, 0.78);
+.dark mark.passage-mark[data-highlight-color="gold"] {
+  background-color: rgba(209, 178, 112, 0.36) !important;
+  border-bottom-color: rgba(218, 192, 134, 0.88);
   color: #FBF7EE;
 }
-.dark .passage-mark[data-highlight-color="gold"]:hover {
-  background-color: rgba(201, 181, 140, 0.4);
+.dark mark.passage-mark[data-highlight-color="gold"]:hover,
+.dark mark.passage-mark[data-highlight-color="gold"].passage-mark-hovered,
+.dark mark.passage-mark[data-highlight-color="gold"].passage-mark-active {
+  background-color: rgba(209, 178, 112, 0.54) !important;
 }
-.dark .passage-mark[data-highlight-color="sage"] {
-  background-color: rgba(116, 162, 121, 0.28);
-  border-bottom-color: rgba(132, 180, 137, 0.78);
+.dark mark.passage-mark[data-highlight-color="sage"] {
+  background-color: rgba(114, 168, 120, 0.36) !important;
+  border-bottom-color: rgba(138, 192, 144, 0.88);
   color: #F0F7F1;
 }
-.dark .passage-mark[data-highlight-color="sage"]:hover {
-  background-color: rgba(116, 162, 121, 0.4);
+.dark mark.passage-mark[data-highlight-color="sage"]:hover,
+.dark mark.passage-mark[data-highlight-color="sage"].passage-mark-hovered,
+.dark mark.passage-mark[data-highlight-color="sage"].passage-mark-active {
+  background-color: rgba(114, 168, 120, 0.54) !important;
 }
-.dark .passage-mark[data-highlight-color="slate"] {
-  background-color: rgba(130, 152, 184, 0.28);
-  border-bottom-color: rgba(152, 174, 206, 0.78);
+.dark mark.passage-mark[data-highlight-color="slate"] {
+  background-color: rgba(126, 154, 194, 0.36) !important;
+  border-bottom-color: rgba(154, 180, 218, 0.88);
   color: #F2F5FA;
 }
-.dark .passage-mark[data-highlight-color="slate"]:hover {
-  background-color: rgba(130, 152, 184, 0.4);
+.dark mark.passage-mark[data-highlight-color="slate"]:hover,
+.dark mark.passage-mark[data-highlight-color="slate"].passage-mark-hovered,
+.dark mark.passage-mark[data-highlight-color="slate"].passage-mark-active {
+  background-color: rgba(126, 154, 194, 0.54) !important;
+}
+.dark mark.passage-mark.passage-mark-active {
+  box-shadow: 0 0 0 1.5px rgba(201, 181, 140, 0.78);
 }
 
 @keyframes passageMarkPulse {

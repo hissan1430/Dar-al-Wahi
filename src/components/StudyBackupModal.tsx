@@ -3,6 +3,8 @@ import { X, Download, Upload, Check, AlertCircle } from 'lucide-react';
 import { BookmarkRecord, StudyFolder } from '../hooks/useBookmarks';
 import { StudyNote } from '../hooks/useNotes';
 import { PassageHighlight } from '../hooks/useHighlights';
+import { PdfPageBookmark } from '../hooks/usePdfBookmarks';
+import { FlashcardProgressMap } from '../hooks/useFlashcards';
 import {
   BackupParseResult,
   exportStudyBackupJson,
@@ -16,11 +18,15 @@ interface StudyBackupModalProps {
   folders: StudyFolder[];
   notes: StudyNote[];
   highlights: PassageHighlight[];
+  pdfBookmarks?: PdfPageBookmark[];
+  flashcardProgress?: FlashcardProgressMap;
   onImport: (
     bookmarks: BookmarkRecord[],
     folders: StudyFolder[],
     notes: StudyNote[],
     highlights: PassageHighlight[],
+    pdfBookmarks: PdfPageBookmark[],
+    flashcardProgress: FlashcardProgressMap,
     mode: 'merge' | 'replace'
   ) => void;
 }
@@ -32,6 +38,8 @@ export function StudyBackupModal({
   folders,
   notes,
   highlights,
+  pdfBookmarks = [],
+  flashcardProgress = {},
   onImport,
 }: StudyBackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -55,7 +63,7 @@ export function StudyBackupModal({
   if (!isOpen) return null;
 
   const handleExport = () => {
-    exportStudyBackupJson(bookmarks, folders, notes, highlights);
+    exportStudyBackupJson(bookmarks, folders, notes, highlights, pdfBookmarks, flashcardProgress);
     setStatusMessage('Backup file downloaded to your device.');
   };
 
@@ -91,6 +99,8 @@ export function StudyBackupModal({
       parsedBackup.bundle.folders,
       parsedBackup.bundle.notes,
       parsedBackup.bundle.highlights || [],
+      parsedBackup.bundle.pdfBookmarks || [],
+      parsedBackup.bundle.flashcardProgress || {},
       mode
     );
     setStatusMessage(
@@ -139,12 +149,13 @@ export function StudyBackupModal({
               <h3 className="font-heading text-base font-semibold text-[#222222]">
                 Export Local Backup
               </h3>
-              <span className="text-xs text-[#666666] tabular-nums">
-                {bookmarks.length} saved · {folders.length} folders · {notes.length} notes · {highlights.length} highlights
+              <span className="text-xs text-[#666666] tabular-nums text-right">
+                {bookmarks.length} saved · {pdfBookmarks.length} page marks · {notes.length} notes ·{' '}
+                {highlights.length} highlights
               </span>
             </div>
             <p className="text-sm text-[#555555] leading-relaxed">
-              Save a portable JSON copy of your reading list, folders, study notes, and passage highlights so you can archive or transfer them to another device.
+              Save a portable JSON copy of your reading list, folders, labeled PDF pages, study notes, highlights, and flashcard mastery so you can archive or transfer them to another device.
             </p>
             <button
               type="button"
@@ -203,9 +214,12 @@ export function StudyBackupModal({
                   <p className="font-semibold">Backup verified and ready to restore:</p>
                   <p className="text-[#555555] tabular-nums">
                     {parsedBackup.summary.bookmarksCount} bookmarks ·{' '}
+                    {parsedBackup.summary.pdfBookmarksCount} page marks ·{' '}
                     {parsedBackup.summary.foldersCount} folders ·{' '}
                     {parsedBackup.summary.notesCount} notes ·{' '}
                     {parsedBackup.summary.highlightsCount} highlights
+                    {parsedBackup.summary.flashcardsCount > 0 &&
+                      ` · ${parsedBackup.summary.flashcardsCount} flashcard records`}
                   </p>
                 </div>
 

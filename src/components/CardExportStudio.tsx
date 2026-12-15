@@ -47,7 +47,13 @@ interface CardExportStudioProps {
 
 const LONG_FORM_FORMATS: CardFormatId[] = ['auto', 'carousel_portrait', 'carousel_square'];
 const FIXED_FORMATS: CardFormatId[] = ['portrait', 'square', 'story', 'landscape'];
-const PALETTE_ORDER: CardPaletteId[] = ['midnight_amber', 'twilight_slate', 'obsidian', 'ivory'];
+const PALETTE_ORDER: CardPaletteId[] = [
+  'twilight_slate',
+  'burgundy_haze',
+  'midnight_amber',
+  'obsidian',
+  'ivory',
+];
 
 export function CardExportStudio({
   isOpen,
@@ -65,7 +71,7 @@ export function CardExportStudio({
   const hasManuscriptImage = Boolean(cardDoc.manuscriptImageUrl);
   const smartDefaultFormat = useMemo(() => recommendDefaultFormat(cardDoc), [cardDoc]);
 
-  const [palette, setPalette] = useState<CardPaletteId>('midnight_amber');
+  const [palette, setPalette] = useState<CardPaletteId>('twilight_slate');
   const [template, setTemplate] = useState<CardTemplateId>('editorial');
   const [format, setFormat] = useState<CardFormatId>(smartDefaultFormat);
   const [languageMode, setLanguageMode] = useState<CardLanguageMode>(
@@ -503,15 +509,19 @@ export function CardExportStudio({
                   Atmosphere &amp; Grain
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {PALETTE_ORDER.map((id) => {
+                  {PALETTE_ORDER.map((id, idx) => {
                     const p = CARD_PALETTES[id];
                     const active = palette === id;
+                    const isLastOdd =
+                      idx === PALETTE_ORDER.length - 1 && PALETTE_ORDER.length % 2 === 1;
                     return (
                       <button
                         key={id}
                         type="button"
                         onClick={() => setPalette(id)}
                         className={`px-2.5 py-2 rounded-[2px] border text-left transition-colors cursor-pointer flex items-center gap-2.5 ${
+                          isLastOdd ? 'col-span-2' : ''
+                        } ${
                           active
                             ? 'bg-[#1A1816] text-white border-[#1A1816]'
                             : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'

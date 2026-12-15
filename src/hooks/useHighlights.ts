@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 const HIGHLIGHTS_STORAGE_KEY = 'dar_al_wahi_highlights_v1';
 
@@ -118,9 +118,10 @@ export function useHighlights(documentId?: string) {
     };
   }, []);
 
-  const documentHighlights = documentId
-    ? allHighlights.filter((h) => h.documentId === documentId)
-    : allHighlights;
+  const documentHighlights = useMemo(
+    () => (documentId ? allHighlights.filter((h) => h.documentId === documentId) : allHighlights),
+    [allHighlights, documentId]
+  );
 
   const addHighlight = useCallback(
     (payload: {

@@ -9,12 +9,15 @@ import type { ReaderTheme } from '../pages/Viewer';
 import type { LineSpacingOption, TextScaleOption } from '../hooks/useReaderPreferences';
 import { getArabicTypographyStyle, getEnglishTypographyStyle } from '../hooks/useReaderPreferences';
 import type { PassageHighlight } from '../hooks/useHighlights';
-import { buildHighlightCharMask } from '../utils/highlightText';
+import { buildHighlightCharMask, findHighlightRangesInText } from '../utils/highlightText';
 
 export interface StructuredExpandTarget {
   sectionId?: string;
   chapterId?: string;
   subchapterId?: string;
+  conclusion?: boolean;
+  endnotes?: boolean;
+  scrollToTarget?: boolean;
   triggerKey: number;
 }
 
@@ -364,7 +367,7 @@ function renderInlineTokens(
                 }}
                 aria-label={`View footnote ${noteNum}`}
                 title={`View footnote [${noteNum}]`}
-                className={`inline-flex items-baseline align-baseline px-0.5 mx-[1px] rounded-[2px] font-sans font-semibold text-[0.88em] leading-none transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#B2A07A] ${
+                className={`inline align-baseline px-0.5 mx-[1px] rounded-[2px] font-sans font-semibold text-[0.88em] leading-none transition-colors cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-[#B2A07A] ${
                   isHighlighted ? citationActiveClass : citationBtnClass
                 }`}
               >
@@ -495,9 +498,28 @@ export function StructuredArticleViewer({
     setActivePopover(null);
   }, [article.title]);
 
-  // Auto-expand requested section/chapter/subchapter when jumping from a saved highlight
+  // Auto-expand requested section/chapter/subchapter (or jump from Contents drawer)
   useEffect(() => {
     if (!expandTarget) return;
+
+    if (expandTarget.conclusion) {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById('article-conclusion')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return;
+    }
+
+    if (expandTarget.endnotes) {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById('endnotes-sources')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return;
+    }
+
     if (expandTarget.sectionId) {
       setOpenSections((prev) => new Set(prev).add(expandTarget.sectionId!));
     }
@@ -507,6 +529,7 @@ export function StructuredArticleViewer({
     if (expandTarget.subchapterId) {
       setOpenSubchapters((prev) => new Set(prev).add(expandTarget.subchapterId!));
     }
+
     // If no specific section was stored, expand all so text highlight scroll can locate it
     if (!expandTarget.sectionId && !expandTarget.chapterId && !expandTarget.subchapterId) {
       if (isSingleLevel) {
@@ -515,6 +538,27 @@ export function StructuredArticleViewer({
         setOpenChapters(new Set(chapters.map((c) => c.id)));
         setOpenSubchapters(new Set(chapters.flatMap((c) => c.subchapters.map((s) => s.id))));
       }
+      return;
+    }
+
+    if (expandTarget.scrollToTarget) {
+      const delay = expandTarget.subchapterId ? 160 : 60;
+      const timer = window.setTimeout(() => {
+        let el: HTMLElement | null = null;
+        if (expandTarget.sectionId) {
+          el = document.getElementById(expandTarget.sectionId);
+        } else if (expandTarget.subchapterId) {
+          el = document.querySelector(
+            `[data-subchapter-id="${CSS.escape(expandTarget.subchapterId)}"]`
+          );
+        } else if (expandTarget.chapterId) {
+          el = document.querySelector(
+            `[data-chapter-id="${CSS.escape(expandTarget.chapterId)}"]`
+          );
+        }
+        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, delay);
+      return () => window.clearTimeout(timer);
     }
   }, [expandTarget, isSingleLevel, sections, chapters]);
 
@@ -842,8 +886,49 @@ export function StructuredArticleViewer({
       citationBtnClass,
       citationActiveClass,
       strongTextClass,
-      highlights: interactive ? highlights : [],
+      highlights,
     });
+
+  const renderHighlightedArabic = (arabicText: string, keyBase: string): React.ReactNode => {
+    if (highlights.length === 0) return arabicText;
+    const ranges = findHighlightRangesInText(arabicText, highlights);
+    if (ranges.length === 0) return arabicText;
+    const nodes: React.ReactNode[] = [];
+    let cursor = 0;
+    ranges.forEach((r, idx) => {
+      if (r.start > cursor) {
+        nodes.push(
+          <React.Fragment key={`${keyBase}-at-${idx}`}>
+            {arabicText.slice(cursor, r.start)}
+          </React.Fragment>
+        );
+      }
+      const hasNote = Boolean(r.highlight.note.trim());
+      nodes.push(
+        <mark
+          key={`${keyBase}-am-${r.highlight.id}-${idx}`}
+          className="passage-mark"
+          data-highlight-id={r.highlight.id}
+          data-highlight-color={r.highlight.color}
+          data-has-note={hasNote ? 'true' : undefined}
+          title={
+            hasNote
+              ? 'Click to view or edit highlight note'
+              : 'Click to add a note or edit highlight'
+          }
+        >
+          {arabicText.slice(r.start, r.end)}
+        </mark>
+      );
+      cursor = r.end;
+    });
+    if (cursor < arabicText.length) {
+      nodes.push(
+        <React.Fragment key={`${keyBase}-atail`}>{arabicText.slice(cursor)}</React.Fragment>
+      );
+    }
+    return nodes;
+  };
 
   const renderScriptureFrame = (
     arabic: string,
@@ -862,7 +947,7 @@ export function StructuredArticleViewer({
         }`}
         style={arabicSizeStyle}
       >
-        {arabic}
+        {renderHighlightedArabic(arabic, `${keyBase}-ar`)}
       </div>
       <div
         className={`px-4 py-3.5 sm:px-7 sm:py-4 border-t font-serif whitespace-pre-line ${borderClass} ${
@@ -1484,7 +1569,7 @@ export function StructuredArticleViewer({
               isDark ? 'text-[#EDE5D4]' : isSepia ? 'text-[#2B2014]' : 'text-[#222222]'
             }`}
           >
-            {article.basmalah}
+            {renderHighlightedArabic(article.basmalah, 'basmalah')}
           </p>
         </div>
       )}
@@ -1667,7 +1752,7 @@ export function StructuredArticleViewer({
                 key={chapter.id}
                 data-chapter-id={chapter.id}
                 data-section-label={`${chapter.roman}: ${chapter.title.replace(/\*+/g, '')}`}
-                className={`border rounded-[2px] transition-colors ${borderClass} ${
+                className={`scroll-mt-24 border rounded-[2px] transition-colors ${borderClass} ${
                   isDark ? 'bg-[#1A1C20]' : isSepia ? 'bg-[#FBF8F1]' : 'bg-white'
                 }`}
               >
@@ -1757,7 +1842,7 @@ export function StructuredArticleViewer({
                             key={subchapter.id}
                             data-subchapter-id={subchapter.id}
                             data-section-label={`${subchapter.number} ${subchapter.title.replace(/\*+/g, '')}`}
-                            className={`border rounded-[2px] overflow-hidden transition-colors duration-200 ${borderClass} ${
+                            className={`scroll-mt-24 border rounded-[2px] overflow-hidden transition-colors duration-200 ${borderClass} ${
                               isSubOpen ? 'border-l-2 border-l-[#B2A07A]' : ''
                             }`}
                           >
@@ -1858,8 +1943,9 @@ export function StructuredArticleViewer({
 
       {/* Always-Visible Concluding Remarks & Colophon */}
       <section
+        id="article-conclusion"
         aria-label={article.conclusionHeading || 'Conclusion'}
-        className={`pt-8 border-t space-y-5 ${borderClass}`}
+        className={`scroll-mt-24 pt-8 border-t space-y-5 ${borderClass}`}
         style={bodySizeStyle}
       >
         <div className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${goldTextClass}`}>
@@ -1891,7 +1977,7 @@ export function StructuredArticleViewer({
         <section
           id="endnotes-sources"
           aria-label="Endnotes and Sources"
-          className={`pt-8 border-t ${borderClass}`}
+          className={`scroll-mt-24 pt-8 border-t ${borderClass}`}
         >
           <div className="mb-5">
             <div className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${goldTextClass}`}>

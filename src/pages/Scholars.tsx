@@ -5,6 +5,8 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  Clock,
+  LayoutGrid,
   MapPin,
   Quote,
   Search,
@@ -21,6 +23,7 @@ import {
   SCHOLAR_ERAS,
   ScholarEra,
 } from '../utils/archiveIndex';
+import { HijriTimelineView } from '../components/HijriTimelineView';
 import { getItemPath } from '../utils/slugs';
 import { toCurlyQuotes } from '../utils/typography';
 
@@ -31,6 +34,7 @@ export function Scholars() {
 
   const [selectedEra, setSelectedEra] = useState<'All' | ScholarEra>('All');
   const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'directory' | 'timeline'>('directory');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -125,37 +129,72 @@ export function Scholars() {
             </div>
           </div>
 
-          {/* Era Underline Filter Bar */}
-          <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            <div className="flex items-center gap-6 min-w-max">
-              {(['All', ...activeEras] as const).map((era) => {
-                const active = selectedEra === era;
-                const shortLabel =
-                  era === 'All'
-                    ? 'All Eras'
-                    : era.replace(/\s*\([^)]*\)/, '');
-                return (
-                  <button
-                    key={era}
-                    type="button"
-                    onClick={() => setSelectedEra(era)}
-                    className={`relative py-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                      active ? 'text-[#222222]' : 'text-[#666666] hover:text-[#222222]'
-                    }`}
-                  >
-                    <span>{shortLabel}</span>
-                    <span className="ml-1.5 text-[11px] font-normal text-[#8E7B55]">
-                      ({eraCounts[era] ?? 0})
-                    </span>
-                    {active && (
-                      <span
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B2A07A]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+          {/* Era Underline Filter Bar & Directory / Timeline Toggle */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="flex items-center gap-6 min-w-max">
+                {(['All', ...activeEras] as const).map((era) => {
+                  const active = selectedEra === era;
+                  const shortLabel =
+                    era === 'All'
+                      ? 'All Eras'
+                      : era.replace(/\s*\([^)]*\)/, '');
+                  return (
+                    <button
+                      key={era}
+                      type="button"
+                      onClick={() => setSelectedEra(era)}
+                      className={`relative py-3 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                        active ? 'text-[#222222]' : 'text-[#666666] hover:text-[#222222]'
+                      }`}
+                    >
+                      <span>{shortLabel}</span>
+                      <span className="ml-1.5 text-[11px] font-normal text-[#8E7B55]">
+                        ({eraCounts[era] ?? 0})
+                      </span>
+                      {active && (
+                        <span
+                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#B2A07A]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Scholars display layout"
+              className="inline-flex items-center self-start sm:self-auto mb-3 sm:mb-2 border border-[#D8D8D8] rounded-[2px] bg-white overflow-hidden shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('directory')}
+                aria-pressed={viewMode === 'directory'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  viewMode === 'directory'
+                    ? 'bg-[#222222] text-white'
+                    : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Directory</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('timeline')}
+                aria-pressed={viewMode === 'timeline'}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border-l border-[#E5E5E5] transition-colors cursor-pointer whitespace-nowrap ${
+                  viewMode === 'timeline'
+                    ? 'bg-[#222222] text-white'
+                    : 'text-[#666666] hover:text-[#222222]'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Hijrī Timeline</span>
+              </button>
             </div>
           </div>
         </div>
@@ -177,6 +216,8 @@ export function Scholars() {
               Reset directory filters
             </button>
           </div>
+        ) : viewMode === 'timeline' ? (
+          <HijriTimelineView mode="scholars" scholars={filteredScholars} />
         ) : (
           <div className="space-y-12">
             {groupedByEra.map((group, gIdx) => (

@@ -1,4 +1,5 @@
 import express from "express";
+import http from "http";
 import fs from "fs";
 import path from "path";
 import { createServer as createViteServer } from "vite";
@@ -297,13 +298,44 @@ CRITICAL: Be extremely robust to different English transliterations of Arabic wo
     res.status(404).json({ error: 'API route not found' });
   });
 
+  const httpServer = http.createServer(app);
+  let viteServer: Awaited<ReturnType<typeof createViteServer>> | null = null;
+
   // Vite middleware for development vs static + SPA fallback for production
   if (!isProduction) {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
+    viteServer = await createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: process.env.DISABLE_HMR === "true" ? false : { server: httpServer },
+      },
       appType: "spa",
     });
-    app.use(vite.middlewares);
+
+    // When file watching is disabled (DISABLE_HMR=true), invalidate Vite's in-memory
+    // transform cache whenever a requested /src/ file has a newer mtime on disk.
+    const seenMtimes = new Map<string, number>();
+    app.use((req, _res, next) => {
+      if (viteServer && req.url && req.url.startsWith("/src/")) {
+        const cleanUrl = req.url.split("?")[0];
+        const absPath = path.join(rootDir, cleanUrl);
+        try {
+          const mtime = fs.statSync(absPath).mtimeMs;
+          const prev = seenMtimes.get(absPath);
+          if (prev !== undefined && prev !== mtime) {
+            const mods = viteServer.moduleGraph.getModulesByFile(absPath);
+            if (mods) {
+              mods.forEach((m) => viteServer!.moduleGraph.invalidateModule(m));
+            }
+          }
+          seenMtimes.set(absPath, mtime);
+        } catch {
+          // ignore non-file virtual URLs
+        }
+      }
+      next();
+    });
+
+    app.use(viteServer.middlewares);
   } else {
     // For hashed assets in /assets, cache for 1 year. For other files, no-cache.
     app.use(express.static(distPath, {
@@ -337,7 +369,18 @@ CRITICAL: Be extremely robust to different English transliterations of Arabic wo
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  const shutdown = async () => {
+    httpServer.close();
+    if (viteServer) {
+      await viteServer.close();
+    }
+    process.exit(0);
+  };
+
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
 }

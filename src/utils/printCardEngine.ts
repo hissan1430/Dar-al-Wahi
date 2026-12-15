@@ -1,7 +1,12 @@
 import { toCurlyQuotes } from './typography';
 import { createZipBlob, triggerBlobDownload, ZipEntryInput } from './zipArchive';
 
-export type CardPaletteId = 'midnight_amber' | 'twilight_slate' | 'obsidian' | 'ivory';
+export type CardPaletteId =
+  | 'twilight_slate'
+  | 'burgundy_haze'
+  | 'midnight_amber'
+  | 'obsidian'
+  | 'ivory';
 export type CardTemplateId = 'editorial' | 'modern' | 'classical';
 export type CardFormatId =
   | 'auto'
@@ -109,6 +114,10 @@ export interface HazeBloom {
   cx: number; // 0..1 relative to width
   cy: number; // 0..1 relative to height
   r: number; // relative to max(W, H)
+  /** Optional elliptical stretch & rotation for sweeping organic mist clouds */
+  scaleX?: number;
+  scaleY?: number;
+  rotation?: number; // radians
   stops: Array<[number, string]>;
 }
 
@@ -120,6 +129,8 @@ export interface CardPalette {
   swatchGradient: string;
   blooms: HazeBloom[];
   grainOpacity: number;
+  speckleOpacity?: number;
+  vignetteStrength?: number;
   ink: string;
   titleInk: string;
   arabicInk: string;
@@ -137,146 +148,344 @@ export interface CardPalette {
 }
 
 export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
-  midnight_amber: {
-    id: 'midnight_amber',
-    label: 'Midnight Amber',
-    description: 'Deep midnight navy & warm amber haze',
-    bg: '#0B1224',
+  twilight_slate: {
+    id: 'twilight_slate',
+    label: 'Twilight Haze',
+    description: 'Misty slate-navy, dusty indigo & soft plum-rose grain',
+    bg: '#0E192B',
     swatchGradient:
-      'radial-gradient(circle at 85% 90%, rgba(212,162,76,0.55), transparent 62%), #0B1224',
+      'radial-gradient(ellipse at 26% 80%, rgba(146,70,96,0.72), transparent 62%), radial-gradient(ellipse at 74% 26%, rgba(78,116,164,0.68), transparent 64%), radial-gradient(ellipse at 18% 24%, rgba(126,148,184,0.34), transparent 55%), #0E192B',
     blooms: [
       {
-        cx: 0.88,
-        cy: 0.92,
-        r: 0.62,
+        // Wide sweeping dusty steel-blue atmospheric mist across upper-right & center
+        cx: 0.72,
+        cy: 0.3,
+        r: 0.78,
+        scaleX: 1.32,
+        scaleY: 0.92,
+        rotation: -0.35,
         stops: [
-          [0, 'rgba(206, 158, 78, 0.34)'],
-          [0.36, 'rgba(176, 130, 62, 0.16)'],
-          [0.72, 'rgba(92, 72, 46, 0.06)'],
-          [1, 'rgba(11, 18, 36, 0)'],
+          [0, 'rgba(74, 110, 158, 0.56)'],
+          [0.34, 'rgba(54, 84, 128, 0.34)'],
+          [0.68, 'rgba(30, 50, 82, 0.14)'],
+          [1, 'rgba(14, 25, 43, 0)'],
         ],
       },
       {
-        cx: 0.16,
-        cy: 0.18,
-        r: 0.58,
+        // Signature soft hazy plum-burgundy cloud sweeping across lower-left & bottom curve
+        cx: 0.28,
+        cy: 0.82,
+        r: 0.68,
+        scaleX: 1.4,
+        scaleY: 0.84,
+        rotation: 0.28,
         stops: [
-          [0, 'rgba(38, 62, 110, 0.22)'],
-          [0.55, 'rgba(20, 34, 66, 0.08)'],
-          [1, 'rgba(11, 18, 36, 0)'],
+          [0, 'rgba(142, 68, 94, 0.52)'],
+          [0.36, 'rgba(112, 54, 80, 0.28)'],
+          [0.72, 'rgba(66, 38, 64, 0.10)'],
+          [1, 'rgba(14, 25, 43, 0)'],
+        ],
+      },
+      {
+        // Soft luminous misty slate-blue cloud on upper-left to diffuse the horizon
+        cx: 0.16,
+        cy: 0.22,
+        r: 0.64,
+        scaleX: 1.25,
+        scaleY: 0.95,
+        rotation: 0.2,
+        stops: [
+          [0, 'rgba(98, 124, 166, 0.34)'],
+          [0.45, 'rgba(58, 82, 120, 0.16)'],
+          [1, 'rgba(14, 25, 43, 0)'],
+        ],
+      },
+      {
+        // Subtle frosted silver-blue mist veil in mid-field for smooth fuzzy glow
+        cx: 0.52,
+        cy: 0.54,
+        r: 0.62,
+        scaleX: 1.35,
+        scaleY: 0.88,
+        rotation: -0.22,
+        stops: [
+          [0, 'rgba(148, 168, 198, 0.16)'],
+          [0.52, 'rgba(92, 112, 146, 0.08)'],
+          [1, 'rgba(14, 25, 43, 0)'],
+        ],
+      },
+      {
+        // Lower-right cool indigo depth cloud balancing the plum mist
+        cx: 0.88,
+        cy: 0.84,
+        r: 0.58,
+        scaleX: 1.15,
+        scaleY: 0.95,
+        rotation: -0.18,
+        stops: [
+          [0, 'rgba(56, 86, 132, 0.40)'],
+          [0.5, 'rgba(34, 56, 92, 0.18)'],
+          [1, 'rgba(14, 25, 43, 0)'],
         ],
       },
     ],
-    grainOpacity: 0.052,
-    ink: '#E9ECF2',
+    grainOpacity: 0.165,
+    speckleOpacity: 0.068,
+    vignetteStrength: 0.38,
+    ink: '#F0F3F8',
     titleInk: '#FFFFFF',
-    arabicInk: '#DDA94B',
-    muted: '#A3AEBF',
-    rule: 'rgba(221, 169, 75, 0.22)',
-    accent: '#DDA94B',
-    attribution: '#D5DCE8',
-    imageMat: 'rgba(18, 28, 52, 0.72)',
-    medallionBg: 'rgba(9, 15, 30, 0.88)',
-    medallionRing: 'rgba(221, 169, 75, 0.42)',
-    watermarkColor: '#8CA3D1',
-    watermarkOpacity: 0.038,
+    arabicInk: '#E6C378',
+    muted: '#B4C1D4',
+    rule: 'rgba(230, 195, 120, 0.26)',
+    accent: '#E6C378',
+    attribution: '#E1E7F0',
+    imageMat: 'rgba(16, 29, 49, 0.78)',
+    medallionBg: 'rgba(11, 21, 38, 0.86)',
+    medallionRing: 'rgba(230, 195, 120, 0.46)',
+    watermarkColor: '#A6BEDE',
+    watermarkOpacity: 0.036,
     logoTint: '#FFFFFF',
     isDark: true,
   },
-  twilight_slate: {
-    id: 'twilight_slate',
-    label: 'Twilight Slate',
-    description: 'Misty slate-indigo, dusty plum & warm sand haze',
-    bg: '#0E1A2C',
+  burgundy_haze: {
+    id: 'burgundy_haze',
+    label: 'Burgundy Haze',
+    description: 'Deep velvety wine-burgundy, dusty rose & warm gold mist',
+    bg: '#1C0A12',
     swatchGradient:
-      'radial-gradient(circle at 28% 78%, rgba(132,74,94,0.52), transparent 58%), radial-gradient(circle at 75% 22%, rgba(68,112,158,0.45), transparent 60%), #0E1A2C',
+      'radial-gradient(ellipse at 24% 80%, rgba(168,62,88,0.75), transparent 62%), radial-gradient(ellipse at 76% 24%, rgba(132,36,62,0.72), transparent 64%), radial-gradient(ellipse at 82% 84%, rgba(196,138,88,0.34), transparent 54%), #1C0A12',
     blooms: [
       {
-        cx: 0.74,
-        cy: 0.24,
-        r: 0.66,
+        // Lush sweeping imperial burgundy-crimson haze across upper-right & center
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.8,
+        scaleX: 1.34,
+        scaleY: 0.92,
+        rotation: -0.32,
         stops: [
-          [0, 'rgba(72, 114, 158, 0.34)'],
-          [0.45, 'rgba(46, 78, 116, 0.16)'],
-          [1, 'rgba(14, 26, 44, 0)'],
+          [0, 'rgba(148, 38, 66, 0.62)'],
+          [0.36, 'rgba(112, 28, 52, 0.36)'],
+          [0.7, 'rgba(66, 18, 36, 0.14)'],
+          [1, 'rgba(28, 10, 18, 0)'],
         ],
       },
       {
-        cx: 0.28,
+        // Soft dusty rose-plum nebula mist glowing across lower-left
+        cx: 0.24,
         cy: 0.8,
-        r: 0.56,
+        r: 0.7,
+        scaleX: 1.38,
+        scaleY: 0.86,
+        rotation: 0.26,
         stops: [
-          [0, 'rgba(130, 74, 92, 0.30)'],
-          [0.48, 'rgba(90, 52, 72, 0.14)'],
-          [1, 'rgba(14, 26, 44, 0)'],
+          [0, 'rgba(174, 72, 96, 0.48)'],
+          [0.38, 'rgba(128, 46, 70, 0.26)'],
+          [0.74, 'rgba(72, 26, 44, 0.10)'],
+          [1, 'rgba(28, 10, 18, 0)'],
         ],
       },
       {
-        cx: 0.14,
-        cy: 0.44,
-        r: 0.44,
+        // Deep velvet aubergine-indigo upper-left shadow haze for atmospheric richness
+        cx: 0.16,
+        cy: 0.2,
+        r: 0.62,
+        scaleX: 1.24,
+        scaleY: 0.96,
+        rotation: 0.18,
         stops: [
-          [0, 'rgba(218, 204, 168, 0.11)'],
-          [0.6, 'rgba(142, 146, 164, 0.05)'],
-          [1, 'rgba(14, 26, 44, 0)'],
+          [0, 'rgba(92, 42, 76, 0.42)'],
+          [0.48, 'rgba(58, 24, 50, 0.18)'],
+          [1, 'rgba(28, 10, 18, 0)'],
+        ],
+      },
+      {
+        // Warm champagne-gold atmospheric glow softly diffusing lower-right
+        cx: 0.86,
+        cy: 0.86,
+        r: 0.56,
+        scaleX: 1.22,
+        scaleY: 0.88,
+        rotation: -0.24,
+        stops: [
+          [0, 'rgba(196, 134, 86, 0.26)'],
+          [0.44, 'rgba(142, 74, 68, 0.14)'],
+          [1, 'rgba(28, 10, 18, 0)'],
+        ],
+      },
+      {
+        // Gentle mid-canvas warm rose-fog veil so transitions stay velvety & fuzzy
+        cx: 0.48,
+        cy: 0.5,
+        r: 0.6,
+        scaleX: 1.3,
+        scaleY: 0.86,
+        rotation: -0.15,
+        stops: [
+          [0, 'rgba(186, 114, 126, 0.14)'],
+          [0.55, 'rgba(124, 56, 74, 0.06)'],
+          [1, 'rgba(28, 10, 18, 0)'],
         ],
       },
     ],
-    grainOpacity: 0.062,
-    ink: '#EEF1F6',
+    grainOpacity: 0.17,
+    speckleOpacity: 0.066,
+    vignetteStrength: 0.42,
+    ink: '#F6EFEA',
     titleInk: '#FFFFFF',
-    arabicInk: '#E3BE72',
-    muted: '#AEBBCB',
-    rule: 'rgba(227, 190, 114, 0.24)',
-    accent: '#E3BE72',
-    attribution: '#DCE3EE',
-    imageMat: 'rgba(16, 29, 48, 0.76)',
-    medallionBg: 'rgba(12, 22, 38, 0.86)',
-    medallionRing: 'rgba(227, 190, 114, 0.42)',
-    watermarkColor: '#9CB4D4',
-    watermarkOpacity: 0.036,
+    arabicInk: '#E8C57B',
+    muted: '#CEB4BA',
+    rule: 'rgba(232, 197, 123, 0.28)',
+    accent: '#E8C57B',
+    attribution: '#EBDDDF',
+    imageMat: 'rgba(42, 16, 28, 0.8)',
+    medallionBg: 'rgba(24, 9, 16, 0.88)',
+    medallionRing: 'rgba(232, 197, 123, 0.48)',
+    watermarkColor: '#D69AA6',
+    watermarkOpacity: 0.04,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  midnight_amber: {
+    id: 'midnight_amber',
+    label: 'Midnight Amber',
+    description: 'Deep midnight navy, warm amber fog & indigo mist',
+    bg: '#0B1325',
+    swatchGradient:
+      'radial-gradient(ellipse at 82% 84%, rgba(212,162,76,0.68), transparent 62%), radial-gradient(ellipse at 22% 24%, rgba(56,88,144,0.58), transparent 62%), #0B1325',
+    blooms: [
+      {
+        cx: 0.84,
+        cy: 0.88,
+        r: 0.72,
+        scaleX: 1.3,
+        scaleY: 0.9,
+        rotation: -0.25,
+        stops: [
+          [0, 'rgba(212, 160, 78, 0.46)'],
+          [0.36, 'rgba(176, 126, 58, 0.24)'],
+          [0.72, 'rgba(98, 72, 46, 0.09)'],
+          [1, 'rgba(11, 19, 37, 0)'],
+        ],
+      },
+      {
+        cx: 0.2,
+        cy: 0.22,
+        r: 0.7,
+        scaleX: 1.28,
+        scaleY: 0.92,
+        rotation: 0.22,
+        stops: [
+          [0, 'rgba(58, 92, 148, 0.44)'],
+          [0.44, 'rgba(34, 58, 102, 0.20)'],
+          [1, 'rgba(11, 19, 37, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.78,
+        r: 0.54,
+        scaleX: 1.2,
+        scaleY: 0.88,
+        rotation: 0.15,
+        stops: [
+          [0, 'rgba(96, 68, 98, 0.22)'],
+          [0.55, 'rgba(48, 42, 72, 0.09)'],
+          [1, 'rgba(11, 19, 37, 0)'],
+        ],
+      },
+      {
+        cx: 0.56,
+        cy: 0.46,
+        r: 0.58,
+        scaleX: 1.32,
+        scaleY: 0.85,
+        rotation: -0.18,
+        stops: [
+          [0, 'rgba(126, 144, 178, 0.13)'],
+          [1, 'rgba(11, 19, 37, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.155,
+    speckleOpacity: 0.062,
+    vignetteStrength: 0.36,
+    ink: '#ECEFF5',
+    titleInk: '#FFFFFF',
+    arabicInk: '#E2B154',
+    muted: '#A8B3C5',
+    rule: 'rgba(226, 177, 84, 0.24)',
+    accent: '#E2B154',
+    attribution: '#DAE1EC',
+    imageMat: 'rgba(18, 28, 52, 0.76)',
+    medallionBg: 'rgba(9, 15, 30, 0.88)',
+    medallionRing: 'rgba(226, 177, 84, 0.45)',
+    watermarkColor: '#8CA3D1',
+    watermarkOpacity: 0.038,
     logoTint: '#FFFFFF',
     isDark: true,
   },
   obsidian: {
     id: 'obsidian',
     label: 'Obsidian Mist',
-    description: 'Deep charcoal ink & muted bronze grain',
-    bg: '#121317',
+    description: 'Smoky charcoal haze, slate fog & muted bronze grain',
+    bg: '#121318',
     swatchGradient:
-      'radial-gradient(circle at 82% 84%, rgba(182,154,104,0.34), transparent 60%), #121317',
+      'radial-gradient(ellipse at 80% 82%, rgba(182,150,98,0.48), transparent 60%), radial-gradient(ellipse at 24% 24%, rgba(92,102,124,0.42), transparent 60%), #121318',
     blooms: [
       {
-        cx: 0.84,
-        cy: 0.86,
-        r: 0.58,
+        cx: 0.82,
+        cy: 0.84,
+        r: 0.7,
+        scaleX: 1.3,
+        scaleY: 0.88,
+        rotation: -0.26,
         stops: [
-          [0, 'rgba(186, 158, 108, 0.20)'],
-          [0.45, 'rgba(120, 102, 72, 0.08)'],
-          [1, 'rgba(18, 19, 23, 0)'],
+          [0, 'rgba(186, 154, 102, 0.32)'],
+          [0.42, 'rgba(126, 104, 72, 0.15)'],
+          [1, 'rgba(18, 19, 24, 0)'],
         ],
       },
       {
-        cx: 0.2,
-        cy: 0.16,
-        r: 0.5,
+        cx: 0.22,
+        cy: 0.22,
+        r: 0.68,
+        scaleX: 1.28,
+        scaleY: 0.92,
+        rotation: 0.24,
         stops: [
-          [0, 'rgba(72, 78, 92, 0.14)'],
-          [1, 'rgba(18, 19, 23, 0)'],
+          [0, 'rgba(96, 106, 128, 0.34)'],
+          [0.48, 'rgba(56, 62, 78, 0.16)'],
+          [1, 'rgba(18, 19, 24, 0)'],
+        ],
+      },
+      {
+        cx: 0.32,
+        cy: 0.76,
+        r: 0.56,
+        scaleX: 1.24,
+        scaleY: 0.84,
+        rotation: 0.2,
+        stops: [
+          [0, 'rgba(116, 86, 92, 0.20)'],
+          [0.55, 'rgba(64, 50, 56, 0.08)'],
+          [1, 'rgba(18, 19, 24, 0)'],
         ],
       },
     ],
-    grainOpacity: 0.052,
+    grainOpacity: 0.155,
+    speckleOpacity: 0.06,
+    vignetteStrength: 0.36,
     ink: '#EFECE6',
     titleInk: '#FFFFFF',
-    arabicInk: '#D2B57B',
-    muted: '#A39D93',
-    rule: 'rgba(210, 181, 123, 0.22)',
-    accent: '#D2B57B',
-    attribution: '#E2D8C4',
-    imageMat: 'rgba(26, 28, 34, 0.82)',
-    medallionBg: 'rgba(18, 19, 23, 0.9)',
-    medallionRing: 'rgba(210, 181, 123, 0.42)',
+    arabicInk: '#D8BA7F',
+    muted: '#ABA59B',
+    rule: 'rgba(216, 186, 127, 0.24)',
+    accent: '#D8BA7F',
+    attribution: '#E4DAC6',
+    imageMat: 'rgba(26, 28, 34, 0.84)',
+    medallionBg: 'rgba(18, 19, 24, 0.9)',
+    medallionRing: 'rgba(216, 186, 127, 0.44)',
     watermarkColor: '#C5B698',
     watermarkOpacity: 0.04,
     logoTint: '#FFFFFF',
@@ -285,32 +494,54 @@ export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
   ivory: {
     id: 'ivory',
     label: 'Archival Ivory',
-    description: 'Warm uncoated paper grain & classical crimson',
-    bg: '#F6F1E7',
+    description: 'Warm hazy parchment grain & classical crimson',
+    bg: '#F5EFE4',
     swatchGradient:
-      'radial-gradient(circle at 85% 90%, rgba(188,164,126,0.28), transparent 62%), #F6F1E7',
+      'radial-gradient(ellipse at 82% 86%, rgba(196,166,124,0.45), transparent 64%), radial-gradient(ellipse at 20% 22%, rgba(226,208,180,0.48), transparent 60%), #F5EFE4',
     blooms: [
       {
-        cx: 0.85,
-        cy: 0.9,
-        r: 0.65,
+        cx: 0.82,
+        cy: 0.86,
+        r: 0.74,
+        scaleX: 1.32,
+        scaleY: 0.9,
+        rotation: -0.22,
         stops: [
-          [0, 'rgba(196, 174, 138, 0.22)'],
-          [0.55, 'rgba(214, 198, 170, 0.08)'],
-          [1, 'rgba(246, 241, 231, 0)'],
+          [0, 'rgba(196, 168, 128, 0.34)'],
+          [0.5, 'rgba(214, 194, 162, 0.16)'],
+          [1, 'rgba(245, 239, 228, 0)'],
         ],
       },
       {
-        cx: 0.15,
-        cy: 0.12,
-        r: 0.55,
+        cx: 0.18,
+        cy: 0.18,
+        r: 0.66,
+        scaleX: 1.25,
+        scaleY: 0.94,
+        rotation: 0.2,
         stops: [
-          [0, 'rgba(255, 253, 248, 0.55)'],
-          [1, 'rgba(246, 241, 231, 0)'],
+          [0, 'rgba(255, 252, 246, 0.72)'],
+          [0.55, 'rgba(245, 239, 228, 0.22)'],
+          [1, 'rgba(245, 239, 228, 0)'],
+        ],
+      },
+      {
+        cx: 0.26,
+        cy: 0.8,
+        r: 0.56,
+        scaleX: 1.22,
+        scaleY: 0.86,
+        rotation: 0.18,
+        stops: [
+          [0, 'rgba(182, 146, 132, 0.16)'],
+          [0.6, 'rgba(206, 184, 166, 0.06)'],
+          [1, 'rgba(245, 239, 228, 0)'],
         ],
       },
     ],
-    grainOpacity: 0.036,
+    grainOpacity: 0.082,
+    speckleOpacity: 0.032,
+    vignetteStrength: 0.08,
     ink: '#1E1B18',
     titleInk: '#12100E',
     arabicInk: '#6E232A',
@@ -428,6 +659,7 @@ const LOGO_VERTICAL_URL = '/assets/aistudio/IMG_4911_f5f0987b.png';
 const imageCache = new Map<string, HTMLImageElement | null>();
 const tintedLogoCache = new Map<string, HTMLCanvasElement>();
 let grainTileCache: HTMLCanvasElement | null = null;
+let fineSpeckleTileCache: HTMLCanvasElement | null = null;
 
 /**
  * Recommends the best default format for a given card document:
@@ -595,13 +827,14 @@ async function getTintedCalligraphyStamp(hexColor: string): Promise<HTMLCanvasEl
 }
 
 /**
- * Generates a tileable fine analog film-grain noise texture once and caches it.
+ * Generates a tileable velvety analog film-grain texture (high-contrast crisp stipple
+ * for overlay blending) once and caches it.
  */
 function getGrainTile(): HTMLCanvasElement | null {
   if (grainTileCache) return grainTileCache;
   if (typeof document === 'undefined') return null;
 
-  const size = 220;
+  const size = 256;
   const tile = document.createElement('canvas');
   tile.width = size;
   tile.height = size;
@@ -611,7 +844,7 @@ function getGrainTile(): HTMLCanvasElement | null {
   const imgData = tctx.createImageData(size, size);
   const data = imgData.data;
 
-  // Deterministic pseudo-random generator for clean, non-flickering grain across re-renders
+  // Deterministic pseudo-random generator for clean, non-flickering tactile grain
   let seed = 0x5f3759df;
   const nextRand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -619,11 +852,16 @@ function getGrainTile(): HTMLCanvasElement | null {
   };
 
   for (let i = 0; i < data.length; i += 4) {
-    // Gaussian-like fine stipple centered around mid-gray
-    const v = Math.round(((nextRand() + nextRand()) * 0.5) * 255);
-    data[i] = v;
-    data[i + 1] = v;
-    data[i + 2] = v;
+    // Crisp photographic grain with subtle organic spread around mid-gray
+    const r1 = nextRand();
+    const r2 = nextRand();
+    const spread = (r1 - r2) * 0.5 + 0.5;
+    const contrast = Math.max(0, Math.min(255, Math.round((spread - 0.5) * 2.35 * 255 + 128)));
+    // Subtle warm/cool micro-jitter so grain looks genuinely analog, never sterile
+    const tint = Math.round((nextRand() - 0.5) * 14);
+    data[i] = Math.max(0, Math.min(255, contrast + tint));
+    data[i + 1] = contrast;
+    data[i + 2] = Math.max(0, Math.min(255, contrast - tint));
     data[i + 3] = 255;
   }
 
@@ -633,7 +871,45 @@ function getGrainTile(): HTMLCanvasElement | null {
 }
 
 /**
- * Paints the hazy multi-bloom atmospheric surface + fine film grain + optional faint calligraphic silhouette.
+ * Generates a second ultra-fine luminous micro-speckle tile (offset period 197px so
+ * repeating tiles never visibly alias) for velvety hazy sheen in shadows.
+ */
+function getFineSpeckleTile(): HTMLCanvasElement | null {
+  if (fineSpeckleTileCache) return fineSpeckleTileCache;
+  if (typeof document === 'undefined') return null;
+
+  const size = 197;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const tctx = tile.getContext('2d');
+  if (!tctx) return null;
+
+  const imgData = tctx.createImageData(size, size);
+  const data = imgData.data;
+
+  let seed = 0x9e3779b9;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+
+  for (let i = 0; i < data.length; i += 4) {
+    const v = Math.round(Math.pow(nextRand(), 1.35) * 255);
+    data[i] = v;
+    data[i + 1] = v;
+    data[i + 2] = Math.min(255, v + 6);
+    data[i + 3] = 255;
+  }
+
+  tctx.putImageData(imgData, 0, 0);
+  fineSpeckleTileCache = tile;
+  return tile;
+}
+
+/**
+ * Paints the lush, fuzzy multi-layered hazy atmospheric surface + soft vignette +
+ * two-pass velvety film grain + optional faint calligraphic silhouette.
  */
 function paintAtmosphericSurface(
   ctx: CanvasRenderingContext2D,
@@ -649,29 +925,55 @@ function paintAtmosphericSurface(
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
 
-  // 2. Organic diffused atmospheric haze clouds / blooms
+  // 2. Wide, sweeping elliptical organic mist & haze clouds
   const maxDim = Math.max(W, H);
   for (const bloom of palette.blooms) {
     const cx = Math.round(W * bloom.cx);
     const cy = Math.round(H * bloom.cy);
     const radius = Math.round(maxDim * bloom.r);
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    const sx = bloom.scaleX ?? 1;
+    const sy = bloom.scaleY ?? 1;
+    const rot = bloom.rotation ?? 0;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (rot !== 0) ctx.rotate(rot);
+    if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+
+    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
     for (const [stop, color] of bloom.stops) {
       grad.addColorStop(stop, color);
     }
     ctx.fillStyle = grad;
+    ctx.fillRect(-radius * 1.2, -radius * 1.2, radius * 2.4, radius * 2.4);
+    ctx.restore();
+  }
+
+  // Soft diagonal atmospheric mist wash for smooth fuzzy diffusion across all templates
+  if (palette.isDark) {
+    const diagGrad = ctx.createLinearGradient(0, 0, W, H);
+    diagGrad.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
+    diagGrad.addColorStop(0.5, 'rgba(180, 195, 220, 0.045)');
+    diagGrad.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
+    ctx.fillStyle = diagGrad;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Extra subtle secondary hazy sweep on Modern Broadsheet template
-  if (template === 'modern' && palette.isDark) {
-    const cx = Math.round(W * 0.52);
-    const cy = Math.round(H * 0.42);
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.round(maxDim * 0.55));
-    grad.addColorStop(0, 'rgba(130, 152, 188, 0.08)');
-    grad.addColorStop(0.65, 'rgba(92, 62, 82, 0.05)');
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = grad;
+  // Gentle soft-edge vignette so the hazy clouds glow softly from within
+  const vigStrength = palette.vignetteStrength ?? (palette.isDark ? 0.34 : 0.06);
+  if (vigStrength > 0) {
+    const vigGrad = ctx.createRadialGradient(
+      W * 0.5,
+      H * 0.48,
+      Math.min(W, H) * 0.28,
+      W * 0.5,
+      H * 0.5,
+      Math.max(W, H) * 0.78
+    );
+    vigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vigGrad.addColorStop(0.7, `rgba(4, 8, 16, ${(vigStrength * 0.35).toFixed(3)})`);
+    vigGrad.addColorStop(1, `rgba(4, 8, 16, ${vigStrength.toFixed(3)})`);
+    ctx.fillStyle = vigGrad;
     ctx.fillRect(0, 0, W, H);
   }
 
@@ -687,15 +989,29 @@ function paintAtmosphericSurface(
     ctx.restore();
   }
 
-  // 4. Fine tactile analog film-grain overlay
+  // 4. Two-pass tactile analog film-grain overlay for unmistakable fuzzy velvety texture
   const grainTile = getGrainTile();
   if (grainTile) {
     const pattern = ctx.createPattern(grainTile, 'repeat');
     if (pattern) {
       ctx.save();
       ctx.globalAlpha = palette.grainOpacity;
-      ctx.globalCompositeOperation = palette.isDark ? 'screen' : 'multiply';
+      ctx.globalCompositeOperation = palette.isDark ? 'overlay' : 'multiply';
       ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  const speckleTile = getFineSpeckleTile();
+  const speckleAlpha = palette.speckleOpacity ?? (palette.isDark ? 0.058 : 0.025);
+  if (speckleTile && speckleAlpha > 0) {
+    const specklePattern = ctx.createPattern(speckleTile, 'repeat');
+    if (specklePattern) {
+      ctx.save();
+      ctx.globalAlpha = speckleAlpha;
+      ctx.globalCompositeOperation = palette.isDark ? 'screen' : 'multiply';
+      ctx.fillStyle = specklePattern;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
     }
@@ -703,7 +1019,6 @@ function paintAtmosphericSurface(
 
   // 5. Template structural accents
   if (template === 'modern') {
-    // Minimalist ochre-gold hanging rhythm bars along top edge (inspired by Dār as-Saʿādah Image 3)
     const barHeights = [28, 44, 66, 52, 84, 96, 112, 126, 138];
     const barW = Math.round(W * 0.044);
     const barGap = Math.round(W * 0.022);
@@ -716,7 +1031,6 @@ function paintAtmosphericSurface(
     barHeights.forEach((bh, idx) => {
       const bx = startX + idx * (barW + barGap);
       if (idx === barHeights.length - 1) {
-        // Final bar outlined cleanly just like reference Image 3
         ctx.strokeRect(bx + 1.5, -2, barW - 3, bh);
       } else {
         ctx.save();

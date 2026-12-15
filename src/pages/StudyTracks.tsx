@@ -135,7 +135,7 @@ export function StudyTracks() {
               if (!pub && !term) return null;
 
               const targetHref = pub
-                ? getItemPath(pub)
+                ? `${getItemPath(pub)}?track=${encodeURIComponent(activeTrack.slug)}`
                 : `/glossary?term=${encodeURIComponent(term!.id)}`;
               const title = pub ? toCurlyQuotes(pub.title) : `${term!.term} (${term!.arabic})`;
               const subtitle = pub

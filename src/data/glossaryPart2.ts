@@ -23,7 +23,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Over five hundred scholars of the Salaf declared the pure Jahmiyyah outside the fold of Islām, and Imām Aḥmad, al-Bukhārī, Ibn Abī Ḥātim, and ad-Dārimī authored entire refutations against them.',
     aliases: ['jahmi', 'jahmiyyah', 'jahmite', 'jahmites', 'jahm'],
     relatedTerms: ['muattilah', 'bain-min-khalqih', 'jabriyyah', 'murjiah'],
-    source: 'Khalq Afʿāl al-ʿIbād, al-Bukhārī (d. 256H); ar-Radd ʿalā al-Jahmiyyah, ad-Dārimī (d. 280H); Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (d. 290H)',
+    source: 'Khalq Afʿāl al-ʿIbād, al-Bukhārī (p. 9, no. 16); Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (no. 216); ar-Radd ʿalā al-Jahmiyyah, ad-Dārimī (d. 280H)',
   },
   {
     id: 'muattilah',
@@ -56,7 +56,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'During the caliphates of al-Maʾmūn, al-Muʿtaṣim, and al-Wāthiq, Muʿtazilī judges imprisoned and flogged scholars of Ahl as-Sunnah who refused to declare the Qurʾān created.',
     aliases: ['mutazilah', 'mu\'tazilah', 'mutazilites', 'muʿtazilah'],
     relatedTerms: ['kalam', 'qadariyyah', 'waqifah', 'ruyah'],
-    source: 'al-Farq bayna al-Firaq, al-Baghdādī (d. 429H); al-Milal wan-Niḥal, ash-Shahrastānī (d. 548H)',
+    source: 'al-Milal wan-Niḥal, ash-Shahrastānī (vol. 1, p. 48); al-Farq bayna al-Firaq, al-Baghdādī (pp. 20–21)',
   },
   {
     id: 'kullabiyyah',
@@ -89,7 +89,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Distinguishing Abū al-Ḥasan’s final Sunni phase from the philosophical kalām of later Ashʿarīs (al-mutaʾakhkhirūn) is key to accurate historical analysis.',
     aliases: ['ashariyyah', 'ash\'ariyyah', 'asharis', 'asharite', 'ashʿariyyah'],
     relatedTerms: ['kullabiyyah', 'maturidiyyah', 'tafwid', 'tawil'],
-    source: 'al-Ibānah ʿan Uṣūl ad-Diyānah, Abū al-Ḥasan al-Ashʿarī (d. 324H); Majmūʿ al-Fatāwā, Ibn Taymiyyah (d. 728H)',
+    source: 'al-Ibānah ʿan Uṣūl ad-Diyānah, Abū al-Ḥasan al-Ashʿarī (p. 20); Majmūʿ al-Fatāwā, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'maturidiyyah',
@@ -107,7 +107,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Historically spread predominantly among later Ḥanafī jurists, though Imām Abū Ḥanīfah himself preceded the philosophical kalām of al-Māturīdī by nearly two centuries.',
     aliases: ['maturidiyyah', 'maturidis', 'maturidi', 'māturīdiyyah'],
     relatedTerms: ['ashariyyah', 'murjiah', 'kalam'],
-    source: 'Kitāb at-Tawḥīd, al-Māturīdī (d. 333H); Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (d. 418H)',
+    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (ed. al-Ghāmidī, vol. 5, pp. 956–959, nos. 1593, 1597–1598); Kitāb at-Tawḥīd, al-Māturīdī (d. 333H)',
   },
   {
     id: 'karramiyyah',
@@ -174,7 +174,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Ahl as-Sunnah uphold the middle path between the Khawārij and Murjiʾah: Īmān is conviction of the heart, speech of the tongue, and actions of the limbs—increasing with obedience and decreasing with sin.',
     aliases: ['murjiah', 'murji\'ah', 'murjia', 'irja', 'irjaa', 'murjiʾah'],
     relatedTerms: ['khawarij', 'jahmi', 'karramiyyah', 'maturidiyyah'],
-    source: 'Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (d. 290H); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H); Kitāb al-Īmān, Ibn Taymiyyah (d. 728H)',
+    source: 'Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (vol. 1, p. 314, no. 641); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H); Kitāb al-Īmān, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'qadariyyah',
@@ -228,7 +228,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām Mālik, Imām ash-Shāfiʿī, and Imām Aḥmad all noted that no sect among the people of desires was more brazen in fabricating lies than the Rāfiḍah.',
     aliases: ['rafidah', 'rafidi', 'rawafid', 'rāfiḍah'],
     relatedTerms: ['nasibah', 'mash-khuffayn', 'sunnah'],
-    source: 'Minhāj as-Sunnah an-Nabawiyyah, Ibn Taymiyyah (d. 728H); Maqālāt al-Islāmiyyīn, al-Ashʿarī (d. 324H)',
+    source: 'Minhāj as-Sunnah an-Nabawiyyah, Ibn Taymiyyah (vol. 1, pp. 35–36; vol. 2, p. 96); Maqālāt al-Islāmiyyīn, al-Ashʿarī (vol. 1, p. 65)',
   },
   {
     id: 'nasibah',
@@ -264,7 +264,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'In 317H, the Bāṭinī Qarāmiṭah stormed Makkah during Ḥajj, massacred pilgrims inside the Sacred Mosque, and stole the Black Stone for twenty-two years.',
     aliases: ['batiniyyah', 'qaramitah', 'ismailiyyah', 'bāṭiniyyah'],
     relatedTerms: ['tawil', 'tahrif', 'hulul-ittihad'],
-    source: 'Faḍāʾiḥ al-Bāṭiniyyah, al-Ghazālī (d. 505H); al-Bidāyah wan-Nihāyah, Ibn Kathīr (d. 774H)',
+    source: 'Faḍāʾiḥ al-Bāṭiniyyah, al-Ghazālī (ch. 4, p. 43); al-Bidāyah wan-Nihāyah, Ibn Kathīr (d. 774H)',
   },
   {
     id: 'mushabbihah-mujassimah',
@@ -282,7 +282,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Ahl as-Sunnah stand firmly between the Muʿaṭṭilah and the Mushabbihah, affirming every Attribute as revealed while declaring Allāh utterly unlike His creation.',
     aliases: ['mushabbihah', 'mujassimah', 'anthropomorphists'],
     relatedTerms: ['tamthil', 'tanzih', 'karramiyyah', 'muattilah'],
-    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (d. 418H); ʿAqīdat as-Salaf wa-Aṣḥāb al-Ḥadīth, aṣ-Ṣābūnī (d. 449H)',
+    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (ed. al-Ghāmidī, vol. 1, p. 179, no. 321); ʿAqīdat as-Salaf wa-Aṣḥāb al-Ḥadīth, aṣ-Ṣābūnī (d. 449H)',
   },
 
   // =========================================================================
@@ -304,7 +304,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām al-Awzāʿī (d. 157H) advised: “Hold firmly to the narrations of those who preceded you, even if the people reject you; and beware of the opinions of men, even if they beautify them with speech.”',
     aliases: ['salaf', 'salaf us-salih', 'as-salaf', 'salafi', 'salafiyyah'],
     relatedTerms: ['sunnah', 'firqah-najiyah', 'ittiba'],
-    source: 'Ṣaḥīḥ al-Bukhārī, no. 2652; Ṣaḥīḥ Muslim, no. 2533; Kitāb ash-Sharīʿah, al-Ājurrī (d. 360H)',
+    source: 'Ṣaḥīḥ al-Bukhārī, no. 2652; Ṣaḥīḥ Muslim, no. 2533; Kitāb ash-Sharīʿah, al-Ājurrī (vol. 1, p. 262, no. 124)',
   },
   {
     id: 'sunnah',
@@ -322,7 +322,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām Mālik likened the Sunnah to the Ark of Nūḥ: whoever boards it is saved, and whoever stays behind drowns.',
     aliases: ['sunnah', 'sunna', 'as-sunnah'],
     relatedTerms: ['salaf', 'bidah', 'ittiba'],
-    source: 'Sunan ad-Dārimī (Muqaddimah); Sharḥ as-Sunnah, al-Barbahārī (d. 329H)',
+    source: 'Sunan ad-Dārimī (Muqaddimah, vol. 1, p. 45, no. 96); Dhamm al-Kalām wa-Ahlihi, al-Harawī (vol. 5, p. 81, no. 873); Sharḥ as-Sunnah, al-Barbahārī (d. 329H)',
   },
   {
     id: 'bidah',
@@ -340,7 +340,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'ʿAbdullāh ibn ʿUmar (d. 73H) declared: “Every innovation is misguidance, even if the people see it as good.”',
     aliases: ['bidah', 'bid\'ah', 'bidʿah', 'bidat', 'innovation', 'innovations'],
     relatedTerms: ['sunnah', 'ittiba', 'tawqif', 'hawd'],
-    source: 'Ṣaḥīḥ al-Bukhārī, no. 2697; Ṣaḥīḥ Muslim, no. 1718; al-Iʿtiṣām, ash-Shāṭibī (d. 790H); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H)',
+    source: 'Ṣaḥīḥ al-Bukhārī, no. 2697; Ṣaḥīḥ Muslim, no. 1718; al-Ibānah al-Kubrā, Ibn Baṭṭah (no. 205); Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (vol. 1, no. 126); al-Iʿtiṣām, ash-Shāṭibī (d. 790H)',
   },
   {
     id: 'firqah-najiyah',
@@ -358,7 +358,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām al-Bukhārī recorded in his Ṣaḥīḥ that ʿAlī ibn al-Madīnī said of the Aided Group: “They are the People of Ḥadīth.”',
     aliases: ['firqah najiyah', 'taifah mansurah', 'saved sect', 'victorious group', 'ahl al-hadith'],
     relatedTerms: ['salaf', 'ghuraba', 'sunnah'],
-    source: 'Ṣaḥīḥ al-Bukhārī, Kitāb al-Iʿtiṣām, no. 7311; Sharaf Aṣḥāb al-Ḥadīth, al-Khaṭīb al-Baghdādī (d. 463H)',
+    source: 'Ṣaḥīḥ al-Bukhārī, Kitāb al-Iʿtiṣām, no. 7311; Sharaf Aṣḥāb al-Ḥadīth, al-Khaṭīb al-Baghdādī (p. 25, no. 42)',
   },
   {
     id: 'ghuraba',
@@ -394,7 +394,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām Aḥmad explained: “Ittibāʿ is that a man follows what has come from the Prophet ﷺ and his Companions; after that, regarding the Tābiʿīn, he has a choice.”',
     aliases: ['ittiba', 'ittibaa', 'ittibāʿ'],
     relatedTerms: ['taqlid', 'bidah', 'sunnah'],
-    source: 'Sunan ad-Dārimī (Muqaddimah); Masāʾil al-Imām Aḥmad, Abū Dāwūd (d. 275H)',
+    source: 'Sunan ad-Dārimī (Muqaddimah, vol. 1, p. 288, no. 211); Masāʾil al-Imām Aḥmad, Abū Dāwūd (p. 368, no. 1789)',
   },
   {
     id: 'taqlid',
@@ -412,7 +412,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Ibn ʿAbbās (may Allāh be pleased with them both) famously warned those who cited Abū Bakr and ʿUmar against a clear Sunnah: “Stones are about to rain down upon you from the sky! I say ‘The Messenger of Allāh ﷺ said’ and you say ‘Abū Bakr and ʿUmar said’!”',
     aliases: ['taqlid', 'taqleed', 'taqlīd', 'blind following'],
     relatedTerms: ['ittiba', 'sunnah', 'ijma'],
-    source: 'Iʿlām al-Muwaqqiʿīn, Ibn al-Qayyim (d. 751H); Jāmiʿ Bayān al-ʿIlm wa-Faḍlihi, Ibn ʿAbd al-Barr (d. 463H)',
+    source: 'Iʿlām al-Muwaqqiʿīn, Ibn al-Qayyim (vol. 2, p. 302); Jāmiʿ Bayān al-ʿIlm wa-Faḍlihi, Ibn ʿAbd al-Barr (no. 2377); al-Faqīh wal-Mutafaqqih, al-Khaṭīb al-Baghdādī (vol. 1, no. 380)',
   },
   {
     id: 'wala-bara',
@@ -448,7 +448,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Grounded in the prophetic boycotting of Kaʿb ibn Mālik and his two companions for fifty days after Tabūk [Ṣaḥīḥ al-Bukhārī no. 4418] until Allāh revealed their repentance.',
     aliases: ['hajr', 'al-hajr', 'boycotting'],
     relatedTerms: ['bidah', 'wala-bara', 'salaf'],
-    source: 'Majmūʿ al-Fatāwā, Ibn Taymiyyah (d. 728H), Vol. 28; Ṣaḥīḥ al-Bukhārī, no. 4418',
+    source: 'Majmūʿ al-Fatāwā, Ibn Taymiyyah (vol. 28, p. 206); Ṣaḥīḥ al-Bukhārī, no. 4418',
   },
 
   // =========================================================================
@@ -506,7 +506,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'ʿAlī ibn Abī Ṭālib asked a preacher in the mosque of Kūfah: “Do you know the abrogating from the abrogated?” When he said no, ʿAlī replied: “You have perished and caused others to perish!”',
     aliases: ['nasikh', 'mansukh', 'naskh', 'abrogation', 'nāsikh', 'mansūkh'],
     relatedTerms: ['amm-khass', 'mutlaq-muqayyad', 'asbab-nuzul'],
-    source: 'al-Iʿtibār fī an-Nāsikh wal-Mansūkh min al-Āthār, al-Ḥāzimī (d. 584H); al-Uṣūl min ʿIlm al-Uṣūl, Ibn al-ʿUthaymīn (d. 1421H)',
+    source: 'Kitāb al-ʿIlm, Abū Khaythamah (p. 31, no. 130); al-Iʿtibār fī an-Nāsikh wal-Mansūkh min al-Āthār, al-Ḥāzimī (p. 6); al-Uṣūl min ʿIlm al-Uṣūl, Ibn al-ʿUthaymīn (d. 1421H)',
   },
   {
     id: 'muhkam-mutashabih',
@@ -572,7 +572,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'In Iʿlām al-Muwaqqiʿīn, Ibn al-Qayyim enumerated ninety-nine explicit proofs from the Qurʾān and Sunnah establishing sadd adh-dharāʾiʿ.',
     aliases: ['sadd al-dharai', 'sadd adh-dharai', 'dharai', 'blocking the means'],
     relatedTerms: ['shirk', 'wara', 'qiyas'],
-    source: 'Iʿlām al-Muwaqqiʿīn, Ibn al-Qayyim (d. 751H); al-Muwāfaqāt, ash-Shāṭibī (d. 790H)',
+    source: 'Iʿlām al-Muwaqqiʿīn, Ibn al-Qayyim (vol. 3, p. 171); al-Muwāfaqāt, ash-Shāṭibī (d. 790H)',
   },
   {
     id: 'istishab',
@@ -608,7 +608,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Therefore, calling Allāh by an invented philosophical label like “al-ʿIllah al-Ūlā” (the First Cause) or inventing unprescribed forms of dhikr violates the principle of tawqīf.',
     aliases: ['tawqif', 'tawqeef', 'tawqifi', 'tawqīf'],
     relatedTerms: ['bidah', 'istishab', 'ithbat'],
-    source: 'Majmūʿ al-Fatāwā & Iqtiḍāʾ aṣ-Ṣirāṭ al-Mustaqīm, Ibn Taymiyyah (d. 728H)',
+    source: 'Majmūʿ al-Fatāwā, Ibn Taymiyyah (vol. 29, pp. 16–17); Iqtiḍāʾ aṣ-Ṣirāṭ al-Mustaqīm, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'mafhum-mukhalafah',
@@ -666,7 +666,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Jarīr ibn ʿAbdillāh’s report of the Prophet ﷺ wiping over his khuffs was treasured by the early jurists because Jarīr embraced Islām after Sūrah al-Māʾidah was revealed, proving it was never abrogated.',
     aliases: ['mash al-khuffayn', 'masḥ al-khuffayn', 'khuff', 'khuffayn', 'khuffs', 'wiping over socks', 'masḥ'],
     relatedTerms: ['mutawatir', 'rafidah', 'azimah-rukhsah'],
-    source: 'Ṣaḥīḥ al-Bukhārī, no. 202; Ṣaḥīḥ Muslim, no. 272; al-Mughnī, Ibn Qudāmah (d. 620H)',
+    source: 'Ṣaḥīḥ al-Bukhārī, no. 202; Ṣaḥīḥ Muslim, no. 272; al-Mughnī, Ibn Qudāmah (vol. 1, p. 359)',
   },
   {
     id: 'azimah-rukhsah',
@@ -720,7 +720,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'This exact principle protects Ahl as-Sunnah from the recklessness of the Khawārij while keeping the boundaries of Tawḥīd and Sunnah crystal clear.',
     aliases: ['shurut', 'mawani', 'shurūṭ', 'mawāniʿ', 'impediments'],
     relatedTerms: ['khawarij', 'ijma', 'tawhid'],
-    source: 'Majmūʿ al-Fatāwā, Ibn Taymiyyah (d. 728H), Vol. 12',
+    source: 'Majmūʿ al-Fatāwā, Ibn Taymiyyah (vol. 12, pp. 466, 489)',
   },
   {
     id: 'ihdad',
@@ -760,7 +760,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Only authentic chains going back to a Companion who witnessed the revelation are accepted for asbāb an-nuzūl, as compiled by al-Wāḥidī and refined by Ibn Ḥajar.',
     aliases: ['asbab al-nuzul', 'asbab an-nuzul', 'asbāb an-nuzūl', 'occasions of revelation'],
     relatedTerms: ['tafsir-mathur', 'amm-khass', 'nasikh-mansukh'],
-    source: 'Muqaddimah fī Uṣūl at-Tafsīr, Ibn Taymiyyah (d. 728H); al-Itqān fī ʿUlūm al-Qurʾān, as-Suyūṭī (d. 911H)',
+    source: 'Muqaddimah fī Uṣūl at-Tafsīr, Ibn Taymiyyah (p. 47); al-Itqān fī ʿUlūm al-Qurʾān, as-Suyūṭī (d. 911H)',
   },
   {
     id: 'ahruf-sabah',
@@ -796,7 +796,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'The ten mutawātir Imāms of Qirāʾah include Nāfiʿ, Ibn Kathīr al-Makkī, Abū ʿAmr, Ibn ʿĀmir, ʿĀṣim (via Ḥafṣ and Shuʿbah), Ḥamzah, al-Kisāʾī, Abū Jaʿfar, Yaʿqūb, and Khalaf.',
     aliases: ['qiraat', 'qira\'at', 'qirāʾāt', 'ten readings', 'qiraah shadhah'],
     relatedTerms: ['ahruf-sabah', 'mushaf', 'mutawatir'],
-    source: 'Ṭayyibat an-Nashr fī al-Qirāʾāt al-ʿAshr, Ibn al-Jazarī (d. 833H); Mabāḥith fī ʿUlūm al-Qurʾān, Mannāʿ al-Qaṭṭān (d. 1420H)',
+    source: 'Ṭayyibat an-Nashr fī al-Qirāʾāt al-ʿAshr, Ibn al-Jazarī (lines 14–15); Mabāḥith fī ʿUlūm al-Qurʾān, Mannāʿ al-Qaṭṭān (d. 1420H)',
   },
   {
     id: 'tafsir-mathur',
@@ -854,7 +854,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām adh-Dhahabī called Ṭalq’s definition the most comprehensive and precise description of Taqwā ever uttered.',
     aliases: ['taqwa', 'taqwaa', 'taqwā', 'piety', 'god-consciousness'],
     relatedTerms: ['ikhlas', 'wara', 'khashyah-khawf'],
-    source: 'Kitāb az-Zuhd, Ibn al-Mubārak (d. 181H); Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (d. 748H)',
+    source: 'Kitāb az-Zuhd, Ibn al-Mubārak (p. 473, no. 1343); Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (vol. 4, p. 601)',
   },
   {
     id: 'ikhlas',
@@ -872,7 +872,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Sufyān ath-Thawrī remarked: “I never treated anything more difficult upon myself than my own intention, for it constantly turns over within me.”',
     aliases: ['ikhlas', 'ikhlaas', 'ikhlāṣ', 'sincerity'],
     relatedTerms: ['ujb-riya', 'ittiba', 'taqwa'],
-    source: 'Ḥilyat al-Awliyāʾ, Abū Nuʿaym (d. 430H); Madārij as-Sālikīn, Ibn al-Qayyim (d. 751H)',
+    source: 'Madārij as-Sālikīn, Ibn al-Qayyim (vol. 2, pp. 89, 91); Ḥilyat al-Awliyāʾ, Abū Nuʿaym (vol. 7 & vol. 8)',
   },
   {
     id: 'zuhd',
@@ -890,7 +890,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Imām Ibn al-Mubārak, Wakīʿ ibn al-Jarrāḥ, Imām Aḥmad, and Abū Ḥātim ar-Rāzī all authored landmark volumes titled “Kitāb az-Zuhd.”',
     aliases: ['zuhd', 'az-zuhd', 'asceticism', 'renunciation'],
     relatedTerms: ['wara', 'tul-amal', 'taqwa'],
-    source: 'ar-Risālah al-Qushayriyyah, al-Qushayrī (d. 465H); al-Ādāb ash-Sharʿiyyah, Ibn Mufliḥ (d. 763H); Madārij as-Sālikīn, Ibn al-Qayyim (d. 751H)',
+    source: 'Madārij as-Sālikīn, Ibn al-Qayyim (vol. 2, p. 223); al-Ādāb ash-Sharʿiyyah, Ibn Mufliḥ (d. 763H); ar-Risālah al-Qushayriyyah, al-Qushayrī (d. 465H)',
   },
   {
     id: 'wara',
@@ -908,7 +908,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Ibn Taymiyyah succinctly distinguished waraʿ from zuhd: “Waraʿ is leaving what you fear may harm you in the Hereafter, while zuhd is leaving what holds no benefit for you in the Hereafter.”',
     aliases: ['wara', 'warah', 'waraʿ', 'scrupulousness'],
     relatedTerms: ['zuhd', 'taqwa', 'sadd-dharai'],
-    source: 'Jāmiʿ at-Tirmidhī, no. 2518; Sunan an-Nasāʾī, no. 5711; Kitāb al-Waraʿ, al-Marwadhī from Imām Aḥmad (d. 241H)',
+    source: 'Jāmiʿ at-Tirmidhī, no. 2518; Sunan an-Nasāʾī, no. 5711; Majmūʿ al-Fatāwā, Ibn Taymiyyah (vol. 10, p. 615); Madārij as-Sālikīn, Ibn al-Qayyim (vol. 2, p. 10); Kitāb al-Waraʿ, al-Marwadhī from Imām Aḥmad (d. 241H)',
   },
   {
     id: 'husn-zann',
@@ -926,7 +926,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'al-Ḥasan al-Baṣrī said: “The believer thinks well of his Lord, so he excels in his deeds; whereas the wicked man thinks ill of his Lord, so he corrupts his deeds.”',
     aliases: ['husn al-zann', 'husn az-zann', 'husn adh-dhann', 'ḥusn aẓ-ẓann'],
     relatedTerms: ['khashyah-khawf', 'inabah', 'taqwa'],
-    source: 'Ṣaḥīḥ Muslim, no. 2877; Ḥusn aẓ-Ẓann billāh, Ibn Abī ad-Dunyā (d. 281H)',
+    source: 'Ṣaḥīḥ Muslim, no. 2877; Kitāb az-Zuhd, Imām Aḥmad (p. 402); Ḥusn aẓ-Ẓann billāh, Ibn Abī ad-Dunyā (d. 281H)',
   },
   {
     id: 'muraqabah',
@@ -961,7 +961,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Maymūn ibn Mihrān (d. 117H) said: “A servant is not truly God-fearing until he audits his own soul more strictly than a business partner audits his partner.”',
     aliases: ['muhasabah', 'muhasaba', 'muḥāsabah', 'self-reckoning'],
     relatedTerms: ['muraqabah', 'mizan', 'tul-amal'],
-    source: 'Kitāb az-Zuhd, Imām Aḥmad (d. 241H); Muḥāsabat an-Nafs, Ibn Abī ad-Dunyā (d. 281H)',
+    source: 'Kitāb az-Zuhd, Imām Aḥmad (no. 633); Muḥāsabat an-Nafs, Ibn Abī ad-Dunyā (p. 22, no. 2); Jāmiʿ at-Tirmidhī (under no. 2459); Ḥilyat al-Awliyāʾ, Abū Nuʿaym (vol. 4, p. 89)',
   },
   {
     id: 'inabah',
@@ -997,7 +997,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Ibn Masʿūd (may Allāh be pleased with him) remarked: “Sufficient is khashyah of Allāh as knowledge, and sufficient is self-delusion concerning Allāh as ignorance.”',
     aliases: ['khashyah', 'khawf', 'khashya', 'al-khashyah', 'al-khawf'],
     relatedTerms: ['taqwa', 'husn-zann', 'muraqabah'],
-    source: 'Sūrah Fāṭir (35:28); Madārij as-Sālikīn, Ibn al-Qayyim (d. 751H); Ḥilyat al-Awliyāʾ, Abū Nuʿaym (d. 430H)',
+    source: 'Sūrah Fāṭir (35:28); al-Muṣannaf, Ibn Abī Shaybah (Kitāb az-Zuhd, no. 17); Jāmiʿ Bayān al-ʿIlm wa-Faḍlihi, Ibn ʿAbd al-Barr (no. 1514); Madārij as-Sālikīn, Ibn al-Qayyim (d. 751H)',
   },
   {
     id: 'tul-amal',
@@ -1015,7 +1015,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'ʿAlī ibn Abī Ṭālib warned: “What I fear most for you are two things: following desires and extended worldly hope (ṭūl al-amal); following desires turns one away from truth, while extended hope makes one forget the Hereafter.”',
     aliases: ['tul al-amal', 'tūl al-amal', 'amal', 'distant hope'],
     relatedTerms: ['zuhd', 'muhasabah', 'barzakh'],
-    source: 'ar-Risālah al-Qushayriyyah, al-Qushayrī (d. 465H); Ṣaḥīḥ al-Bukhārī, Kitāb ar-Riqāq (Chapter: Regarding Hope and Its Length)',
+    source: 'ar-Risālah al-Qushayriyyah, al-Qushayrī (pp. 35–36); Fatḥ al-Bārī, Ibn Ḥajar (Kitāb ar-Riqāq, vol. 11, p. 229)',
   },
   {
     id: 'ujb-riya',
@@ -1033,7 +1033,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Muṭarrif ibn ʿAbdillāh (d. 95H) said: “That I sleep through the night and wake up remorseful is more beloved to me than standing in night prayer and waking up self-admiring (muʿjib).”',
     aliases: ['ujb', 'riya', 'riyaa', 'ʿujb', 'riyāʾ', 'ostentation'],
     relatedTerms: ['ikhlas', 'shirk', 'muhasabah'],
-    source: 'Musnad Aḥmad, no. 23630; Majmūʿ al-Fatāwā, Ibn Taymiyyah (d. 728H); Kitāb az-Zuhd, Imām Aḥmad (d. 241H)',
+    source: 'Musnad Aḥmad, no. 23630; Kitāb az-Zuhd, Imām Aḥmad (p. 195, no. 1342); Ḥilyat al-Awliyāʾ, Abū Nuʿaym (vol. 2, p. 200); Majmūʿ al-Fatāwā, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'sakinah-tumaninah',
@@ -1069,7 +1069,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'In the Qurʾān, Allāh honored Ibrāhīm (21:60) and the Youths of the Cave (18:13) with the title “fatā / fityah” for their courage in upholding Tawḥīd.',
     aliases: ['futuwwah', 'futuwa', 'chivalry'],
     relatedTerms: ['zuhd', 'ikhlas', 'taqwa'],
-    source: 'Shuʿab al-Īmān, al-Bayhaqī (d. 458H); Madārij as-Sālikīn, Ibn al-Qayyim (d. 751H)',
+    source: 'Madārij as-Sālikīn, Ibn al-Qayyim (vol. 2, p. 325); Shuʿab al-Īmān, al-Bayhaqī (d. 458H)',
   },
   {
     id: 'abir',
@@ -1087,7 +1087,7 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'Appears directly in the famous poem “Yā ʿĀbida al-Ḥaramayn” preserved in this archive.',
     aliases: ['abir', 'abeer', 'ʿabīr', 'al-ʿabīr'],
     relatedTerms: ['zuhd', 'salaf'],
-    source: 'Lisān al-ʿArab, Ibn Manẓūr (d. 711H); Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (d. 748H)',
+    source: 'Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (vol. 8, p. 412); Lisān al-ʿArab, Ibn Manẓūr (d. 711H)',
   },
   {
     id: 'mushaf',
@@ -1105,6 +1105,6 @@ export const GLOSSARY_PART_2: GlossaryTerm[] = [
       'The Salaf maintained deep reverence for the Muṣḥaf, distinguishing between the created paper and ink and the uncreated Speech of Allāh inscribed therein.',
     aliases: ['mushaf', 'mus\'haf', 'muṣḥaf', 'masahif', 'maṣāḥif'],
     relatedTerms: ['lafziyyah', 'ahruf-sabah', 'qiraat'],
-    source: 'Kitāb al-Maṣāḥif, Ibn Abī Dāwūd (d. 316H); al-ʿAqīdah aṭ-Ṭaḥāwiyyah, aṭ-Ṭaḥāwī (d. 321H); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H)',
+    source: 'al-ʿAqīdah aṭ-Ṭaḥāwiyyah, aṭ-Ṭaḥāwī (clause 39); Kitāb al-Maṣāḥif, Ibn Abī Dāwūd (d. 316H); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H)',
   },
 ];

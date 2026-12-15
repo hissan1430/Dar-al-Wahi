@@ -41,7 +41,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Ibn Masʿūd (may Allāh be pleased with him) said: “That I swear by Allāh falsely is more beloved to me than swearing by other than Him truthfully.”',
     aliases: ['shirk', 'ash-shirk', 'polytheism'],
     relatedTerms: ['tawhid', 'ujb-riya'],
-    source: 'al-Muʿjam al-Kabīr, aṭ-Ṭabarānī (d. 360H); Fatḥ al-Majīd, ʿAbd ar-Raḥmān ibn Ḥasan (d. 1285H)',
+    source: 'al-Muʿjam al-Kabīr, aṭ-Ṭabarānī (vol. 9, p. 183, no. 8870); Fatḥ al-Majīd, ʿAbd ar-Raḥmān ibn Ḥasan (d. 1285H)',
   },
   {
     id: 'ithbat',
@@ -59,7 +59,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'The way of Ahl as-Sunnah unites detailed affirmation (ithbāt mufaṣṣal) with comprehensive negation of imperfection (nafy mujmal), opposite to the rationalists who reverse the two.',
     aliases: ['ithbat', 'ithbaat', 'ʾithbāt'],
     relatedTerms: ['tanzih', 'tatil', 'tahrif', 'takyif', 'tamthil'],
-    source: 'al-ʿAqīdah al-Wāsiṭiyyah, Ibn Taymiyyah (d. 728H)',
+    source: 'al-ʿAqīdah al-Wāsiṭiyyah, Ibn Taymiyyah (in Majmūʿ al-Fatāwā, vol. 3, p. 129)',
   },
   {
     id: 'tanzih',
@@ -95,7 +95,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'When applied to the Attributes of Allāh without textual warrant, scholastic taʾwīl is in reality taḥrīf (distortion) dressed in polite terminology.',
     aliases: ['tawil', 'taweel', 'ta\'wil', 'ta\'weel', 'taʾwīl'],
     relatedTerms: ['tahrif', 'tatil', 'tafwid', 'muhkam-mutashabih'],
-    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (d. 418H); al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (d. 458H); al-Iklīl fī al-Mutashābih wat-Taʾwīl, Ibn Taymiyyah (d. 728H)',
+    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (ed. al-Ghāmidī, vol. 3, p. 527, no. 875); al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (vol. 2, p. 377, no. 955); al-Iklīl fī al-Mutashābih wat-Taʾwīl, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'tahrif',
@@ -131,7 +131,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'In classical Arabic, a well left unused is called biʾr muʿaṭṭalah—likewise, the Muʿaṭṭilah leave the revealed texts emptied of their real divine meanings.',
     aliases: ['tatil', 'tateel', 'ta\'til', 'ta\'teel', 'taʿṭīl'],
     relatedTerms: ['muattilah', 'tahrif', 'ithbat', 'jahmi'],
-    source: 'aṣ-Ṣawāʿiq al-Mursalah, Ibn al-Qayyim (d. 751H); Kitāb at-Tawḥīd, Ibn Khuzaymah (d. 311H)',
+    source: 'aṣ-Ṣawāʿiq al-Mursalah, Ibn al-Qayyim (vol. 1, p. 148); Kitāb at-Tawḥīd, Ibn Khuzaymah (d. 311H)',
   },
   {
     id: 'takyif',
@@ -149,7 +149,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Speaking about the Attributes follows the same rule as speaking about Allāh’s Essence: just as He has a real Essence whose modality we do not know, He has real Attributes whose modality we do not know.',
     aliases: ['takyif', 'takyeef', 'takyīf'],
     relatedTerms: ['tamthil', 'tafwid', 'istawa'],
-    source: 'al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (d. 458H); al-Fatwā al-Ḥamawiyyah al-Kubrā, Ibn Taymiyyah (d. 728H)',
+    source: 'al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (vol. 2, p. 305–306); Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (ed. al-Ghāmidī, vol. 3, p. 441, no. 664); al-Fatwā al-Ḥamawiyyah al-Kubrā, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'tamthil',
@@ -167,7 +167,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Sharing a general linguistic name (such as “hearing” or “life”) between Creator and creation does not imply likeness in reality; the Attribute of each corresponds strictly to the nature of the one to whom it is attributed.',
     aliases: ['tamthil', 'tamtheel', 'tamthīl', 'tashbih', 'tashbeeh'],
     relatedTerms: ['tanzih', 'takyif', 'mushabbihah-mujassimah'],
-    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (d. 418H); al-ʿUluww & Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (d. 748H)',
+    source: 'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah, al-Lālakāʾī (ed. al-Ghāmidī, vol. 3, p. 587, no. 936); al-ʿUluww & Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (d. 748H)',
   },
   {
     id: 'tafwid',
@@ -185,7 +185,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'When Rabīʿah ar-Raʾy and Imām Mālik said “al-Istiwāʾ is known (maʿlūm), and the how (al-kayf) is unknown,” they explicitly affirmed knowledge of the meaning and consigned only the modality.',
     aliases: ['tafwid', 'tafweed', 'tafwīḍ', 'mufawwidah'],
     relatedTerms: ['takyif', 'tawil', 'istawa', 'ashariyyah'],
-    source: 'Darʾ Taʿāruḍ al-ʿAql wan-Naql & al-Fatwā al-Ḥamawiyyah, Ibn Taymiyyah (d. 728H)',
+    source: 'Darʾ Taʿāruḍ al-ʿAql wan-Naql, Ibn Taymiyyah (vol. 1, p. 205); al-Fatwā al-Ḥamawiyyah, Ibn Taymiyyah (d. 728H)',
   },
   {
     id: 'istawa',
@@ -202,7 +202,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Imām al-Bukhārī recorded the explanations of Abū al-ʿĀliyah (“He rose high”) and Mujāhid (“He ascended over the Throne”) directly inside Kitāb at-Tawḥīd of his Ṣaḥīḥ.',
     aliases: ['istawa', 'istiwa', 'istiwaa', 'istawaa', 'ʾistawā'],
     relatedTerms: ['uluww-fawqiyyah', 'bain-min-khalqih', 'takyif', 'tafwid'],
-    source: 'Ṣaḥīḥ al-Bukhārī, Kitāb at-Tawḥīd (Bāb wa Kāna ʿArshuhu ʿalā al-Māʾ); al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (d. 458H)',
+    source: 'Ṣaḥīḥ al-Bukhārī, Kitāb at-Tawḥīd, Bāb wa Kāna ʿArshuhu ʿalā al-Māʾ (Sulṭāniyyah ed., vol. 9, p. 336); al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (d. 458H)',
   },
   {
     id: 'uluww-fawqiyyah',
@@ -238,7 +238,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'This statement was reported by ʿAbdullāh ibn Aḥmad in Kitāb as-Sunnah, ad-Dārimī in ar-Radd ʿalā al-Jahmiyyah, and al-Bayhaqī in al-Asmāʾ waṣ-Ṣifāt, and became a hallmark distinguishing Sunni creed from Jahmī indwelling.',
     aliases: ['bain', 'bain min khalqih', 'bāʾin', 'bāʾin min khalqih'],
     relatedTerms: ['uluww-fawqiyyah', 'hulul-ittihad', 'maiyyah', 'jahmi'],
-    source: 'Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (d. 290H); ar-Radd ʿalā al-Jahmiyyah, ad-Dārimī (d. 280H); al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (d. 458H)',
+    source: 'Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (vol. 1, p. 174, no. 216); ar-Radd ʿalā al-Jahmiyyah, ad-Dārimī (p. 67, no. 21); al-Asmāʾ waṣ-Ṣifāt, al-Bayhaqī (d. 458H)',
   },
   {
     id: 'maiyyah',
@@ -310,7 +310,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Negation of Allāh’s voluntary Attributes of Action (claiming Allāh cannot act by choice lest “occurrences subsist in Him”) was the root error of Ibn Kullāb and the later Ashʿarī and Māturīdī schools.',
     aliases: ['sifat dhatiyyah', 'sifat filiyyah', 'sifat ikhtiyariyyah', 'attributes of action'],
     relatedTerms: ['ithbat', 'kullabiyyah', 'nuzul', 'lafziyyah'],
-    source: 'al-Fatwā al-Ḥamawiyyah, Ibn Taymiyyah (d. 728H); al-Qawāʿid al-Muthlā, Ibn al-ʿUthaymīn (d. 1421H)',
+    source: 'Majmūʿ al-Fatāwā, Ibn Taymiyyah (vol. 6, pp. 153, 157); al-Fatwā al-Ḥamawiyyah, Ibn Taymiyyah (d. 728H); al-Qawāʿid al-Muthlā, Ibn al-ʿUthaymīn (d. 1421H)',
   },
   {
     id: 'lafziyyah',
@@ -328,7 +328,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Imām al-Bukhārī authored “Khalq Afʿāl al-ʿIbād” specifically to clarify that the servants’ actions and voices are created, whereas the recited Qurʾān itself is the uncreated Speech of Allāh.',
     aliases: ['lafziyyah', 'lafziyya', 'al-lafziyyah', 'lafẓiyyah'],
     relatedTerms: ['waqifah', 'jahmi', 'sifat-dhatiyyah-filiyyah'],
-    source: 'Khalq Afʿāl al-ʿIbād, al-Bukhārī (d. 256H); Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (d. 290H)',
+    source: 'Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (vol. 11, pp. 288–289); Majmūʿ al-Fatāwā, Ibn Taymiyyah (vol. 12, p. 278); Khalq Afʿāl al-ʿIbād, al-Bukhārī (d. 256H); Kitāb as-Sunnah, ʿAbdullāh ibn Aḥmad (d. 290H)',
   },
   {
     id: 'waqifah',
@@ -346,7 +346,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Imām Aḥmad ibn Ḥanbal stated that the one who suspends judgement while knowing the truth is even worse than an open Jahmī because he conceals what he knows.',
     aliases: ['waqifah', 'waqifiyyah', 'al-waqifah', 'wāqifah'],
     relatedTerms: ['lafziyyah', 'jahmi', 'mutazilah'],
-    source: 'al-Manẓūmah al-Ḥāʾiyyah, Ibn Abī Dāwūd (d. 316H); Kitāb ash-Sharīʿah, al-Ājurrī (d. 360H); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H)',
+    source: 'al-Manẓūmah al-Ḥāʾiyyah, Ibn Abī Dāwūd (line 4); Kitāb ash-Sharīʿah, al-Ājurrī (d. 360H); al-Ibānah al-Kubrā, Ibn Baṭṭah (d. 387H)',
   },
   {
     id: 'maratib-qadar',
@@ -400,7 +400,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Imām Aḥmad, Abū Yūsuf, Mālik, and ash-Shāfiʿī were unanimous in warning students away from speculative kalām, observing that its practitioners end in confusion and doubt.',
     aliases: ['kalam', 'kalaam', 'ilm al-kalam', 'mutakallimun', 'kalām'],
     relatedTerms: ['mutazilah', 'ashariyyah', 'kullabiyyah'],
-    source: 'Dhamm al-Kalām wa Ahlih, Abū Ismāʿīl al-Harawī (d. 481H); Manāqib ash-Shāfiʿī, al-Bayhaqī (d. 458H)',
+    source: 'Manāqib ash-Shāfiʿī, al-Bayhaqī (vol. 1, p. 462); Jāmiʿ Bayān al-ʿIlm wa-Faḍlihi, Ibn ʿAbd al-Barr (vol. 2, p. 941); Dhamm al-Kalām wa Ahlih, Abū Ismāʿīl al-Harawī (d. 481H)',
   },
   {
     id: 'ruyah',
@@ -548,7 +548,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'The phrase “Ahl al-Athar” (People of Transmitted Narrations) became a badge of honor for the followers of the Sunnah who took their religion from authentic reports rather than speculative opinion.',
     aliases: ['athar', 'aathar', 'aathaar', 'athaar', 'athār', 'ʾāthār'],
     relatedTerms: ['isnad', 'marfu-mawquf-maqtu', 'sunnah'],
-    source: 'Muqaddimah Ṣaḥīḥ Muslim; Nuzhat an-Naẓar, Ibn Ḥajar al-ʿAsqalānī (d. 852H); Tadrīb ar-Rāwī, as-Suyūṭī (d. 911H)',
+    source: 'Muqaddimah Ṣaḥīḥ Muslim (ed. ʿAbd al-Bāqī, vol. 1, p. 14); Nuzhat an-Naẓar, Ibn Ḥajar al-ʿAsqalānī (d. 852H); Tadrīb ar-Rāwī, as-Suyūṭī (d. 911H)',
   },
   {
     id: 'isnad',
@@ -566,7 +566,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Muḥammad ibn Sīrīn (d. 110H) noted that after the fitnah (civil strife and emergence of sects), scholars demanded: “Name for us your men”—taking from Ahl as-Sunnah and rejecting the people of innovation.',
     aliases: ['isnad', 'sanad', 'isnād', 'chain of narration'],
     relatedTerms: ['jarh-tadil', 'ilal', 'tadlis'],
-    source: 'Muqaddimah Ṣaḥīḥ Muslim (Chapter: Clarifying that the Isnād is Part of the Religion)',
+    source: 'Muqaddimah Ṣaḥīḥ Muslim, Bāb Bayān anna al-Isnād min ad-Dīn (ed. ʿAbd al-Bāqī, vol. 1, p. 15)',
   },
   {
     id: 'jarh-tadil',
@@ -584,7 +584,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Masters of this discipline include Shuʿbah ibn al-Ḥajjāj, Yaḥyā ibn Saʿīd al-Qaṭṭān, Yaḥyā ibn Maʿīn, ʿAlī ibn al-Madīnī, Imām Aḥmad, al-Bukhārī, Abū Zurʿah, and Abū Ḥātim ar-Rāzī.',
     aliases: ['jarh', 'tadil', 'jarh wa tadil', 'jarh wa-tadil', 'jarḥ', 'taʿdīl'],
     relatedTerms: ['isnad', 'ilal', 'majhul', 'ikhtilat'],
-    source: 'Taqdimat al-Jarḥ wat-Taʿdīl, Ibn Abī Ḥātim ar-Rāzī (d. 327H); al-Kifāyah fī ʿIlm ar-Riwāyah, al-Khaṭīb al-Baghdādī (d. 463H); ʿUlūm al-Ḥadīth, Ibn aṣ-Ṣalāḥ (d. 643H)',
+    source: 'Siyar Aʿlām an-Nubalāʾ, adh-Dhahabī (vol. 11, p. 95); ʿUlūm al-Ḥadīth, Ibn aṣ-Ṣalāḥ (Type 61, p. 390); Taqdimat al-Jarḥ wat-Taʿdīl, Ibn Abī Ḥātim ar-Rāzī (d. 327H); al-Kifāyah fī ʿIlm ar-Riwāyah, al-Khaṭīb al-Baghdādī (d. 463H)',
   },
   {
     id: 'ilal',
@@ -602,7 +602,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Detected only by gathering every chain (ṭuruq) of a narration and comparing the wording of the senior memorized students, as mastered by ʿAlī ibn al-Madīnī, al-Bukhārī, Abū Ḥātim, and ad-Dāraquṭnī.',
     aliases: ['ilal', 'illah', 'ilal al-hadith', 'ʿilal', 'ʿillah'],
     relatedTerms: ['shadhdh-mahfuz', 'mudtarib', 'mudraj', 'itibar-mutabaah-shahid'],
-    source: 'Maʿrifat ʿUlūm al-Ḥadīth, al-Ḥākim an-Naysābūrī (d. 405H); Sharḥ ʿIlal at-Tirmidhī, Ibn Rajab (d. 795H)',
+    source: 'Maʿrifat ʿUlūm al-Ḥadīth, al-Ḥākim an-Naysābūrī (p. 112); Sharḥ ʿIlal at-Tirmidhī, Ibn Rajab (vol. 1, p. 199)',
   },
   {
     id: 'mutawatir',
@@ -655,7 +655,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'A known mudallis’s report with “ʿan” (ʿanʿanah) is not accepted unless he explicitly states direct hearing (“ḥaddathanā” or “samiʿtu”), except in the case of rare, mild mudallisūn evaluated by the Imāms.',
     aliases: ['tadlis', 'tadlees', 'tadlīs', 'mudallis'],
     relatedTerms: ['isnad', 'ilal', 'munqati-mudal'],
-    source: 'Muqaddimah Ibn aṣ-Ṣalāḥ (d. 643H); Taʿrīf Ahl at-Taqdīs, Ibn Ḥajar (d. 852H)',
+    source: 'Muqaddimah Ibn aṣ-Ṣalāḥ (Type 12, p. 74–75); al-Kifāyah fī ʿIlm ar-Riwāyah, al-Khaṭīb al-Baghdādī (p. 508); Taʿrīf Ahl at-Taqdīs, Ibn Ḥajar (d. 852H)',
   },
   {
     id: 'mursal',
@@ -673,7 +673,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Imām ash-Shāfiʿī accepted the mursal of senior Tābiʿīn like Saʿīd ibn al-Musayyib only when corroborated by a connected chain, another mursal from different teachers, a Companion’s verdict, or the consensus of scholars.',
     aliases: ['mursal', 'mursāl', 'irsal'],
     relatedTerms: ['munqati-mudal', 'muallaq', 'itibar-mutabaah-shahid'],
-    source: 'Muqaddimah Ṣaḥīḥ Muslim; ar-Risālah, Imām ash-Shāfiʿī (d. 204H)',
+    source: 'Muqaddimah Ṣaḥīḥ Muslim (ed. ʿAbd al-Bāqī, vol. 1, p. 30); ar-Risālah, Imām ash-Shāfiʿī (d. 204H)',
   },
   {
     id: 'muallaq',
@@ -721,7 +721,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Even an upright narrator can suffer an occasional slip of memory; comparing his report against peers exposes the shādhdh.',
     aliases: ['shadhdh', 'shadh', 'mahfuz', 'shādhdh', 'maḥfūẓ'],
     relatedTerms: ['munkar-maruf', 'ilal', 'mudtarib'],
-    source: 'Maʿrifat ʿUlūm al-Ḥadīth, al-Ḥākim (d. 405H); Nuzhat an-Naẓar, Ibn Ḥajar (d. 852H)',
+    source: 'Maʿrifat ʿUlūm al-Ḥadīth, al-Ḥākim (Type 28, p. 119); Nuzhat an-Naẓar, Ibn Ḥajar (d. 852H)',
   },
   {
     id: 'munkar-maruf',
@@ -799,7 +799,7 @@ export const GLOSSARY_PART_1: GlossaryTerm[] = [
       'Mildly weak narrations (due to slight memory lapses, never lying or severe error) can rise to Ḥasan li-Ghayrih through valid mutābaʿāt and shawāhid.',
     aliases: ['itibar', 'mutabaah', 'shahid', 'shawahid', 'iʿtibār', 'mutābaʿah', 'shāhid'],
     relatedTerms: ['isnad', 'ilal', 'mursal'],
-    source: 'al-Jāmiʿ li-Akhlāq ar-Rāwī, al-Khaṭīb al-Baghdādī (d. 463H); Nuzhat an-Naẓar, Ibn Ḥajar (d. 852H)',
+    source: 'al-Jāmiʿ li-Akhlāq ar-Rāwī, al-Khaṭīb al-Baghdādī (vol. 2, p. 212, no. 1641); Nuzhat an-Naẓar, Ibn Ḥajar (d. 852H)',
   },
   {
     id: 'majhul',

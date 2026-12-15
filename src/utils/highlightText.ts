@@ -6,61 +6,126 @@ export interface TextHighlightRange {
   highlight: PassageHighlight;
 }
 
+const SUPERSCRIPT_CHAR_RE = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/;
+const INVISIBLE_CHAR_RE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/;
+
 /**
  * Normalizes a single character for resilient excerpt matching across
- * curly/straight quotes, typography dashes, and case differences.
+ * curly/straight quotes, typography dashes, non-breaking spaces, and case differences.
  */
 function normalizeMatchChar(ch: string): string {
   if (ch === '\u2018' || ch === '\u2019' || ch === '\u02BC' || ch === '\u02BB') return "'";
   if (ch === '\u201C' || ch === '\u201D') return '"';
-  if (ch === '\u2013' || ch === '\u2014') return '-';
+  if (ch === '\u2013' || ch === '\u2014' || ch === '\u2212') return '-';
   if (ch === '\u00A0') return ' ';
   return ch.toLowerCase();
 }
 
 /**
- * Builds a whitespace-collapsed normalized string along with a parallel array
- * mapping each normalized index back to its original character offset in `source`.
+ * Builds both:
+ * 1) a whitespace-collapsed normalized string (`norm`) + index map back to `source`
+ * 2) a whitespace-free, superscript-stripped compact string (`compact`) + index map back to `source`
+ *
+ * The compact map guarantees exact matching even when browser `Selection.toString()`
+ * inserts/omits whitespace around inline elements (`<button>`, `<em>`, `<br>`, `<sup>`)
+ * or includes/excludes superscript footnote digits.
  */
-function buildNormalizedIndexMap(source: string): {
+function buildTextIndexMaps(source: string): {
   norm: string;
-  map: number[];
+  normMap: number[];
+  compact: string;
+  compactMap: number[];
 } {
   let norm = '';
-  const map: number[] = [];
+  const normMap: number[] = [];
+  let compact = '';
+  const compactMap: number[] = [];
   let prevWasSpace = true;
 
   for (let i = 0; i < source.length; i++) {
     const ch = source[i];
-    if (/\s/.test(ch)) {
+    if (INVISIBLE_CHAR_RE.test(ch)) continue;
+
+    if (/\s/.test(ch) || ch === '\u00A0') {
       if (!prevWasSpace) {
         norm += ' ';
-        map.push(i);
+        normMap.push(i);
         prevWasSpace = true;
       }
-    } else {
-      norm += normalizeMatchChar(ch);
-      map.push(i);
-      prevWasSpace = false;
+      continue;
+    }
+
+    const mapped = normalizeMatchChar(ch);
+    norm += mapped;
+    normMap.push(i);
+    prevWasSpace = false;
+
+    if (!SUPERSCRIPT_CHAR_RE.test(ch) && ch !== '*') {
+      compact += mapped;
+      compactMap.push(i);
     }
   }
 
   if (norm.endsWith(' ')) {
     norm = norm.slice(0, -1);
-    map.pop();
+    normMap.pop();
   }
 
-  return { norm, map };
+  return { norm, normMap, compact, compactMap };
 }
 
-function normalizeExcerptString(excerpt: string): string {
-  return buildNormalizedIndexMap(excerpt).norm;
+/**
+ * Checks whether a boundary overlap inside a block aligns cleanly to a word boundary
+ * (or punctuation/non-letter boundary) so partial cross-paragraph matches never clip
+ * mid-word accidentally.
+ */
+function isWordBoundaryBefore(str: string, index: number): boolean {
+  if (index <= 0) return true;
+  const prev = str[index - 1];
+  const curr = str[index];
+  return /[\s.,;:!?()[\]{}"'“”‘’—–\-/\\]/.test(prev) || /[\s.,;:!?()[\]{}"'“”‘’—–\-/\\]/.test(curr);
+}
+
+function isWordBoundaryAfter(str: string, endIndex: number): boolean {
+  if (endIndex >= str.length) return true;
+  const prev = str[endIndex - 1];
+  const next = str[endIndex];
+  return /[\s.,;:!?()[\]{}"'“”‘’—–\-/\\]/.test(prev) || /[\s.,;:!?()[\]{}"'“”‘’—–\-/\\]/.test(next);
+}
+
+function findLongestPrefixSuffixOverlap(blockNorm: string, targetNorm: string): number {
+  const maxLen = Math.min(blockNorm.length, targetNorm.length);
+  const minLen = 6;
+  for (let len = maxLen; len >= minLen; len--) {
+    const startIdx = blockNorm.length - len;
+    if (!isWordBoundaryBefore(blockNorm, startIdx)) continue;
+    const suffix = blockNorm.slice(startIdx);
+    if (targetNorm.startsWith(suffix)) {
+      return startIdx;
+    }
+  }
+  return -1;
+}
+
+function findLongestSuffixPrefixOverlap(blockNorm: string, targetNorm: string): number {
+  const maxLen = Math.min(blockNorm.length, targetNorm.length);
+  const minLen = 6;
+  for (let len = maxLen; len >= minLen; len--) {
+    if (!isWordBoundaryAfter(blockNorm, len)) continue;
+    const prefix = blockNorm.slice(0, len);
+    if (targetNorm.endsWith(prefix)) {
+      return len;
+    }
+  }
+  return -1;
 }
 
 /**
  * Finds non-overlapping highlight intervals inside a plain string `text`.
- * Supports full matches as well as boundary matches when a user's highlight
- * spanned across adjacent paragraphs.
+ * Supports:
+ * - Exact single-block matches (whitespace-aware & compact/superscript-resilient)
+ * - Middle-block matches (entire block sits inside a multi-paragraph highlight)
+ * - Cross-paragraph boundary matches (start or end of a highlight spans into this block)
  */
 export function findHighlightRangesInText(
   text: string,
@@ -68,51 +133,69 @@ export function findHighlightRangesInText(
 ): TextHighlightRange[] {
   if (!text || highlights.length === 0) return [];
 
-  const { norm, map } = buildNormalizedIndexMap(text);
-  if (!norm) return [];
+  const { norm, normMap, compact, compactMap } = buildTextIndexMaps(text);
+  if (!norm && !compact) return [];
 
   const rawRanges: TextHighlightRange[] = [];
 
   for (const hl of highlights) {
-    const target = normalizeExcerptString(hl.excerpt);
-    if (target.length < 4) continue;
+    const targetMaps = buildTextIndexMaps(hl.excerpt);
+    const targetNorm = targetMaps.norm;
+    const targetCompact = targetMaps.compact;
+    if (targetNorm.length < 2 && targetCompact.length < 2) continue;
 
-    let matchNormIdx = norm.indexOf(target);
-    let matchNormLen = target.length;
+    let origStart: number | undefined;
+    let origEnd: number | undefined;
 
-    // Cross-paragraph fallback: check if the start or end of a long excerpt lands inside this block
-    if (matchNormIdx === -1 && target.length >= 28 && norm.length >= 16) {
-      const leadProbe = target.slice(0, Math.min(28, target.length));
-      const leadIdx = norm.indexOf(leadProbe);
-      if (leadIdx !== -1 && norm.length - leadIdx >= 16) {
-        // Check if the remainder of this block matches a prefix of `target`
-        const blockSuffix = norm.slice(leadIdx);
-        if (target.startsWith(blockSuffix)) {
-          matchNormIdx = leadIdx;
-          matchNormLen = blockSuffix.length;
-        }
+    // 1. Exact whitespace-normalized match
+    if (targetNorm.length >= 2) {
+      const idx = norm.indexOf(targetNorm);
+      if (idx !== -1) {
+        origStart = normMap[idx];
+        const lastIdx = Math.min(idx + targetNorm.length - 1, normMap.length - 1);
+        origEnd = normMap[lastIdx] + 1;
       }
+    }
 
-      if (matchNormIdx === -1) {
-        const tailProbe = target.slice(-Math.min(28, target.length));
-        const tailIdx = norm.indexOf(tailProbe);
-        if (tailIdx !== -1) {
-          const blockPrefix = norm.slice(0, tailIdx + tailProbe.length);
-          if (target.endsWith(blockPrefix) && blockPrefix.length >= 16) {
-            matchNormIdx = 0;
-            matchNormLen = blockPrefix.length;
-          }
+    // 2. Compact (space-free & superscript-stripped) exact match
+    if (origStart === undefined && targetCompact.length >= 3 && compact.length >= targetCompact.length) {
+      const cIdx = compact.indexOf(targetCompact);
+      if (cIdx !== -1) {
+        origStart = compactMap[cIdx];
+        const lastCIdx = Math.min(cIdx + targetCompact.length - 1, compactMap.length - 1);
+        origEnd = compactMap[lastCIdx] + 1;
+      }
+    }
+
+    // 3. Whole-block contained inside a longer multi-paragraph highlight
+    if (origStart === undefined && norm.length >= 6 && targetNorm.length > norm.length) {
+      const wholeIdx = targetNorm.indexOf(norm);
+      if (
+        wholeIdx !== -1 &&
+        isWordBoundaryBefore(targetNorm, wholeIdx) &&
+        isWordBoundaryAfter(targetNorm, wholeIdx + norm.length)
+      ) {
+        origStart = normMap[0];
+        origEnd = normMap[normMap.length - 1] + 1;
+      }
+    }
+
+    // 4. Cross-paragraph boundary matches (tail of this block starts the highlight, or head ends it)
+    if (origStart === undefined && targetNorm.length >= 10 && norm.length >= 6) {
+      const startInBlock = findLongestPrefixSuffixOverlap(norm, targetNorm);
+      if (startInBlock !== -1) {
+        origStart = normMap[startInBlock];
+        origEnd = normMap[normMap.length - 1] + 1;
+      } else {
+        const endInBlock = findLongestSuffixPrefixOverlap(norm, targetNorm);
+        if (endInBlock !== -1) {
+          origStart = normMap[0];
+          origEnd = normMap[endInBlock - 1] + 1;
         }
       }
     }
 
-    if (matchNormIdx === -1) continue;
-
-    const origStart = map[matchNormIdx];
-    const lastNormIdx = Math.min(matchNormIdx + matchNormLen - 1, map.length - 1);
-    const origEnd = map[lastNormIdx] + 1;
-
-    if (origStart !== undefined && origEnd > origStart) {
+    if (origStart !== undefined && origEnd !== undefined && origEnd > origStart) {
       rawRanges.push({ start: origStart, end: origEnd, highlight: hl });
     }
   }
@@ -157,11 +240,105 @@ export function buildHighlightCharMask(
   return mask;
 }
 
+interface HtmlTextNodeEntry {
+  node: Text;
+  isSup: boolean;
+}
+
+interface NormCharRef {
+  nodeIdx: number;
+  charOffset: number;
+}
+
+const BLOCK_TAGS = new Set([
+  'P',
+  'DIV',
+  'BLOCKQUOTE',
+  'LI',
+  'TR',
+  'TD',
+  'TH',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'BR',
+  'HR',
+  'SECTION',
+  'ARTICLE',
+  'FIGCAPTION',
+]);
+
+function buildHtmlStreamMaps(
+  entries: HtmlTextNodeEntry[],
+  root: HTMLElement,
+  includeSup: boolean
+): {
+  norm: string;
+  normRefs: NormCharRef[];
+  compact: string;
+  compactRefs: NormCharRef[];
+} {
+  let norm = '';
+  const normRefs: NormCharRef[] = [];
+  let compact = '';
+  const compactRefs: NormCharRef[] = [];
+  let prevWasSpace = true;
+  let prevBlock: Element | null = null;
+
+  for (let nIdx = 0; nIdx < entries.length; nIdx++) {
+    const entry = entries[nIdx];
+    if (!includeSup && entry.isSup) continue;
+
+    const tNode = entry.node;
+    let blockParent: Element | null = tNode.parentElement;
+    while (blockParent && blockParent !== root && !BLOCK_TAGS.has(blockParent.tagName)) {
+      blockParent = blockParent.parentElement;
+    }
+
+    if (prevBlock && blockParent !== prevBlock && !prevWasSpace) {
+      norm += ' ';
+      normRefs.push({ nodeIdx: -1, charOffset: -1 });
+      prevWasSpace = true;
+    }
+    prevBlock = blockParent;
+
+    const val = tNode.nodeValue || '';
+    for (let i = 0; i < val.length; i++) {
+      const ch = val[i];
+      if (INVISIBLE_CHAR_RE.test(ch)) continue;
+
+      if (/\s/.test(ch) || ch === '\u00A0') {
+        if (!prevWasSpace) {
+          norm += ' ';
+          normRefs.push({ nodeIdx: nIdx, charOffset: i });
+          prevWasSpace = true;
+        }
+        continue;
+      }
+
+      const mapped = normalizeMatchChar(ch);
+      norm += mapped;
+      normRefs.push({ nodeIdx: nIdx, charOffset: i });
+      prevWasSpace = false;
+
+      if (!SUPERSCRIPT_CHAR_RE.test(ch) && ch !== '*') {
+        compact += mapped;
+        compactRefs.push({ nodeIdx: nIdx, charOffset: i });
+      }
+    }
+  }
+
+  return { norm, normRefs, compact, compactRefs };
+}
+
 /**
  * Pure string-to-string HTML highlight injector using in-memory DOMParser.
- * Safely wraps saved highlight excerpts across inline tags (<strong>, <em>, etc.)
- * and paragraphs into clickable `<mark class="passage-mark">` elements before
- * rendering via dangerouslySetInnerHTML, avoiding any live React DOM mutation.
+ * Safely wraps saved highlight excerpts across inline tags (<strong>, <em>, <span>, etc.),
+ * footnote superscripts (<sup>), and paragraph boundaries into clickable
+ * `<mark class="passage-mark">` elements before rendering via dangerouslySetInnerHTML.
  */
 export function applyHighlightsToHtml(
   html: string,
@@ -176,84 +353,32 @@ export function applyHighlightsToHtml(
     const doc = parser.parseFromString(html, 'text/html');
     const root = doc.body;
 
-    // Collect eligible text nodes, skipping footnote panels, superscripts, buttons, and existing marks
-    const textNodes: Text[] = [];
+    // Collect eligible text nodes, flagging <sup> nodes so selections crossing footnotes
+    // still match accurately without wrapping the superscript badge itself
+    const entries: HtmlTextNodeEntry[] = [];
     const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node = walker.nextNode() as Text | null;
     while (node) {
       const parent = node.parentElement;
       if (
         parent &&
-        !parent.closest('#footnotes-dropdown, sup, button, mark, script, style') &&
+        !parent.closest('#footnotes-dropdown, button, mark, script, style') &&
         node.nodeValue &&
         node.nodeValue.length > 0
       ) {
-        textNodes.push(node);
+        entries.push({
+          node,
+          isSup: Boolean(parent.closest('sup')),
+        });
       }
       node = walker.nextNode() as Text | null;
     }
 
-    if (textNodes.length === 0) return html;
+    if (entries.length === 0) return html;
 
-    // Build a global normalized character map across all eligible text nodes
-    interface NormCharRef {
-      nodeIdx: number;
-      charOffset: number;
-    }
-    let norm = '';
-    const refs: NormCharRef[] = [];
-    let prevWasSpace = true;
+    const withoutSup = buildHtmlStreamMaps(entries, root, false);
+    const withSup = buildHtmlStreamMaps(entries, root, true);
 
-    const BLOCK_TAGS = new Set([
-      'P',
-      'DIV',
-      'BLOCKQUOTE',
-      'LI',
-      'TR',
-      'H1',
-      'H2',
-      'H3',
-      'H4',
-      'H5',
-      'H6',
-      'BR',
-    ]);
-
-    let prevBlock: Element | null = null;
-
-    for (let nIdx = 0; nIdx < textNodes.length; nIdx++) {
-      const tNode = textNodes[nIdx];
-      let blockParent: Element | null = tNode.parentElement;
-      while (blockParent && blockParent !== root && !BLOCK_TAGS.has(blockParent.tagName)) {
-        blockParent = blockParent.parentElement;
-      }
-
-      // Insert a synthetic space boundary between distinct block elements
-      if (prevBlock && blockParent !== prevBlock && !prevWasSpace) {
-        norm += ' ';
-        refs.push({ nodeIdx: -1, charOffset: -1 });
-        prevWasSpace = true;
-      }
-      prevBlock = blockParent;
-
-      const val = tNode.nodeValue || '';
-      for (let i = 0; i < val.length; i++) {
-        const ch = val[i];
-        if (/\s/.test(ch)) {
-          if (!prevWasSpace) {
-            norm += ' ';
-            refs.push({ nodeIdx: nIdx, charOffset: i });
-            prevWasSpace = true;
-          }
-        } else {
-          norm += normalizeMatchChar(ch);
-          refs.push({ nodeIdx: nIdx, charOffset: i });
-          prevWasSpace = false;
-        }
-      }
-    }
-
-    // Track per-text-node slices to wrap
     interface NodeSlice {
       start: number;
       end: number;
@@ -261,34 +386,34 @@ export function applyHighlightsToHtml(
     }
     const slicesByNode = new Map<number, NodeSlice[]>();
 
-    for (const hl of highlights) {
-      const target = normalizeExcerptString(hl.excerpt);
-      if (target.length < 4) continue;
-
-      const idx = norm.indexOf(target);
-      if (idx === -1) continue;
-
-      const endNorm = Math.min(idx + target.length, refs.length);
-
-      // Group consecutive characters belonging to the same text node
+    const recordSpanFromRefs = (
+      refs: NormCharRef[],
+      startIdx: number,
+      endIdx: number,
+      hl: PassageHighlight
+    ) => {
       let activeNodeIdx = -1;
       let spanStart = -1;
       let spanEnd = -1;
 
       const flushSpan = () => {
         if (activeNodeIdx !== -1 && spanStart !== -1 && spanEnd > spanStart) {
-          const list = slicesByNode.get(activeNodeIdx) || [];
-          list.push({ start: spanStart, end: spanEnd, highlight: hl });
-          slicesByNode.set(activeNodeIdx, list);
+          const entry = entries[activeNodeIdx];
+          if (entry && !entry.isSup) {
+            const list = slicesByNode.get(activeNodeIdx) || [];
+            list.push({ start: spanStart, end: spanEnd, highlight: hl });
+            slicesByNode.set(activeNodeIdx, list);
+          }
         }
         activeNodeIdx = -1;
         spanStart = -1;
         spanEnd = -1;
       };
 
-      for (let k = idx; k < endNorm; k++) {
+      const clampedEnd = Math.min(endIdx, refs.length);
+      for (let k = startIdx; k < clampedEnd; k++) {
         const ref = refs[k];
-        if (ref.nodeIdx === -1) {
+        if (ref.nodeIdx === -1 || entries[ref.nodeIdx]?.isSup) {
           flushSpan();
           continue;
         }
@@ -302,15 +427,60 @@ export function applyHighlightsToHtml(
         }
       }
       flushSpan();
+    };
+
+    for (const hl of highlights) {
+      const targetMaps = buildTextIndexMaps(hl.excerpt);
+      const targetNorm = targetMaps.norm;
+      const targetCompact = targetMaps.compact;
+      if (targetNorm.length < 2 && targetCompact.length < 2) continue;
+
+      let matched = false;
+
+      // Pass 1: exact whitespace-normalized match excluding <sup>
+      if (targetNorm.length >= 2) {
+        const idx = withoutSup.norm.indexOf(targetNorm);
+        if (idx !== -1) {
+          recordSpanFromRefs(withoutSup.normRefs, idx, idx + targetNorm.length, hl);
+          matched = true;
+        }
+      }
+
+      // Pass 2: exact whitespace-normalized match including <sup> (for selections across footnotes)
+      if (!matched && targetNorm.length >= 2) {
+        const idx = withSup.norm.indexOf(targetNorm);
+        if (idx !== -1) {
+          recordSpanFromRefs(withSup.normRefs, idx, idx + targetNorm.length, hl);
+          matched = true;
+        }
+      }
+
+      // Pass 3: compact (space-free & superscript-stripped) match excluding <sup>
+      if (!matched && targetCompact.length >= 3) {
+        const idx = withoutSup.compact.indexOf(targetCompact);
+        if (idx !== -1) {
+          recordSpanFromRefs(withoutSup.compactRefs, idx, idx + targetCompact.length, hl);
+          matched = true;
+        }
+      }
+
+      // Pass 4: compact match including <sup> (handles ASCII footnote digits inside <sup>)
+      if (!matched && targetCompact.length >= 3) {
+        const idx = withSup.compact.indexOf(targetCompact);
+        if (idx !== -1) {
+          recordSpanFromRefs(withSup.compactRefs, idx, idx + targetCompact.length, hl);
+          matched = true;
+        }
+      }
     }
 
     if (slicesByNode.size === 0) return html;
 
     // Replace each affected text node with a fragment containing plain text & <mark> elements
     for (const [nodeIdx, rawSlices] of slicesByNode.entries()) {
-      const tNode = textNodes[nodeIdx];
-      const val = tNode.nodeValue || '';
-      if (!val || !tNode.parentNode) continue;
+      const tNode = entries[nodeIdx]?.node;
+      const val = tNode?.nodeValue || '';
+      if (!tNode || !val || !tNode.parentNode) continue;
 
       rawSlices.sort((a, b) => a.start - b.start || b.end - a.end);
       const cleanSlices: NodeSlice[] = [];

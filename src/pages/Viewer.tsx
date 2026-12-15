@@ -35,6 +35,7 @@ import { useNotes } from '../hooks/useNotes';
 import { useReadingProgress } from '../hooks/useReadingProgress';
 import { useReadingMode } from '../context/ReadingModeContext';
 import { useHighlights } from '../hooks/useHighlights';
+import { usePdfBookmarks } from '../hooks/usePdfBookmarks';
 import {
   useReaderPreferences,
   getArabicTypographyStyle,
@@ -56,6 +57,8 @@ import {
   scrollToSavedHighlightMark,
 } from '../components/PassageHighlightTools';
 import { RelatedEntriesSection } from '../components/RelatedEntriesSection';
+import { ReaderFloatingNav } from '../components/ReaderFloatingNav';
+import { ReaderTrackBar } from '../components/ReaderTrackBar';
 import { applyHighlightsToHtml, findHighlightRangesInText } from '../utils/highlightText';
 import { toCurlyQuotes, toCurlyHtml } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -132,7 +135,12 @@ export function Viewer() {
   const [activeHighlightPopover, setActiveHighlightPopover] = useState<{
     highlightId: string;
     rect: DOMRect;
+    initialEditing?: boolean;
   } | null>(null);
+  const [removedHighlightUndo, setRemovedHighlightUndo] = useState<
+    import('../hooks/useHighlights').PassageHighlight | null
+  >(null);
+  const undoToastTimerRef = useRef<number | null>(null);
   const [activeHtmlFootnote, setActiveHtmlFootnote] = useState<{
     fnId: string;
     label: string;
@@ -255,6 +263,7 @@ export function Viewer() {
   const canMakeCard = item ? canExportAsCard(item) : false;
   const bookmarked = item ? isBookmarked(item.id) : false;
   const isRead = item ? stats.readBooks.includes(item.id) : false;
+  const { pdfBookmarks: documentPdfBookmarks } = usePdfBookmarks(item?.id);
 
   // Canonicalize legacy /viewer/:id or mismatched prefixes to the clean descriptive URL
   useEffect(() => {
@@ -280,7 +289,25 @@ export function Viewer() {
     addHighlight,
     updateHighlight,
     deleteHighlight,
+    restoreHighlight,
   } = useHighlights(item?.id || '');
+
+  const handleRemoveHighlight = useCallback(
+    (hlId: string) => {
+      const removed = deleteHighlight(hlId);
+      if (removed) {
+        setRemovedHighlightUndo(removed);
+        if (undoToastTimerRef.current) {
+          window.clearTimeout(undoToastTimerRef.current);
+        }
+        undoToastTimerRef.current = window.setTimeout(() => {
+          setRemovedHighlightUndo(null);
+        }, 6500);
+      }
+      setActiveHighlightPopover((prev) => (prev?.highlightId === hlId ? null : prev));
+    },
+    [deleteHighlight]
+  );
 
   const renderedHtml = useMemo(() => {
     if (!item?.htmlText) return '';
@@ -379,6 +406,54 @@ export function Viewer() {
     }, 65);
   }, []);
 
+  // Clear any pending undo toast timer on unmount
+  useEffect(() => {
+    return () => {
+      if (undoToastTimerRef.current) {
+        window.clearTimeout(undoToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Sync unified `.passage-mark-active` across ALL segments of the currently open highlight
+  useEffect(() => {
+    const root = articleContentRef.current;
+    if (!root) return;
+    root.querySelectorAll('mark.passage-mark-active').forEach((el) => {
+      el.classList.remove('passage-mark-active');
+    });
+    const activeId = activeHighlightPopover?.highlightId;
+    if (!activeId) return;
+    root
+      .querySelectorAll(`mark[data-highlight-id="${CSS.escape(activeId)}"]`)
+      .forEach((el) => el.classList.add('passage-mark-active'));
+  }, [activeHighlightPopover?.highlightId, documentHighlights]);
+
+  const handleArticleMouseOver = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    const root = articleContentRef.current;
+    if (!root) return;
+    const markEl = (e.target as HTMLElement).closest('mark[data-highlight-id]') as HTMLElement | null;
+    const hlId = markEl?.getAttribute('data-highlight-id');
+    if (!hlId) return;
+    root
+      .querySelectorAll(`mark[data-highlight-id="${CSS.escape(hlId)}"]`)
+      .forEach((el) => el.classList.add('passage-mark-hovered'));
+  }, []);
+
+  const handleArticleMouseOut = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    const root = articleContentRef.current;
+    if (!root) return;
+    const markEl = (e.target as HTMLElement).closest('mark[data-highlight-id]') as HTMLElement | null;
+    const hlId = markEl?.getAttribute('data-highlight-id');
+    if (!hlId) return;
+    const related = e.relatedTarget as HTMLElement | null;
+    const nextMark = related?.closest?.('mark[data-highlight-id]') as HTMLElement | null;
+    if (nextMark?.getAttribute('data-highlight-id') === hlId) return;
+    root
+      .querySelectorAll(`mark[data-highlight-id="${CSS.escape(hlId)}"]`)
+      .forEach((el) => el.classList.remove('passage-mark-hovered'));
+  }, []);
+
   const handleArticleClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
       const sel = window.getSelection();
@@ -398,6 +473,7 @@ export function Viewer() {
       setActiveHighlightPopover({
         highlightId: hlId,
         rect: markEl.getBoundingClientRect(),
+        initialEditing: false,
       });
     },
     [documentHighlights]
@@ -555,9 +631,27 @@ export function Viewer() {
       recordCategoryView(item.category);
     }
 
-    const isPaginatedPdf = item && item.type === 'pdf' && Boolean(item.pages && item.pages.length > 0);
+    const pageParam = searchParams.get('page');
+    const parsedPage = pageParam ? parseInt(pageParam, 10) : NaN;
+    const hasPdfOrPages = Boolean(item && (item.pdfUrl || (item.pages && item.pages.length > 0)));
+    const isPaginatedPdf = item && item.type === 'pdf' && Boolean(item.pdfUrl || (item.pages && item.pages.length > 0));
 
-    if (isPaginatedPdf && savedProgress && savedProgress.currentPage && savedProgress.currentPage > 1) {
+    if (hasPdfOrPages && !Number.isNaN(parsedPage) && parsedPage >= 1) {
+      const clampedPage =
+        !item?.pdfUrl && item?.pages && item.pages.length > 0
+          ? Math.min(parsedPage, item.pages.length)
+          : parsedPage;
+      setInitialPdfPage(clampedPage);
+      setCurrentPage(clampedPage);
+      setResumeBannerDismissed(true);
+      const matchedMark = documentPdfBookmarks.find((b) => b.page === clampedPage);
+      setResumedNotice(
+        matchedMark?.label
+          ? `Opened at Page ${clampedPage} — ${matchedMark.label}`
+          : `Opened at Page ${clampedPage}`
+      );
+      window.setTimeout(() => setResumedNotice(null), 3500);
+    } else if (isPaginatedPdf && savedProgress && savedProgress.currentPage && savedProgress.currentPage > 1) {
       if (shouldResumeParam) {
         handleResume();
       } else {
@@ -1668,15 +1762,20 @@ export function Viewer() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => deleteHighlight(hl.id)}
+                          onClick={() => handleRemoveHighlight(hl.id)}
                           aria-label="Remove highlight"
-                          className={`p-1 hover:text-red-600 cursor-pointer shrink-0 ${mutedTextClass}`}
+                          className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-[2px] border transition-colors cursor-pointer shrink-0 ${
+                            isDark
+                              ? 'border-red-400/35 text-red-300 hover:bg-red-500/15'
+                              : 'border-red-200 text-red-700 hover:bg-red-50'
+                          }`}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3 h-3" />
+                          <span>Remove</span>
                         </button>
                       </div>
                       {hl.note && (
-                        <p className={`text-xs leading-relaxed ${mutedTextClass}`}>
+                        <p className={`text-xs leading-relaxed whitespace-pre-wrap ${mutedTextClass}`}>
                           <span className={`font-semibold mr-1.5 ${goldTextClass}`}>Note:</span>
                           {hl.note}
                         </p>
@@ -1704,6 +1803,8 @@ export function Viewer() {
           <article
             ref={articleContentRef}
             onClick={handleArticleClick}
+            onMouseOver={handleArticleMouseOver}
+            onMouseOut={handleArticleMouseOut}
             className="flex-1 min-w-0 w-full"
           >
             {/* Editorial Overview Note */}
@@ -1717,7 +1818,7 @@ export function Viewer() {
                   Overview
                 </span>
                 <p className={isDark ? 'text-[#D7DBE2]' : isSepia ? 'text-[#3A2E22]' : 'text-[#444444]'}>
-                  {toCurlyQuotes(item.summary)}
+                  {renderArabicParagraph(toCurlyQuotes(item.summary))}
                 </p>
               </div>
             )}
@@ -1860,7 +1961,11 @@ export function Viewer() {
                       />
                     ) : (
                       <div className="text-base sm:text-lg whitespace-pre-wrap leading-relaxed">
-                        {item.englishText}
+                        <AnnotatedText
+                          text={item.englishText || ''}
+                          theme={theme}
+                          highlights={documentHighlights}
+                        />
                       </div>
                     )}
                   </div>
@@ -1887,7 +1992,11 @@ export function Viewer() {
                       />
                     ) : (
                       <div className="text-base sm:text-lg whitespace-pre-wrap leading-relaxed">
-                        {item.englishText}
+                        <AnnotatedText
+                          text={item.englishText || ''}
+                          theme={theme}
+                          highlights={documentHighlights}
+                        />
                       </div>
                     )}
                   </div>
@@ -1895,6 +2004,7 @@ export function Viewer() {
               </div>
             ) : item.pdfUrl ? (
               <PdfCanvasViewer
+                documentId={item.id}
                 pdfUrl={item.pdfUrl}
                 title={item.title}
                 downloadFilename={downloadFileName}
@@ -2377,6 +2487,13 @@ export function Viewer() {
               </div>
             )}
 
+            {/* Continuous Study Track Progression Bar */}
+            <ReaderTrackBar
+              documentId={item.id}
+              trackSlugParam={searchParams.get('track')}
+              theme={theme}
+            />
+
             {/* Related Entries & Archive Cross-References */}
             <RelatedEntriesSection item={item} theme={theme} />
           </article>
@@ -2464,10 +2581,21 @@ export function Viewer() {
         <PassageHighlightToolbar
           containerRef={articleContentRef}
           theme={theme}
+          highlights={documentHighlights}
           onSaveHighlight={(payload) => {
             addHighlight({
               documentId: item.id,
               ...payload,
+            });
+          }}
+          onUpdateHighlight={updateHighlight}
+          onDeleteHighlight={handleRemoveHighlight}
+          onOpenHighlightNote={(hlId, rect) => {
+            setActiveHtmlFootnote(null);
+            setActiveHighlightPopover({
+              highlightId: hlId,
+              rect,
+              initialEditing: true,
             });
           }}
         />
@@ -2478,10 +2606,39 @@ export function Viewer() {
           highlight={activeHighlightObj}
           anchorRect={activeHighlightPopover.rect}
           theme={theme}
+          initialEditing={activeHighlightPopover.initialEditing}
           onUpdate={updateHighlight}
-          onDelete={deleteHighlight}
+          onDelete={handleRemoveHighlight}
           onClose={() => setActiveHighlightPopover(null)}
         />
+      )}
+
+      {removedHighlightUndo && (
+        <div
+          role="status"
+          className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#222222] text-white border border-[#B2A07A]/50 px-4 py-2.5 rounded-[2px] shadow-xl flex items-center gap-4 text-xs"
+        >
+          <span>Highlight removed.</span>
+          <button
+            type="button"
+            onClick={() => {
+              restoreHighlight(removedHighlightUndo);
+              setRemovedHighlightUndo(null);
+            }}
+            className="inline-flex items-center gap-1 font-semibold text-[#C9B58C] hover:text-white cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Undo</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setRemovedHighlightUndo(null)}
+            aria-label="Dismiss notice"
+            className="text-white/60 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
 
       {activeHtmlFootnote && (
@@ -2538,6 +2695,14 @@ export function Viewer() {
           </div>
         </div>
       )}
+
+      <ReaderFloatingNav
+        theme={theme}
+        showProgressBar={isTextReadable}
+        structuredArticle={item.structuredArticle}
+        onJumpToTarget={setStructuredExpandTarget}
+        isReadingMode={isReadingMode}
+      />
 
       {canMakeCard && (
         <CollectionCardModal

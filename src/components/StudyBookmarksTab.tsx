@@ -14,10 +14,12 @@ import {
   Pencil,
   X,
   RotateCcw,
+  FileText,
 } from 'lucide-react';
 import { MOCK_DATA, ContentItem } from '../data';
 import { BookmarkRecord, StudyFolder } from '../hooks/useBookmarks';
 import { StudyNote, extractPlainTextFromHtml, hasMeaningfulNoteContent } from '../hooks/useNotes';
+import { PdfPageBookmark } from '../hooks/usePdfBookmarks';
 import { useReadingProgress } from '../hooks/useReadingProgress';
 import { useReadingStats } from '../hooks/useReadingStats';
 import { ItemCard } from './ItemCard';
@@ -28,6 +30,7 @@ interface StudyBookmarksTabProps {
   bookmarkRecords: BookmarkRecord[];
   folders: StudyFolder[];
   notes: StudyNote[];
+  pdfBookmarks?: PdfPageBookmark[];
   onToggleBookmark: (id: string) => { added: boolean; removedRecord?: BookmarkRecord };
   onRestoreBookmark: (record: BookmarkRecord) => void;
   onCreateFolder: (name: string) => StudyFolder | null;
@@ -35,9 +38,12 @@ interface StudyBookmarksTabProps {
   onDeleteFolder: (id: string) => void;
   onToggleItemFolder: (itemId: string, folderId: string) => void;
   onOpenNoteForDocument: (documentId: string) => void;
+  onUpdatePdfBookmarkLabel?: (id: string, label: string) => void;
+  onDeletePdfBookmark?: (id: string) => PdfPageBookmark | undefined;
+  onRestorePdfBookmark?: (record: PdfPageBookmark) => void;
 }
 
-type SmartCollection = 'all' | 'unread' | 'with_notes';
+type SmartCollection = 'all' | 'unread' | 'with_notes' | 'pdf_pages';
 type SortMode = 'recent' | 'title' | 'category';
 type ViewMode = 'list' | 'grid';
 
@@ -67,6 +73,7 @@ export function StudyBookmarksTab({
   bookmarkRecords,
   folders,
   notes,
+  pdfBookmarks = [],
   onToggleBookmark,
   onRestoreBookmark,
   onCreateFolder,
@@ -74,11 +81,16 @@ export function StudyBookmarksTab({
   onDeleteFolder,
   onToggleItemFolder,
   onOpenNoteForDocument,
+  onUpdatePdfBookmarkLabel,
+  onDeletePdfBookmark,
+  onRestorePdfBookmark,
 }: StudyBookmarksTabProps) {
   const { getProgress } = useReadingProgress();
   const { stats } = useReadingStats();
 
-  const [activeCollection, setActiveCollection] = useState<SmartCollection | string>('all');
+  const [activeCollection, setActiveCollection] = useState<SmartCollection | string>(() =>
+    bookmarkRecords.length === 0 && pdfBookmarks.length > 0 ? 'pdf_pages' : 'all'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [formatFilter, setFormatFilter] = useState('all');
@@ -97,9 +109,15 @@ export function StudyBookmarksTab({
   const [renameDraft, setRenameDraft] = useState('');
   const [openFolderMenuItemId, setOpenFolderMenuItemId] = useState<string | null>(null);
   const [inlineFolderInput, setInlineFolderInput] = useState('');
+  const [editingPdfMarkId, setEditingPdfMarkId] = useState<string | null>(null);
+  const [editingPdfMarkLabel, setEditingPdfMarkLabel] = useState('');
   const [undoRecord, setUndoRecord] = useState<{ record: BookmarkRecord; title: string } | null>(
     null
   );
+  const [undoPdfMark, setUndoPdfMark] = useState<{
+    record: PdfPageBookmark;
+    title: string;
+  } | null>(null);
   const undoTimerRef = useRef<number | null>(null);
   const folderPopoverRef = useRef<HTMLDivElement>(null);
 
@@ -116,6 +134,7 @@ export function StudyBookmarksTab({
       activeCollection !== 'all' &&
       activeCollection !== 'unread' &&
       activeCollection !== 'with_notes' &&
+      activeCollection !== 'pdf_pages' &&
       !folders.some((f) => f.id === activeCollection)
     ) {
       setActiveCollection('all');
@@ -149,8 +168,39 @@ export function StudyBookmarksTab({
     return map;
   }, [notes]);
 
+  const itemMap = useMemo(() => new Map(MOCK_DATA.map((item) => [item.id, item])), []);
+
+  const pdfBookmarksByDocId = useMemo(() => {
+    const map = new Map<string, PdfPageBookmark[]>();
+    for (const bm of pdfBookmarks) {
+      const list = map.get(bm.documentId) || [];
+      list.push(bm);
+      map.set(bm.documentId, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.page - b.page);
+    }
+    return map;
+  }, [pdfBookmarks]);
+
+  const enrichedPdfBookmarks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return pdfBookmarks
+      .map((bm) => {
+        const item = itemMap.get(bm.documentId);
+        if (!item) return null;
+        return { bm, item };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+      .filter(({ bm, item }) => {
+        if (!q) return true;
+        const hay = `${item.title} ${item.author || ''} ${bm.label} page ${bm.page}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => new Date(b.bm.updatedAt).getTime() - new Date(a.bm.updatedAt).getTime());
+  }, [pdfBookmarks, itemMap, searchQuery]);
+
   const enrichedBookmarks = useMemo(() => {
-    const itemMap = new Map(MOCK_DATA.map((item) => [item.id, item]));
     return bookmarkRecords
       .map((record) => {
         const item = itemMap.get(record.id);
@@ -169,10 +219,11 @@ export function StudyBookmarksTab({
           noteSnippet,
           isRead,
           progress,
+          pageMarks: pdfBookmarksByDocId.get(item.id) || [],
         };
       })
       .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
-  }, [bookmarkRecords, noteByDocId, stats.readBooks, getProgress]);
+  }, [bookmarkRecords, itemMap, noteByDocId, stats.readBooks, getProgress, pdfBookmarksByDocId]);
 
   const availableCategories = useMemo(
     () => Array.from(new Set(enrichedBookmarks.map((b) => b.item.category))).sort(),
@@ -211,6 +262,7 @@ export function StudyBookmarksTab({
     const filtered = enrichedBookmarks.filter((entry) => {
       if (activeCollection === 'unread' && entry.isRead) return false;
       if (activeCollection === 'with_notes' && !entry.note) return false;
+      if (activeCollection === 'pdf_pages') return false;
       if (
         activeCollection !== 'all' &&
         activeCollection !== 'unread' &&
@@ -282,16 +334,32 @@ export function StudyBookmarksTab({
   const handleRemoveWithUndo = (item: ContentItem) => {
     const result = onToggleBookmark(item.id);
     if (!result.added && result.removedRecord) {
+      setUndoPdfMark(null);
       setUndoRecord({ record: result.removedRecord, title: item.title });
       if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
       undoTimerRef.current = window.setTimeout(() => setUndoRecord(null), 5500);
     }
   };
 
+  const handleDeletePdfMarkWithUndo = (bm: PdfPageBookmark, title: string) => {
+    if (!onDeletePdfBookmark) return;
+    const removed = onDeletePdfBookmark(bm.id);
+    if (removed) {
+      setUndoRecord(null);
+      setUndoPdfMark({ record: removed, title });
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = window.setTimeout(() => setUndoPdfMark(null), 5500);
+    }
+  };
+
   const handleUndo = () => {
-    if (!undoRecord) return;
-    onRestoreBookmark(undoRecord.record);
-    setUndoRecord(null);
+    if (undoRecord) {
+      onRestoreBookmark(undoRecord.record);
+      setUndoRecord(null);
+    } else if (undoPdfMark && onRestorePdfBookmark) {
+      onRestorePdfBookmark(undoPdfMark.record);
+      setUndoPdfMark(null);
+    }
     if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
   };
 
@@ -299,6 +367,7 @@ export function StudyBookmarksTab({
     if (activeCollection === 'all') return 'All Saved';
     if (activeCollection === 'unread') return 'Unread & In Progress';
     if (activeCollection === 'with_notes') return 'Saved with Notes';
+    if (activeCollection === 'pdf_pages') return 'Labeled PDF Page Bookmarks';
     return folders.find((f) => f.id === activeCollection)?.name || 'Folder';
   }, [activeCollection, folders]);
 
@@ -308,14 +377,16 @@ export function StudyBookmarksTab({
   return (
     <div className="space-y-6">
       {/* Undo Removal Toast */}
-      {undoRecord && (
+      {(undoRecord || undoPdfMark) && (
         <div
           role="status"
           aria-live="polite"
           className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#222222] text-white rounded-[2px] text-xs"
         >
           <span className="truncate">
-            Removed “{toCurlyQuotes(undoRecord.title)}” from bookmarks.
+            {undoRecord
+              ? `Removed “${toCurlyQuotes(undoRecord.title)}” from bookmarks.`
+              : `Removed Page ${undoPdfMark!.record.page} mark from “${toCurlyQuotes(undoPdfMark!.title)}”.`}
           </span>
           <button
             type="button"
@@ -328,7 +399,7 @@ export function StudyBookmarksTab({
         </div>
       )}
 
-      {enrichedBookmarks.length === 0 ? (
+      {enrichedBookmarks.length === 0 && pdfBookmarks.length === 0 ? (
         <div className="text-center py-20 bg-[#F8F8F8] border border-[#E5E5E5] rounded-[2px] px-6">
           <Bookmark className="w-8 h-8 text-[#B2A07A] mx-auto mb-3 stroke-[1.5]" />
           <h2 className="font-heading text-2xl font-semibold text-[#222222] mb-2">
@@ -358,6 +429,7 @@ export function StudyBookmarksTab({
                   { id: 'all', label: 'All Saved', count: counts.all },
                   { id: 'unread', label: 'Unread & In Progress', count: counts.unread },
                   { id: 'with_notes', label: 'With Notes', count: counts.withNotes },
+                  { id: 'pdf_pages', label: 'PDF Page Marks', count: pdfBookmarks.length },
                 ] as const
               ).map((view) => {
                 const active = activeCollection === view.id;
@@ -558,7 +630,11 @@ export function StudyBookmarksTab({
                 <h2 className="font-heading text-xl font-semibold text-[#222222]">
                   {activeCollectionLabel}{' '}
                   <span className="font-sans text-xs font-normal text-[#777777] tabular-nums ml-1">
-                    ({filteredBookmarks.length})
+                    (
+                    {activeCollection === 'pdf_pages'
+                      ? enrichedPdfBookmarks.length
+                      : filteredBookmarks.length}
+                    )
                   </span>
                 </h2>
 
@@ -654,7 +730,144 @@ export function StudyBookmarksTab({
               </div>
             </div>
 
-            {filteredBookmarks.length === 0 ? (
+            {activeCollection === 'pdf_pages' ? (
+              enrichedPdfBookmarks.length === 0 ? (
+                <div className="text-center py-14 bg-[#F8F8F8] border border-[#E5E5E5] rounded-[2px] px-6">
+                  <FileText className="w-7 h-7 text-[#B2A07A] mx-auto mb-2.5 stroke-[1.5]" />
+                  <p className="text-sm font-medium text-[#222222]">
+                    {searchQuery
+                      ? `No PDF page marks matched “${searchQuery}”.`
+                      : 'No labeled PDF page bookmarks yet'}
+                  </p>
+                  <p className="text-xs text-[#666666] mt-1.5 max-w-md mx-auto leading-relaxed">
+                    Open any PDF treatise and use “Mark Page” in the reader toolbar to bookmark exact pages with your own chapter or topic labels.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#E5E5E5] border-b border-[#E5E5E5]">
+                  {enrichedPdfBookmarks.map(({ bm, item }) => {
+                    const itemPath = getItemPath(item);
+                    const isEditing = editingPdfMarkId === bm.id;
+                    const updatedDate = new Date(bm.updatedAt).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    });
+
+                    return (
+                      <article
+                        key={bm.id}
+                        className="py-4 first:pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-[#666666] tabular-nums">
+                            <span className="font-mono font-semibold text-[#8E7B55]">
+                              Page {bm.page}
+                            </span>
+                            <span aria-hidden="true" className="text-[#CCCCCC]">
+                              ·
+                            </span>
+                            <span>{item.category}</span>
+                            <span aria-hidden="true" className="text-[#CCCCCC]">
+                              ·
+                            </span>
+                            <span>Marked {updatedDate}</span>
+                          </div>
+
+                          {isEditing ? (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                onUpdatePdfBookmarkLabel?.(bm.id, editingPdfMarkLabel);
+                                setEditingPdfMarkId(null);
+                              }}
+                              className="flex items-center gap-2 pt-1 max-w-lg"
+                            >
+                              <input
+                                type="text"
+                                value={editingPdfMarkLabel}
+                                onChange={(e) => setEditingPdfMarkLabel(e.target.value)}
+                                maxLength={140}
+                                autoFocus
+                                placeholder="Add a short label for this page…"
+                                className="flex-1 min-w-0 px-2.5 py-1.5 text-sm bg-white border border-[#222222] rounded-[2px] focus:outline-none"
+                              />
+                              <button
+                                type="submit"
+                                className="px-3 py-1.5 bg-[#222222] text-white text-xs font-semibold rounded-[2px] cursor-pointer"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingPdfMarkId(null)}
+                                className="px-2 py-1.5 text-xs text-[#666666] hover:text-[#222222] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </form>
+                          ) : (
+                            <Link
+                              to={`${itemPath}?page=${bm.page}`}
+                              className="block group/pdfmark"
+                            >
+                              <h3 className="font-heading text-lg font-semibold text-[#222222] group-hover/pdfmark:text-[#8E7B55] leading-snug transition-colors">
+                                {bm.label
+                                  ? toCurlyQuotes(bm.label)
+                                  : `Bookmarked Page ${bm.page}`}
+                              </h3>
+                            </Link>
+                          )}
+
+                          <p className="text-xs text-[#666666]">
+                            In{' '}
+                            <Link
+                              to={itemPath}
+                              className="text-[#292929] hover:text-[#8E7B55] underline decoration-[#DFD5BC] underline-offset-4"
+                            >
+                              {toCurlyQuotes(item.title)}
+                            </Link>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPdfMarkId(bm.id);
+                              setEditingPdfMarkLabel(bm.label);
+                            }}
+                            className="inline-flex items-center justify-center gap-1 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 text-xs font-medium border border-[#E5E5E5] hover:border-[#222222] text-[#555555] hover:text-[#222222] bg-white rounded-[2px] transition-colors cursor-pointer"
+                            title="Edit page label"
+                          >
+                            <Pencil className="w-3.5 h-3.5 text-[#8E7B55]" />
+                            <span className="hidden sm:inline">Rename</span>
+                          </button>
+
+                          <Link
+                            to={`${itemPath}?page=${bm.page}`}
+                            className="inline-flex items-center justify-center gap-1 min-h-[36px] sm:min-h-0 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] bg-[#222222] hover:bg-[#333333] text-white rounded-[2px] transition-colors whitespace-nowrap"
+                          >
+                            <span>Open p. {bm.page}</span>
+                            <ArrowRight className="w-3 h-3 text-[#B2A07A]" />
+                          </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePdfMarkWithUndo(bm, item.title)}
+                            className="inline-flex items-center justify-center min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 p-1.5 text-[#888888] hover:text-red-700 hover:bg-red-50 rounded-[2px] transition-colors cursor-pointer"
+                            title="Remove page mark"
+                            aria-label={`Remove page ${bm.page} mark`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )
+            ) : filteredBookmarks.length === 0 ? (
               <div className="text-center py-14 bg-[#F8F8F8] border border-[#E5E5E5] rounded-[2px] px-6">
                 <p className="text-sm text-[#555555]">
                   No saved items match your current view or filters.
@@ -683,7 +896,7 @@ export function StudyBookmarksTab({
             ) : (
               /* Editorial Reading List View: Hairline-separated rows, zero nested card boxes */
               <div className="divide-y divide-[#E5E5E5] border-b border-[#E5E5E5]">
-                {filteredBookmarks.map(({ record, item, note, noteSnippet, isRead, progress }) => {
+                {filteredBookmarks.map(({ record, item, note, noteSnippet, isRead, progress, pageMarks }) => {
                   const itemPath = getItemPath(item);
                   const hasResume = Boolean(
                     progress && !progress.isFinished && progress.currentPage && progress.currentPage > 1
@@ -775,6 +988,31 @@ export function StudyBookmarksTab({
                             <span className="font-semibold text-[#8E7B55] mr-1.5">Note:</span>
                             <span className="line-clamp-2 italic">{noteSnippet}</span>
                           </button>
+                        )}
+
+                        {/* Direct Labeled PDF Page Bookmarks */}
+                        {pageMarks.length > 0 && (
+                          <div className="pt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+                            <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#8E7B55]">
+                              Marked Pages:
+                            </span>
+                            {pageMarks.map((pm) => (
+                              <Link
+                                key={pm.id}
+                                to={`${itemPath}?page=${pm.page}`}
+                                className="inline-flex items-baseline gap-1 text-[#222222] hover:text-[#8E7B55] underline decoration-[#DFD5BC] underline-offset-4 transition-colors tabular-nums"
+                              >
+                                <span className="font-mono font-semibold text-[11px] text-[#8E7B55]">
+                                  p. {pm.page}
+                                </span>
+                                {pm.label && (
+                                  <span className="truncate max-w-[200px]">
+                                    — {toCurlyQuotes(pm.label)}
+                                  </span>
+                                )}
+                              </Link>
+                            ))}
+                          </div>
                         )}
                       </div>
 

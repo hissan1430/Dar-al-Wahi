@@ -1,10 +1,20 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Check, Highlighter, MessageSquarePlus, Pencil, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  Highlighter,
+  MessageSquarePlus,
+  Pencil,
+  StickyNote,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type { ReaderTheme } from '../pages/Viewer';
 import { HighlightColor, PassageHighlight } from '../hooks/useHighlights';
+import { toCurlyQuotes } from '../utils/typography';
 
 interface SelectionContextInfo {
   text: string;
+  rect: DOMRect;
   rectTop: number;
   rectBottom: number;
   rectCenterX: number;
@@ -12,11 +22,14 @@ interface SelectionContextInfo {
   chapterId?: string;
   subchapterId?: string;
   sectionLabel?: string;
+  /** Non-null when the user's current selection sits inside or overlaps an existing highlight */
+  overlappingHighlightId?: string;
 }
 
 interface PassageHighlightToolbarProps {
   containerRef: React.RefObject<HTMLElement | null>;
   theme: ReaderTheme;
+  highlights: PassageHighlight[];
   onSaveHighlight: (payload: {
     excerpt: string;
     note?: string;
@@ -26,18 +39,95 @@ interface PassageHighlightToolbarProps {
     subchapterId?: string;
     sectionLabel?: string;
   }) => void;
+  onUpdateHighlight: (
+    id: string,
+    patch: Partial<Pick<PassageHighlight, 'note' | 'color'>>
+  ) => void;
+  onDeleteHighlight: (id: string) => void;
+  onOpenHighlightNote: (highlightId: string, anchorRect: DOMRect) => void;
 }
 
-const SWATCHES: { id: HighlightColor; label: string; dot: string }[] = [
-  { id: 'gold', label: 'Gold', dot: 'bg-[#C9A85C]' },
-  { id: 'sage', label: 'Sage', dot: 'bg-[#6F8F72]' },
-  { id: 'slate', label: 'Slate', dot: 'bg-[#64748B]' },
+const SWATCHES: { id: HighlightColor; label: string; dot: string; accentBorder: string }[] = [
+  { id: 'gold', label: 'Gold', dot: 'bg-[#C9A85C]', accentBorder: 'border-l-[#C9A85C]' },
+  { id: 'sage', label: 'Sage', dot: 'bg-[#6F8F72]', accentBorder: 'border-l-[#6F8F72]' },
+  { id: 'slate', label: 'Slate', dot: 'bg-[#64748B]', accentBorder: 'border-l-[#64748B]' },
 ];
+
+function normalizeQuick(raw: string): string {
+  return raw
+    .replace(/[\u2018\u2019\u02BC\u02BB]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Detects whether a browser selection range touches or sits inside an existing
+ * highlighted passage `<mark data-highlight-id="...">` inside `container`.
+ */
+function findOverlappingHighlightId(
+  range: Range,
+  selectedText: string,
+  container: HTMLElement,
+  highlights: PassageHighlight[]
+): string | undefined {
+  if (highlights.length === 0) return undefined;
+
+  const validIds = new Set(highlights.map((h) => h.id));
+
+  // 1. Direct DOM ancestor check (start/end endpoints inside a <mark>)
+  const checkNode = (node: Node | null): string | undefined => {
+    if (!node) return undefined;
+    const el = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node.parentElement;
+    const mark = el?.closest('mark[data-highlight-id]') as HTMLElement | null;
+    const id = mark?.getAttribute('data-highlight-id') || undefined;
+    return id && validIds.has(id) ? id : undefined;
+  };
+
+  const fromStart = checkNode(range.startContainer);
+  if (fromStart) return fromStart;
+  const fromEnd = checkNode(range.endContainer);
+  if (fromEnd) return fromEnd;
+  const fromCommon = checkNode(range.commonAncestorContainer);
+  if (fromCommon) return fromCommon;
+
+  // 2. Range intersection check across marks inside container
+  const marks = container.querySelectorAll<HTMLElement>('mark[data-highlight-id]');
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i];
+    try {
+      if (range.intersectsNode(m)) {
+        const id = m.getAttribute('data-highlight-id');
+        if (id && validIds.has(id)) return id;
+      }
+    } catch {
+      // ignore detached range edge cases
+    }
+  }
+
+  // 3. Normalized substring fallback (selection matches or sits strictly inside a saved excerpt)
+  const normSel = normalizeQuick(selectedText);
+  if (normSel.length >= 4) {
+    for (const hl of highlights) {
+      const normEx = normalizeQuick(hl.excerpt);
+      if (normEx === normSel || (normSel.length >= 8 && normEx.includes(normSel))) {
+        return hl.id;
+      }
+    }
+  }
+
+  return undefined;
+}
 
 export function PassageHighlightToolbar({
   containerRef,
   theme,
+  highlights,
   onSaveHighlight,
+  onUpdateHighlight,
+  onDeleteHighlight,
+  onOpenHighlightNote,
 }: PassageHighlightToolbarProps) {
   const isDark = theme === 'dark';
   const isSepia = theme === 'sepia';
@@ -46,9 +136,11 @@ export function PassageHighlightToolbar({
   const [selectedColor, setSelectedColor] = useState<HighlightColor>('gold');
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
-  const [justSaved, setJustSaved] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState<'saved' | 'removed' | null>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const isAddingNoteRef = useRef(false);
+  const highlightsRef = useRef(highlights);
+  highlightsRef.current = highlights;
 
   const openNoteComposer = () => {
     isAddingNoteRef.current = true;
@@ -64,7 +156,6 @@ export function PassageHighlightToolbar({
 
   useEffect(() => {
     const readCurrentSelection = () => {
-      // Never dismiss or overwrite while the user is composing a linked note
       if (isAddingNoteRef.current) return;
 
       const sel = window.getSelection();
@@ -88,13 +179,12 @@ export function PassageHighlightToolbar({
         return;
       }
 
-      // Ignore selections inside interactive controls or footnote drawers
       if (anchorEl.closest('input, textarea, button, #footnotes-dropdown')) {
         return;
       }
 
       const text = sel.toString().replace(/\s+/g, ' ').trim();
-      if (text.length < 4) {
+      if (text.length < 2) {
         setSelectionInfo(null);
         return;
       }
@@ -115,8 +205,16 @@ export function PassageHighlightToolbar({
         chapterEl?.getAttribute('data-section-label') ||
         undefined;
 
+      const overlappingHighlightId = findOverlappingHighlightId(
+        range,
+        text,
+        container,
+        highlightsRef.current
+      );
+
       setSelectionInfo({
         text: text.slice(0, 1200),
+        rect,
         rectTop: rect.top,
         rectBottom: rect.bottom,
         rectCenterX: rect.left + rect.width / 2,
@@ -124,12 +222,11 @@ export function PassageHighlightToolbar({
         chapterId: chapterEl?.getAttribute('data-chapter-id') || undefined,
         subchapterId: subEl?.getAttribute('data-subchapter-id') || undefined,
         sectionLabel,
+        overlappingHighlightId,
       });
     };
 
     const handleMouseUp = (e: MouseEvent | TouchEvent) => {
-      // Critical fix: clicking buttons inside the floating toolbar (e.g. "+ Note" or color swatches)
-      // must NOT trigger selection re-evaluation or dismiss the toolbar.
       if (e.target instanceof Node && toolbarRef.current?.contains(e.target)) {
         return;
       }
@@ -180,26 +277,46 @@ export function PassageHighlightToolbar({
     isAddingNoteRef.current = false;
     setIsAddingNote(false);
     setNoteDraft('');
-    setJustSaved(true);
+    setStatusFeedback('saved');
     window.setTimeout(() => {
-      setJustSaved(false);
+      setStatusFeedback(null);
       setSelectionInfo(null);
     }, 850);
   };
 
+  const commitRemoveExisting = (hlId: string) => {
+    onDeleteHighlight(hlId);
+    window.getSelection()?.removeAllRanges();
+    setStatusFeedback('removed');
+    window.setTimeout(() => {
+      setStatusFeedback(null);
+      setSelectionInfo(null);
+    }, 800);
+  };
+
   if (!selectionInfo) return null;
 
-  const boxWidth = isAddingNote ? Math.min(350, window.innerWidth - 24) : 284;
+  const overlappingHighlight = selectionInfo.overlappingHighlightId
+    ? highlights.find((h) => h.id === selectionInfo.overlappingHighlightId) ?? null
+    : null;
+
+  const boxWidth = isAddingNote
+    ? Math.min(370, window.innerWidth - 24)
+    : overlappingHighlight
+      ? 330
+      : 300;
   const clampedLeft = Math.max(
     12,
     Math.min(selectionInfo.rectCenterX - boxWidth / 2, window.innerWidth - boxWidth - 12)
   );
   const placeBelow = isAddingNote
-    ? selectionInfo.rectTop < 250 && window.innerHeight - selectionInfo.rectBottom > 210
+    ? selectionInfo.rectTop < 270 && window.innerHeight - selectionInfo.rectBottom > 220
     : selectionInfo.rectTop < 72;
   const computedTop = placeBelow
     ? Math.min(window.innerHeight - 24, selectionInfo.rectBottom + 10)
     : Math.max(64, selectionInfo.rectTop - 10);
+
+  const isSelectionArabic = /[\u0600-\u06FF]/.test(selectionInfo.text);
 
   return (
     <div
@@ -210,7 +327,7 @@ export function PassageHighlightToolbar({
         transform: placeBelow ? undefined : 'translateY(-100%)',
       }}
       className={`fixed z-50 rounded-[2px] border shadow-xl transition-all ${
-        isAddingNote ? 'w-[min(350px,calc(100vw-24px))] p-3.5 space-y-2.5' : 'px-2.5 py-1.5'
+        isAddingNote ? 'w-[min(370px,calc(100vw-24px))] p-3.5 space-y-2.5' : 'px-2.5 py-1.5'
       } ${
         isDark
           ? 'bg-[#1F2229] border-[#393D47] text-white'
@@ -219,20 +336,73 @@ export function PassageHighlightToolbar({
             : 'bg-[#222222] border-[#333333] text-white'
       }`}
       onMouseDown={(e) => {
-        // Keep text selection alive when clicking compact toolbar actions,
-        // while allowing full focus inside the note textarea.
         const target = e.target as HTMLElement;
         if (!target.closest('textarea, input')) {
           e.preventDefault();
         }
       }}
     >
-      {justSaved ? (
+      {statusFeedback ? (
         <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-[#C9B58C]">
           <Check className="w-3.5 h-3.5" />
-          <span>Highlighted &amp; Saved</span>
+          <span>{statusFeedback === 'removed' ? 'Highlight Removed' : 'Passage Highlighted'}</span>
+        </div>
+      ) : overlappingHighlight && !isAddingNote ? (
+        /* Existing Highlight Mode: Prevents nested single-word notes & gives 1-click Remove */
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 pr-2 border-r border-white/15">
+            {SWATCHES.map((sw) => (
+              <button
+                key={sw.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUpdateHighlight(overlappingHighlight.id, { color: sw.id });
+                  window.getSelection()?.removeAllRanges();
+                  setSelectionInfo(null);
+                }}
+                title={`Switch passage highlight to ${sw.label}`}
+                aria-label={`Switch passage highlight to ${sw.label}`}
+                className={`w-4 h-4 rounded-full ${sw.dot} cursor-pointer transition-transform ${
+                  overlappingHighlight.color === sw.id
+                    ? 'ring-2 ring-white scale-110'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
+              />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              const rect = selectionInfo.rect;
+              window.getSelection()?.removeAllRanges();
+              setSelectionInfo(null);
+              onOpenHighlightNote(overlappingHighlight.id, rect);
+            }}
+            className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-white hover:text-[#C9B58C] transition-colors cursor-pointer whitespace-nowrap"
+            title="View or edit the note attached to this full highlighted passage"
+          >
+            <StickyNote className="w-3.5 h-3.5 text-[#C9B58C]" />
+            <span>{overlappingHighlight.note.trim() ? 'Passage Note' : '+ Passage Note'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              commitRemoveExisting(overlappingHighlight.id);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-red-300 hover:text-red-200 border-l border-white/15 pl-2.5 transition-colors cursor-pointer whitespace-nowrap"
+            title="Remove this highlight"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Remove</span>
+          </button>
         </div>
       ) : !isAddingNote ? (
+        /* New Passage Selection Mode */
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 pr-2 border-r border-white/15">
             {SWATCHES.map((sw) => (
@@ -273,14 +443,15 @@ export function PassageHighlightToolbar({
             className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-white/90 hover:text-[#C9B58C] border-l border-white/15 pl-2.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
-            <span>+ Note</span>
+            <span>+ Passage Note</span>
           </button>
         </div>
       ) : (
+        /* Full-Passage Note Composer */
         <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#C9B58C]">
-              Save Highlight &amp; Linked Note
+              Note for Highlighted Passage
             </span>
             <button
               type="button"
@@ -291,9 +462,14 @@ export function PassageHighlightToolbar({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-xs italic text-white/75 line-clamp-2 border-b border-white/10 pb-2">
-            “{selectionInfo.text}”
-          </p>
+          <div
+            dir={isSelectionArabic ? 'rtl' : 'ltr'}
+            className={`max-h-24 overflow-y-auto px-2.5 py-2 bg-white/5 border-l-2 border-l-[#C9B58C] rounded-[2px] text-xs leading-relaxed text-white/85 ${
+              isSelectionArabic ? 'font-arabic text-base text-right' : 'font-serif italic'
+            }`}
+          >
+            {isSelectionArabic ? selectionInfo.text : `“${toCurlyQuotes(selectionInfo.text)}”`}
+          </div>
           <textarea
             value={noteDraft}
             onChange={(e) => setNoteDraft(e.target.value)}
@@ -305,8 +481,8 @@ export function PassageHighlightToolbar({
             }}
             rows={3}
             autoFocus
-            placeholder="Write a reflection tied to this passage…"
-            className="w-full p-2 text-xs bg-white/10 border border-white/20 rounded-[2px] text-white placeholder-white/50 focus:outline-none focus:border-[#C9B58C]"
+            placeholder="Write a reflection or benefit tied to this entire passage…"
+            className="w-full p-2.5 text-xs bg-white/10 border border-white/20 rounded-[2px] text-white placeholder-white/50 focus:outline-none focus:border-[#C9B58C]"
           />
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
@@ -335,7 +511,7 @@ export function PassageHighlightToolbar({
                 onClick={() => commitSave(noteDraft)}
                 className="px-3 py-1 bg-[#C9B58C] hover:bg-[#D8C7A4] text-[#16171A] text-xs font-semibold uppercase tracking-[0.07em] rounded-[2px] cursor-pointer"
               >
-                Save
+                Save Highlight
               </button>
             </div>
           </div>
@@ -349,19 +525,22 @@ interface HighlightDetailPopoverProps {
   highlight: PassageHighlight;
   anchorRect: DOMRect;
   theme: ReaderTheme;
+  initialEditing?: boolean;
   onUpdate: (id: string, patch: Partial<Pick<PassageHighlight, 'note' | 'color'>>) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
 }
 
 /**
- * Compact anchored popover shown when clicking any colored in-text highlight.
- * Allows reading/editing its linked note, changing highlight color, or removing it.
+ * Full-passage popover shown when clicking any part of a colored in-text highlight.
+ * Displays the entire highlighted passage, lets the reader switch color or remove
+ * the highlight in one click, and cleanly attaches/edits/clears a passage-level note.
  */
 export function HighlightDetailPopover({
   highlight,
   anchorRect,
   theme,
+  initialEditing = false,
   onUpdate,
   onDelete,
   onClose,
@@ -369,14 +548,14 @@ export function HighlightDetailPopover({
   const isDark = theme === 'dark';
   const isSepia = theme === 'sepia';
 
-  const [isEditing, setIsEditing] = useState(!highlight.note.trim());
+  const [isEditing, setIsEditing] = useState(initialEditing);
   const [noteDraft, setNoteDraft] = useState(highlight.note);
   const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setNoteDraft(highlight.note);
-    setIsEditing(!highlight.note.trim());
-  }, [highlight.id, highlight.note]);
+    setIsEditing(initialEditing);
+  }, [highlight.id, highlight.note, initialEditing]);
 
   useEffect(() => {
     const handlePointerDown = (e: MouseEvent) => {
@@ -396,14 +575,20 @@ export function HighlightDetailPopover({
     };
   }, [highlight.id, onClose]);
 
-  const popoverWidth = Math.min(350, window.innerWidth - 24);
+  const popoverWidth = Math.min(390, window.innerWidth - 24);
   const clampedLeft = Math.max(
     12,
-    Math.min(anchorRect.left + anchorRect.width / 2 - popoverWidth / 2, window.innerWidth - popoverWidth - 12)
+    Math.min(
+      anchorRect.left + anchorRect.width / 2 - popoverWidth / 2,
+      window.innerWidth - popoverWidth - 12
+    )
   );
   const spaceBelow = window.innerHeight - anchorRect.bottom;
-  const placement: 'above' | 'below' = spaceBelow < 230 && anchorRect.top > 230 ? 'above' : 'below';
-  const top = placement === 'below' ? anchorRect.bottom + 10 : anchorRect.top - 10;
+  const placement: 'above' | 'below' = spaceBelow < 280 && anchorRect.top > 280 ? 'above' : 'below';
+  const top =
+    placement === 'below'
+      ? Math.min(window.innerHeight - 24, anchorRect.bottom + 10)
+      : Math.max(76, anchorRect.top - 10);
 
   const borderClass = isDark
     ? 'border-[#333741]'
@@ -412,6 +597,10 @@ export function HighlightDetailPopover({
       : 'border-[#DCDCDC]';
   const mutedClass = isDark ? 'text-[#9DA3B0]' : isSepia ? 'text-[#6B5A45]' : 'text-[#666666]';
   const goldClass = isDark ? 'text-[#C9B58C]' : 'text-[#8E7B55]';
+
+  const activeSwatch = SWATCHES.find((s) => s.id === highlight.color) || SWATCHES[0];
+  const isArabic = /[\u0600-\u06FF]/.test(highlight.excerpt);
+  const hasNote = Boolean(highlight.note.trim());
 
   const handleSaveNote = () => {
     onUpdate(highlight.id, { note: noteDraft.trim() });
@@ -422,13 +611,13 @@ export function HighlightDetailPopover({
     <div
       ref={popoverRef}
       role="dialog"
-      aria-label="Highlight note and controls"
+      aria-label="Highlighted passage controls and note"
       style={{
         top: `${top}px`,
         left: `${clampedLeft}px`,
         transform: placement === 'above' ? 'translateY(-100%)' : undefined,
       }}
-      className={`fixed z-50 w-[min(350px,calc(100vw-24px))] rounded-[2px] border shadow-xl p-4 space-y-3 ${
+      className={`fixed z-50 w-[min(390px,calc(100vw-24px))] rounded-[2px] border shadow-xl p-4 space-y-3 ${
         isDark
           ? 'bg-[#1D1F25] border-[#393D47] text-[#EAEAEA]'
           : isSepia
@@ -436,11 +625,11 @@ export function HighlightDetailPopover({
             : 'bg-white border-[#D6D6D6] text-[#222222]'
       }`}
     >
-      {/* Top Bar: Color Switcher & Close */}
+      {/* Top Bar: Passage Label, Color Switcher & Instant Remove */}
       <div className={`flex items-center justify-between gap-2 pb-2.5 border-b ${borderClass}`}>
-        <div className="flex items-center gap-2">
-          <span className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${goldClass}`}>
-            Highlight
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`text-[11px] font-semibold uppercase tracking-[0.11em] ${goldClass}`}>
+            Highlighted Passage
           </span>
           <div className="flex items-center gap-1.5 pl-2 border-l border-current/15">
             {SWATCHES.map((sw) => (
@@ -448,7 +637,7 @@ export function HighlightDetailPopover({
                 key={sw.id}
                 type="button"
                 onClick={() => onUpdate(highlight.id, { color: sw.id })}
-                title={`Switch to ${sw.label}`}
+                title={`Switch highlight to ${sw.label}`}
                 aria-label={`Switch highlight color to ${sw.label}`}
                 className={`w-3.5 h-3.5 rounded-full ${sw.dot} cursor-pointer transition-transform ${
                   highlight.color === sw.id
@@ -462,24 +651,54 @@ export function HighlightDetailPopover({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close highlight popover"
-          className={`p-1 rounded-[2px] cursor-pointer ${mutedClass} hover:opacity-100`}
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              onDelete(highlight.id);
+              onClose();
+            }}
+            className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+              isDark
+                ? 'border-red-400/35 text-red-300 hover:bg-red-500/15'
+                : 'border-red-200 text-red-700 hover:bg-red-50'
+            }`}
+            title="Remove this highlight completely"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Remove</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close highlight popover"
+            className={`p-1 rounded-[2px] cursor-pointer ${mutedClass} hover:opacity-100`}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
-      {/* Excerpt Preview */}
-      <p className={`font-serif text-xs italic line-clamp-2 leading-relaxed ${mutedClass}`}>
-        “{highlight.excerpt}”
-      </p>
+      {/* Full Scrollable Highlighted Passage Preview */}
+      <div
+        dir={isArabic ? 'rtl' : 'ltr'}
+        className={`max-h-28 overflow-y-auto px-3 py-2 border-l-2 rounded-[2px] leading-relaxed ${activeSwatch.accentBorder} ${
+          isDark
+            ? 'bg-[#16171A] text-[#D7DBE3]'
+            : isSepia
+              ? 'bg-[#F3ECDC] text-[#3B2F21]'
+              : 'bg-[#F8F8F8] text-[#333333]'
+        } ${isArabic ? 'font-arabic text-lg text-right' : 'font-serif text-[13px] italic'}`}
+      >
+        {isArabic ? highlight.excerpt : `“${toCurlyQuotes(highlight.excerpt)}”`}
+      </div>
 
-      {/* Note Body or Editor */}
+      {/* Passage Note Section */}
       {isEditing ? (
         <div className="space-y-2">
+          <label className={`block text-[10.5px] font-semibold uppercase tracking-[0.1em] ${mutedClass}`}>
+            Passage Note
+          </label>
           <textarea
             value={noteDraft}
             onChange={(e) => setNoteDraft(e.target.value)}
@@ -491,7 +710,7 @@ export function HighlightDetailPopover({
             }}
             rows={3}
             autoFocus
-            placeholder="Write a personal note tied to this passage…"
+            placeholder="Write a personal note or benefit tied to this entire passage…"
             className={`w-full p-2.5 text-sm font-serif rounded-[2px] border focus:outline-none focus:border-[#B2A07A] ${
               isDark
                 ? 'bg-[#16171A] border-[#333741] text-white placeholder-[#7A808D]'
@@ -500,73 +719,87 @@ export function HighlightDetailPopover({
                   : 'bg-[#FAFAFA] border-[#DCDCDC] text-[#222222] placeholder-[#888888]'
             }`}
           />
-          <div className="flex items-center justify-end gap-2">
-            {highlight.note.trim() && (
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[11px] ${mutedClass}`}>Ctrl/⌘ + Enter to save</span>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setNoteDraft(highlight.note);
                   setIsEditing(false);
                 }}
-                className={`px-2.5 py-1 text-xs font-medium cursor-pointer ${mutedClass}`}
+                className={`px-2.5 py-1 text-xs font-medium cursor-pointer ${mutedClass} hover:underline`}
               >
                 Cancel
               </button>
-            )}
+              <button
+                type="button"
+                onClick={handleSaveNote}
+                className={`px-3 py-1 text-xs font-semibold uppercase tracking-[0.07em] rounded-[2px] cursor-pointer ${
+                  isDark
+                    ? 'bg-[#C9B58C] text-[#16171A] hover:bg-[#D8C7A4]'
+                    : 'bg-[#222222] text-white hover:bg-[#333333]'
+                }`}
+              >
+                Save Note
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : hasNote ? (
+        <div className="space-y-2">
+          <div
+            className={`p-3 rounded-[2px] border text-sm font-serif leading-relaxed whitespace-pre-wrap max-h-36 overflow-y-auto ${
+              isDark
+                ? 'bg-[#16171A] border-[#2E3138] text-[#E6E9EF]'
+                : isSepia
+                  ? 'bg-[#F5EFE0] border-[#DFD4BA] text-[#2A2118]'
+                  : 'bg-[#FAF9F6] border-[#E8E5DE] text-[#2A2A2A]'
+            }`}
+          >
+            {highlight.note}
+          </div>
+          <div className={`pt-1 flex items-center justify-between gap-2`}>
             <button
               type="button"
-              onClick={handleSaveNote}
-              className={`px-3 py-1 text-xs font-semibold uppercase tracking-[0.07em] rounded-[2px] cursor-pointer ${
-                isDark
-                  ? 'bg-[#C9B58C] text-[#16171A] hover:bg-[#D8C7A4]'
-                  : 'bg-[#222222] text-white hover:bg-[#333333]'
-              }`}
+              onClick={() => setIsEditing(true)}
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.07em] cursor-pointer ${goldClass} hover:underline`}
             >
-              Save Note
+              <Pencil className="w-3 h-3" />
+              <span>Edit Note</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdate(highlight.id, { note: '' })}
+              className={`text-xs font-medium cursor-pointer ${mutedClass} hover:underline`}
+            >
+              Clear Note
             </button>
           </div>
         </div>
       ) : (
-        <div
-          className={`p-3 rounded-[2px] border text-sm font-serif leading-relaxed whitespace-pre-wrap ${
-            isDark
-              ? 'bg-[#16171A] border-[#2E3138] text-[#E6E9EF]'
-              : isSepia
-                ? 'bg-[#F5EFE0] border-[#DFD4BA] text-[#2A2118]'
-                : 'bg-[#FAF9F6] border-[#E8E5DE] text-[#2A2A2A]'
-          }`}
-        >
-          {highlight.note}
-        </div>
-      )}
-
-      {/* Footer Controls */}
-      <div className={`pt-2 border-t flex items-center justify-between gap-2 ${borderClass}`}>
-        {!isEditing ? (
+        <div className="flex items-center justify-between gap-2 pt-0.5">
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.07em] cursor-pointer ${goldClass} hover:underline`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer ${
+              isDark
+                ? 'border-[#393D47] bg-[#16171A] text-[#C9B58C] hover:border-[#C9B58C]'
+                : isSepia
+                  ? 'border-[#D8CBB0] bg-[#F3ECDC] text-[#2A2118] hover:border-[#8E7B55]'
+                  : 'border-[#DCDCDC] bg-[#FAF9F6] text-[#222222] hover:border-[#222222]'
+            }`}
           >
-            <Pencil className="w-3 h-3" />
-            <span>Edit Note</span>
+            <MessageSquarePlus className="w-3.5 h-3.5 text-[#8E7B55]" />
+            <span>Add Note to Passage</span>
           </button>
-        ) : (
-          <span className={`text-[11px] ${mutedClass}`}>Ctrl/⌘ + Enter to save</span>
-        )}
-
-        <button
-          type="button"
-          onClick={() => {
-            onDelete(highlight.id);
-            onClose();
-          }}
-          className="inline-flex items-center gap-1 text-xs font-medium text-red-700 dark:text-red-400 hover:underline cursor-pointer"
-        >
-          <Trash2 className="w-3 h-3" />
-          <span>Remove</span>
-        </button>
-      </div>
+          {highlight.sectionLabel && (
+            <span className={`text-[11px] truncate max-w-[160px] ${mutedClass}`}>
+              {highlight.sectionLabel}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -590,7 +823,6 @@ export function scrollToSavedHighlightMark(
     marks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
     marks.forEach((m) => {
       m.classList.remove('passage-mark-pulse');
-      // Force reflow so repeat jumps re-trigger animation cleanly
       void m.offsetWidth;
       m.classList.add('passage-mark-pulse');
     });
