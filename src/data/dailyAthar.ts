@@ -6,6 +6,7 @@ export interface DailyAthar {
   englishText: string;
   source: string;
   category: string;
+  note?: string;
 }
 
 /**
@@ -282,7 +283,8 @@ export const DAILY_ATHAR_LIST: DailyAthar[] = [
     arabicText:
       'إِنَّ الخَوَارِجَ اخْتَلَفُوا فِي الِاسْمِ وَاجْتَمَعُوا عَلَى السَّيْفِ.',
     englishText:
-      'Indeed, the Khawārij differed in their names, yet they united upon the sword. (Narrated by Sallām ibn Abī Muṭīʿ, who noted Ayyūb applied this to the sects of innovation.)',
+      'Indeed, the Khawārij differed in their names, yet they united upon the sword.',
+    note: 'Narrated by Sallām ibn Abī Muṭīʿ, who noted that Ayyūb applied this to **all** of the sects of innovation.',
     source:
       'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah by al-Lālakāʾī (ed. al-Ghāmidī, vol. 1, p. 162, no. 290) & ash-Sharīʿah by al-Ājurrī',
     category: 'Unity of Deviant Sects Upon Strife',
@@ -477,17 +479,6 @@ export const DAILY_ATHAR_LIST: DailyAthar[] = [
     source:
       'Sharḥ Uṣūl Iʿtiqād Ahl as-Sunnah by al-Lālakāʾī (ed. al-Ghāmidī, vol. 1, p. 137, no. 263), al-Ibānah al-Kubrā by Ibn Baṭṭah (vol. 2, p. 460, no. 440), & Ḥilyat al-Awliyāʾ by Abū Nuʿaym (vol. 8, p. 103)',
     category: 'Allegiance to the Sunnah',
-  },
-  {
-    id: 'athar-40',
-    speaker: 'Al-Ḥasan ibn Ṣāliḥ',
-    speakerTitle: 'Jurist and Ascetic of Kūfah (d. 169H)',
-    arabicText:
-      'إِنَّ الشَّيْطَانَ لَيَفْتَحُ لِلْعَبْدِ تِسْعَةً وَتِسْعِينَ بَابًا مِنَ الخَيْرِ، يُرِيدُ بِهِ بَابًا وَاحِدًا مِنَ الشَّرِّ.',
-    englishText:
-      'Indeed, Shayṭān opens ninety-nine doors of apparent good for a servant, intending thereby to lead him to a single door of evil.',
-    source: 'Talbīs Iblīs by Ibn al-Jawzī (p. 37, Chapter 4)',
-    category: 'Discerning the Traps of Shayṭān',
   },
   {
     id: 'athar-41',

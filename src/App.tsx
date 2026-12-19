@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ReadingModeProvider } from './context/ReadingModeContext';
@@ -16,6 +17,8 @@ import { Glossary } from './pages/Glossary';
 import { Scholars } from './pages/Scholars';
 import { Sources } from './pages/Sources';
 import { StudyTracks } from './pages/StudyTracks';
+
+const CreatorStudio = lazy(() => import('./pages/CreatorStudio'));
 
 export default function App() {
   return (
@@ -43,6 +46,20 @@ export default function App() {
             <Route path="/bookmarks" element={<Bookmarks />} />
             <Route path="/notes" element={<Notes />} />
             <Route path="/glossary" element={<Glossary />} />
+            <Route
+              path="/creator-studio"
+              element={
+                <Suspense
+                  fallback={
+                    <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center font-sans text-xs uppercase tracking-[0.14em] text-[#6B645A]">
+                      Loading Studio…
+                    </div>
+                  }
+                >
+                  <CreatorStudio />
+                </Suspense>
+              }
+            />
             <Route path="*" element={<Home />} />
           </Routes>
         </Layout>

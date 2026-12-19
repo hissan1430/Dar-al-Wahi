@@ -15,12 +15,21 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const { isReadingMode, toggleReadingMode } = useReadingMode();
   const location = useLocation();
+  const isCreatorStudio = location.pathname.startsWith('/creator-studio');
   const isFullBleedPage =
     location.pathname === '/' ||
     isPublicationPathname(location.pathname) ||
     location.pathname === '/study' ||
     location.pathname === '/bookmarks' ||
     location.pathname === '/notes';
+
+  if (isCreatorStudio) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F4] text-[#292929] selection:bg-[#B2A07A]/30 selection:text-[#222222]">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#292929] selection:bg-[#B2A07A]/30 selection:text-[#222222] pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">

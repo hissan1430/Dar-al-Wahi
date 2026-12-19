@@ -7,6 +7,20 @@ import { toCurlyQuotes } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getAtharIndexLinks } from '../utils/archiveIndex';
 
+function renderAtharNote(text: string) {
+  const parts = toCurlyQuotes(text).split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={idx} className="font-semibold text-[#292929]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function DailyAtharCard() {
   const athar = getDailyAthar();
   const todayFormatted = formatAtharDate();
@@ -39,7 +53,8 @@ export function DailyAtharCard() {
   };
 
   const handleCopy = () => {
-    const formatted = `${athar.arabicText}\n\n“${athar.englishText}”\n\n— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}\nReference: ${athar.source}\n\n[Dār al-Waḥī]`;
+    const noteLine = athar.note ? `\nNote: ${athar.note.replace(/\*\*/g, '')}` : '';
+    const formatted = `${athar.arabicText}\n\n“${athar.englishText}”\n\n— ${athar.speaker}${athar.speakerTitle ? ` (${athar.speakerTitle})` : ''}\nReference: ${athar.source}${noteLine}\n\n[Dār al-Waḥī]`;
     void copyTextToClipboard(formatted);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
@@ -200,6 +215,14 @@ export function DailyAtharCard() {
                   </Link>
                 )}
               </div>
+              {athar.note && (
+                <p className="text-[11px] text-[#666666] leading-[1.55] pt-1.5">
+                  <span className="font-semibold uppercase tracking-[0.08em] text-[#8E7B55] mr-1.5">
+                    Note:
+                  </span>
+                  {renderAtharNote(athar.note)}
+                </p>
+              )}
             </div>
           </div>
         </div>

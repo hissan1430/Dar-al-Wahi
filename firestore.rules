@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isCreatorOwner() {
+      return isVerifiedEmail() && request.auth.token.email == 'kulfiboi99@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints (Synchronized with firebase-blueprint.json) ---
+    function isValidCreatorStatus(data, docId) {
+      return data.keys().hasAll(['ownerId', 'itemKey', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'itemKey', 'status', 'tiktokHook', 'postedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.itemKey)
+        && data.itemKey == docId
+        && data.status is string
+        && data.status.size() <= 20
+        && data.status in ['unposted', 'queued', 'posted']
+        && isOptionalString(data, 'tiktokHook', 400)
+        && isOptionalString(data, 'postedAt', 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCreatorDraft(data) {
+      return data.keys().hasAll(['ownerId', 'speaker', 'englishText', 'source', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId',
+          'speaker',
+          'speakerTitle',
+          'category',
+          'arabicText',
+          'englishText',
+          'source',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.speaker is string && data.speaker.size() >= 1 && data.speaker.size() <= 160
+        && isOptionalString(data, 'speakerTitle', 200)
+        && isOptionalString(data, 'category', 80)
+        && isOptionalString(data, 'arabicText', 4000)
+        && data.englishText is string && data.englishText.size() >= 1 && data.englishText.size() <= 6000
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 400
+        && isOptionalString(data, 'note', 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: creator_statuses ---
+    match /creator_statuses/{itemKey} {
+      allow get: if isCreatorOwner()
+        && isValidId(itemKey)
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isCreatorOwner()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isCreatorOwner()
+        && isValidId(itemKey)
+        && isValidCreatorStatus(incoming(), itemKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isCreatorOwner()
+        && isValidId(itemKey)
+        && isValidCreatorStatus(incoming(), itemKey)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().itemKey == existing().itemKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update posting status & optional postedAt timestamp
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'postedAt', 'updatedAt'])
+          ||
+          // Action: Update TikTok caption hook
+          incoming().diff(existing()).affectedKeys().hasOnly(['tiktokHook', 'updatedAt'])
+          ||
+          // Action: Update status, postedAt, and hook together
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'postedAt', 'tiktokHook', 'updatedAt'])
+        );
+
+      allow delete: if isCreatorOwner()
+        && isValidId(itemKey)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: creator_drafts ---
+    match /creator_drafts/{draftId} {
+      allow get: if isCreatorOwner()
+        && isValidId(draftId)
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isCreatorOwner()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isCreatorOwner()
+        && isValidId(draftId)
+        && isValidCreatorDraft(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isCreatorOwner()
+        && isValidId(draftId)
+        && isValidCreatorDraft(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit custom athar draft fields
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'speaker',
+            'speakerTitle',
+            'category',
+            'arabicText',
+            'englishText',
+            'source',
+            'note',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isCreatorOwner()
+        && isValidId(draftId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

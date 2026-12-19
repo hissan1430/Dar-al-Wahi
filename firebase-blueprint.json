@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "CreatorStatus": {
+      "title": "CreatorStatus",
+      "description": "Tracks TikTok posting status and optional caption hook for a built-in athar, archive quote, or custom draft in the private Dār al-Waḥī Creator Studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the studio owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemKey": {
+          "type": "string",
+          "description": "Canonical identifier matching the document ID (e.g. athar-01, quote-9, or draft-<id>).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current TikTok publishing stage.",
+          "enum": ["unposted", "queued", "posted"],
+          "maxLength": 20
+        },
+        "tiktokHook": {
+          "type": "string",
+          "description": "Optional custom opening hook line prepended when copying the TikTok caption.",
+          "maxLength": 400
+        },
+        "postedAt": {
+          "type": "string",
+          "description": "Optional ISO-8601 timestamp recording when the item was marked posted (empty string when cleared).",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this status record was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this status record was last updated."
+        }
+      },
+      "required": ["ownerId", "itemKey", "status", "createdAt", "updatedAt"]
+    },
+    "CreatorDraft": {
+      "title": "CreatorDraft",
+      "description": "Private custom athar composed by the studio owner for TikTok card generation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the studio owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "speaker": {
+          "type": "string",
+          "description": "Primary speaker or narrator attribution in English.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "speakerTitle": {
+          "type": "string",
+          "description": "Optional scholar title or death year subline.",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional topical kicker label shown at the top of the card.",
+          "maxLength": 80
+        },
+        "arabicText": {
+          "type": "string",
+          "description": "Optional Arabic matn of the narration.",
+          "maxLength": 4000
+        },
+        "englishText": {
+          "type": "string",
+          "description": "English translation text of the narration.",
+          "minLength": 1,
+          "maxLength": 6000
+        },
+        "source": {
+          "type": "string",
+          "description": "Book title and exact Shamela volume, page, and narration reference.",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional concise scholarly note.",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this draft was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this draft was last updated."
+        }
+      },
+      "required": ["ownerId", "speaker", "englishText", "source", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/creator_statuses/{itemKey}": {
+      "schema": { "$ref": "#/entities/CreatorStatus" },
+      "description": "Owner-only posting status and caption hook records keyed by canonical item ID."
+    },
+    "/creator_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/CreatorDraft" },
+      "description": "Owner-only private custom athar drafts synced across desktop and mobile."
+    }
+  }
+}
