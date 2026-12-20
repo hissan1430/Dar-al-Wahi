@@ -58,7 +58,6 @@ import {
 } from '../components/PassageHighlightTools';
 import { RelatedEntriesSection } from '../components/RelatedEntriesSection';
 import { ReaderFloatingNav } from '../components/ReaderFloatingNav';
-import { ReaderTrackBar } from '../components/ReaderTrackBar';
 import { applyHighlightsToHtml, findHighlightRangesInText } from '../utils/highlightText';
 import { toCurlyQuotes, toCurlyHtml } from '../utils/typography';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -2486,13 +2485,6 @@ export function Viewer() {
                 <p className="text-sm mt-1">Preview is being prepared.</p>
               </div>
             )}
-
-            {/* Continuous Study Track Progression Bar */}
-            <ReaderTrackBar
-              documentId={item.id}
-              trackSlugParam={searchParams.get('track')}
-              theme={theme}
-            />
 
             {/* Related Entries & Archive Cross-References */}
             <RelatedEntriesSection item={item} theme={theme} />

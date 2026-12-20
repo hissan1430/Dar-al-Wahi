@@ -7,12 +7,11 @@ import { ContinueReadingBanner } from '../components/ContinueReadingBanner';
 import { PdfCoverPreview } from '../components/PdfCoverPreview';
 import { Logo } from '../components/Logo';
 import { useReadingStats } from '../hooks/useReadingStats';
-import { BookOpen, Clock, TrendingUp, ArrowRight, Users, BookMarked, Compass } from 'lucide-react';
+import { BookOpen, Clock, TrendingUp, ArrowRight, Users, BookMarked } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toCurlyQuotes } from '../utils/typography';
 import { getItemPath } from '../utils/slugs';
 import { getIndexedClassicalBooks, getIndexedScholars } from '../utils/archiveIndex';
-import { STUDY_TRACKS } from '../data/studyTracks';
 
 type ActiveType = 'all' | ContentType | 'overview';
 type TranslatorFilter = 'all' | 'Abu_Talhah' | 'Abu_Mundhir';
@@ -151,7 +150,7 @@ export function Home() {
           <DailyAtharCard />
 
           {/* Archival Exploration Strip */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
             <Link
               to="/scholars"
               className="group bg-[#F8F8F8] hover:bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition-colors"
@@ -202,33 +201,6 @@ export function Home() {
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#222222] group-hover:text-[#8E7B55]">
                 <span>Browse Sources</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </Link>
-
-            <Link
-              to="/tracks"
-              className="group bg-[#F8F8F8] hover:bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] p-4 sm:p-5 flex flex-col justify-between gap-3 transition-colors"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E7B55]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5" />
-                    <span>Guided Reading</span>
-                  </span>
-                  <span className="tabular-nums text-[#666666]">
-                    {STUDY_TRACKS.length} Tracks
-                  </span>
-                </div>
-                <h3 className="font-heading text-lg font-semibold text-[#222222] group-hover:text-[#8E7B55] transition-colors">
-                  Curated Study Tracks
-                </h3>
-                <p className="text-xs text-[#666666] leading-relaxed">
-                  Follow structured sequences uniting glossary foundations, treatises, and primary āthār.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#222222] group-hover:text-[#8E7B55]">
-                <span>Start Studying</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
             </Link>

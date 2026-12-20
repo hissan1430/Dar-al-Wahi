@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { lazy, Suspense } from 'react';
+import { ComponentType, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { CreatorStudioErrorBoundary } from './components/CreatorStudioErrorBoundary';
 import { ReadingModeProvider } from './context/ReadingModeContext';
 import { Home } from './pages/Home';
 import { Search } from './pages/Search';
@@ -16,9 +17,21 @@ import { StudyHub } from './pages/StudyHub';
 import { Glossary } from './pages/Glossary';
 import { Scholars } from './pages/Scholars';
 import { Sources } from './pages/Sources';
-import { StudyTracks } from './pages/StudyTracks';
 
-const CreatorStudio = lazy(() => import('./pages/CreatorStudio'));
+function lazyWithRetry<T extends ComponentType<unknown>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return await importer();
+    }
+  });
+}
+
+const CreatorStudio = lazyWithRetry(() => import('./pages/CreatorStudio'));
 
 export default function App() {
   return (
@@ -32,8 +45,6 @@ export default function App() {
             <Route path="/scholars/:slug" element={<Scholars />} />
             <Route path="/sources" element={<Sources />} />
             <Route path="/sources/:slug" element={<Sources />} />
-            <Route path="/tracks" element={<StudyTracks />} />
-            <Route path="/tracks/:slug" element={<StudyTracks />} />
             <Route path="/quote/:slug" element={<Viewer />} />
             <Route path="/article/:slug" element={<Viewer />} />
             <Route path="/poem/:slug" element={<Viewer />} />
@@ -49,15 +60,17 @@ export default function App() {
             <Route
               path="/creator-studio"
               element={
-                <Suspense
-                  fallback={
-                    <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center font-sans text-xs uppercase tracking-[0.14em] text-[#6B645A]">
-                      Loading Studio…
-                    </div>
-                  }
-                >
-                  <CreatorStudio />
-                </Suspense>
+                <CreatorStudioErrorBoundary>
+                  <Suspense
+                    fallback={
+                      <div className="min-h-screen bg-[#FAF8F4] flex items-center justify-center font-sans text-xs uppercase tracking-[0.14em] text-[#6B645A]">
+                        Loading Studio…
+                      </div>
+                    }
+                  >
+                    <CreatorStudio />
+                  </Suspense>
+                </CreatorStudioErrorBoundary>
               }
             />
             <Route path="*" element={<Home />} />

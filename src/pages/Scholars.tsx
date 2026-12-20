@@ -307,15 +307,15 @@ export function Scholars() {
           </Link>
 
           <Link
-            to="/tracks"
+            to="/glossary"
             className="group bg-[#F8F8F8] hover:bg-white border border-[#E5E5E5] hover:border-[#222222] rounded-[2px] p-5 flex items-center justify-between gap-4 transition-colors"
           >
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E7B55]">
-                Guided Reading
+                Reference Lexicon
               </p>
               <p className="font-heading text-lg font-semibold text-[#222222] mt-1">
-                Explore Curated Study Tracks
+                Explore Glossary of Terms
               </p>
             </div>
             <ArrowRight className="w-4 h-4 text-[#8E7B55] group-hover:translate-x-0.5 transition-transform shrink-0" />

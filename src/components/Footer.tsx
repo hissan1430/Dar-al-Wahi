@@ -61,11 +61,6 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/tracks" className="text-white/75 hover:text-white transition-colors">
-                  Study Tracks
-                </Link>
-              </li>
-              <li>
                 <Link to="/glossary" className="text-white/75 hover:text-white transition-colors">
                   Glossary
                 </Link>

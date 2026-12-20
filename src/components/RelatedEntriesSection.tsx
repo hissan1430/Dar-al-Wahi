@@ -110,13 +110,6 @@ export function RelatedEntriesSection({ item, theme }: RelatedEntriesSectionProp
                 Related Entries in the Archive
               </h2>
             </div>
-            <Link
-              to="/tracks"
-              className={`inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.08em] hover:underline shrink-0 ${goldClass}`}
-            >
-              <span>Study Tracks</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

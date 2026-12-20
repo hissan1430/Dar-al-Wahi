@@ -55,6 +55,7 @@ export const CATEGORIES = [
   "al-Sunnah",
   "Uṣool",
   "Ḥadīth",
+  "Tafsīr",
   "Heart-Softeners",
   "Miscellaneous"
 ];
@@ -3361,5 +3362,18 @@ al-Firabrī⁸ said: ʿAbbās narrated to us, he said: Qutaybah narrated to us, 
     imageUrl: "/assets/aistudio/six_imams_cover.jpg",
     structuredArticle: SIX_IMAMS_ARTICLE,
     englishText: extractStructuredArticlePlainText(SIX_IMAMS_ARTICLE)
+  },
+  {
+    id: "48",
+    translator: "Abu_Talhah",
+    author: "Imām ʿAbd ar-Raḥmān ibn Abī Ḥātim ar-Rāzī (d. 327H)",
+    category: "Tafsīr",
+    type: "pdf",
+    title: "Tafsīr of Sūrah al-Fātiḥah — Imām Ibn Abī Ḥātim",
+    summary: "An annotated translation of the commentary on Sūrah al-Fātiḥah from the classical narration-based exegesis Tafsīr al-Qurʾān al-ʿAẓīm by Imām Ibn Abī Ḥātim ar-Rāzī (d. 327H), compiling 42 chained narrations from the Companions and Tābiʿīn—including Ibn ʿAbbās, ʿAlī ibn Abī Ṭālib, Abū al-ʿĀliyah, Mujāhid, Qatādah, and al-Ḥasan—with grading footnotes from Ibn Kathīr, al-Ḥākim, and al-Tirmidhī.",
+    citation: "Tafsīr al-Qurʾān al-ʿAẓīm by Imām Ibn Abī Ḥātim ar-Rāzī (d. 327H) — Sūrah al-Fātiḥah (42 narrations)",
+    source: "Tafsīr Imām Ibn Abī Ḥātim",
+    pdfUrl: "/assets/aistudio/Tafsir_Surah_al-Fatihah_9eb35e7b.pdf",
+    dateAdded: "2026-12-20"
   }
 ];

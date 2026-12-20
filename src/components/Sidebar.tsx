@@ -1,4 +1,4 @@
-import { X, Bookmark, Library, ChevronDown, Users, Layers, Newspaper, PlayCircle, Headphones, Download, Quote, BookOpen, PenTool, BookMarked, Compass, Highlighter } from 'lucide-react';
+import { X, Bookmark, Library, ChevronDown, Users, Layers, Newspaper, PlayCircle, Headphones, Download, Quote, BookOpen, PenTool, BookMarked, Highlighter } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useBookmarks } from '../hooks/useBookmarks';
@@ -183,11 +183,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </ul>
           </div>
 
-          {/* ARCHIVE INDEXES & GUIDED READING */}
+          {/* ARCHIVE INDEXES */}
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold text-[#666666] tracking-[0.12em] uppercase mb-3 pb-2 border-b border-[#E5E5E5]">
               <BookMarked className="w-3.5 h-3.5 text-[#8E7B55]" />
-              <span>Indexes &amp; Tracks</span>
+              <span>Archive Indexes</span>
             </div>
             <ul className="space-y-1.5 text-sm text-[#292929]">
               <li>
@@ -208,16 +208,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                 >
                   <BookMarked className="w-3.5 h-3.5 text-[#666666]" />
                   <span>Source &amp; Book Index</span>
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/tracks"
-                  onClick={onClose}
-                  className="hover:text-[#8E7B55] transition-colors flex items-center gap-2 py-1.5"
-                >
-                  <Compass className="w-3.5 h-3.5 text-[#666666]" />
-                  <span>Curated Study Tracks</span>
                 </Link>
               </li>
               <li>
@@ -407,7 +397,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               }`}
             >
               <ul className="space-y-1 text-sm text-[#292929] overflow-hidden">
-                {['ʿAqīdah', 'al-Sunnah', 'Uṣool', 'Ḥadīth', 'Heart-Softeners'].map((cat) => (
+                {['ʿAqīdah', 'al-Sunnah', 'Uṣool', 'Ḥadīth', 'Tafsīr', 'Heart-Softeners'].map((cat) => (
                   <li key={cat}>
                     <button
                       onClick={() => handleCategoryNav(cat)}

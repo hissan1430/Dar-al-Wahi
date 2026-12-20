@@ -189,6 +189,13 @@ const MOCK_DATA = [
     speaker: "Ibrāhīm ibn ʾAdham",
     author: "al-Aṣbahānī (Siyar al-Salaf al-Ṣālihīn)",
     summary: "Ibrāhīm ibn ʾAdham advises a man during Ṭawāf that one does not reach the rank of the righteous until passing six penalties: closing the doors of blessings, honour, rest, sleep, wealth, and distant-hope, and opening hardship, humiliation, struggle, sleeplessness, poverty, and preparation for death."
+  },
+  {
+    id: "48",
+    title: "Tafsīr of Sūrah al-Fātiḥah — Imām Ibn Abī Ḥātim",
+    category: "Tafsīr",
+    author: "Imām ʿAbd ar-Raḥmān ibn Abī Ḥātim ar-Rāzī (d. 327H)",
+    summary: "An annotated translation by Abū Ṭalḥah al-ʾAfġhānī of the commentary on Sūrah al-Fātiḥah from Tafsīr Imām Ibn Abī Ḥātim, gathering 42 chained narrations from Ibn ʿAbbās, ʿAlī ibn Abī Ṭālib, Abū al-ʿĀliyah, Mujāhid, Qatādah, and al-Ḥasan with grading notes from Ibn Kathīr, al-Ḥākim, and al-Tirmidhī."
   }
 ];
 
