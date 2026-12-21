@@ -13,20 +13,22 @@ import {
 } from 'lucide-react';
 import {
   CARD_FORMATS,
-  CARD_PALETTES,
   CARD_TEMPLATES,
   CardFormatId,
   CardLanguageMode,
   CardPaletteId,
   CardTemplateId,
+  CardTextureMode,
   PrintCardDocument,
   PrintCardOptions,
   RenderLayoutMeta,
   copyCanvasToClipboard,
   downloadCanvasAsPng,
   downloadCarouselAsZip,
+  formatFileSize,
   renderPrintCard,
 } from '../utils/printCardEngine';
+import { CardPalettePicker } from './CardPalettePicker';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { buildTikTokCaption } from '../utils/tiktokCaption';
 import { CREATOR_LIMITS, PostingStatus } from '../services/creatorStudioService';
@@ -63,13 +65,6 @@ const PRIMARY_TIKTOK_FORMATS: CardFormatId[] = [
   'auto',
 ];
 const EXTRA_FORMATS: CardFormatId[] = ['carousel_square', 'square', 'landscape'];
-const PALETTE_ORDER: CardPaletteId[] = [
-  'twilight_slate',
-  'burgundy_haze',
-  'midnight_amber',
-  'obsidian',
-  'ivory',
-];
 
 function formatPostedDate(iso: string): string {
   if (!iso) return '';
@@ -104,12 +99,15 @@ export function CreatorCardCanvasDesk({
 
   // Preserve TikTok-first presets across item switches for rapid batch production
   const [palette, setPalette] = useState<CardPaletteId>('twilight_slate');
+  const [texture, setTexture] = useState<CardTextureMode>('subtle');
   const [template, setTemplate] = useState<CardTemplateId>('editorial');
   const [format, setFormat] = useState<CardFormatId>('story');
   const [languageMode, setLanguageMode] = useState<CardLanguageMode>(
     hasBothLanguages ? 'bilingual' : hasEnglish ? 'english' : 'arabic'
   );
   const [includeImage, setIncludeImage] = useState<boolean>(false);
+  const [showKicker, setShowKicker] = useState<boolean>(true);
+  const [showAttribution, setShowAttribution] = useState<boolean>(true);
   const [showExtraFormats, setShowExtraFormats] = useState(false);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
@@ -125,12 +123,12 @@ export function CreatorCardCanvasDesk({
   const [layoutMeta, setLayoutMeta] = useState<RenderLayoutMeta>({
     didClamp: false,
     fontScale: 1,
-    width: 1080,
-    height: 1920,
+    width: 2160,
+    height: 3840,
     slideCount: 1,
     activeSlideIndex: 0,
   });
-  const [downloadDone, setDownloadDone] = useState(false);
+  const [downloadDone, setDownloadDone] = useState<string | null>(null);
   const [copiedImage, setCopiedImage] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -191,6 +189,9 @@ export function CreatorCardCanvasDesk({
         format,
         languageMode,
         includeImage: hasManuscriptImage && includeImage,
+        texture,
+        showKicker,
+        showAttribution,
       };
       renderPrintCard(cardDoc, opts, canvasRef.current, activeSlideIndex)
         .then(({ meta }) => {
@@ -213,10 +214,13 @@ export function CreatorCardCanvasDesk({
   }, [
     cardDoc,
     palette,
+    texture,
     template,
     format,
     languageMode,
     includeImage,
+    showKicker,
+    showAttribution,
     hasManuscriptImage,
     activeSlideIndex,
     item.isUnsavedComposer,
@@ -257,6 +261,9 @@ export function CreatorCardCanvasDesk({
     format,
     languageMode,
     includeImage: hasManuscriptImage && includeImage,
+    texture,
+    showKicker,
+    showAttribution,
   };
 
   const handleDownloadSingle = async () => {
@@ -268,12 +275,13 @@ export function CreatorCardCanvasDesk({
     const slidePart = activeFormatCfg.isCarousel
       ? `-slide-${activeSlideIndex + 1}-of-${layoutMeta.slideCount}`
       : '';
-    const filename = `daralwahi-${cleanPrefix}-${format}${slidePart}.png`;
+    const filename = `daralwahi-${cleanPrefix}-${format}${slidePart}`;
     const result = await downloadCanvasAsPng(canvasRef.current, filename);
     if (result.success) {
-      setDownloadDone(true);
-      onNotify(`Saved ${filename}`);
-      window.setTimeout(() => setDownloadDone(false), 2400);
+      const sizeStr = result.sizeBytes ? ` · ${formatFileSize(result.sizeBytes)}` : '';
+      setDownloadDone(`4K HD Saved${sizeStr}`);
+      onNotify(`Saved 4K HD card${sizeStr}`);
+      window.setTimeout(() => setDownloadDone(null), 2800);
     } else {
       onNotify('Could not start download. Long-press or right-click the card image to save.');
     }
@@ -288,9 +296,10 @@ export function CreatorCardCanvasDesk({
         `daralwahi-${item.filenamePrefix}`
       );
       if (res.success) {
-        setDownloadDone(true);
-        onNotify(`Saved ${layoutMeta.slideCount} TikTok slides (.zip)`);
-        window.setTimeout(() => setDownloadDone(false), 2600);
+        const sizeStr = res.totalBytes ? ` · ${formatFileSize(res.totalBytes)}` : '';
+        setDownloadDone(`${layoutMeta.slideCount} 4K Slides Saved${sizeStr}`);
+        onNotify(`Saved ${layoutMeta.slideCount} 4K TikTok slides${sizeStr}`);
+        window.setTimeout(() => setDownloadDone(null), 3000);
       } else {
         onNotify('Could not package slides. Try downloading slides individually.');
       }
@@ -399,8 +408,6 @@ export function CreatorCardCanvasDesk({
         >
           <canvas
             ref={canvasRef}
-            width={layoutMeta.width}
-            height={layoutMeta.height}
             className={
               isTallAutoSheet
                 ? 'block w-full max-w-[400px] h-auto border border-[#CFC8BC] bg-[#0B1224]'
@@ -468,11 +475,11 @@ export function CreatorCardCanvasDesk({
               {status === 'posted' && postedAt
                 ? `Marked posted on ${formatPostedDate(postedAt)}`
                 : activeFormatCfg.isCarousel
-                  ? `Slide ${activeSlideIndex + 1} of ${layoutMeta.slideCount} · Full-res TikTok Carousel`
-                  : 'Exact 1:1 PNG preview · Ready for TikTok'}
+                  ? `Slide ${activeSlideIndex + 1} of ${layoutMeta.slideCount} · 4K HD compact TikTok Carousel`
+                  : '4K HD preview · Compact low-storage export'}
             </span>
             <span className="font-mono tabular-nums">
-              {layoutMeta.width} × {layoutMeta.height}px
+              {layoutMeta.width} × {layoutMeta.height}px · 4K
             </span>
           </div>
 
@@ -597,42 +604,15 @@ export function CreatorCardCanvasDesk({
             )}
           </div>
 
-          {/* 2. Atmosphere & Grain */}
-          <div className="space-y-2">
-            <span className="block font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B645A]">
-              Atmosphere &amp; Grain
-            </span>
-            <div className="grid grid-cols-2 gap-1.5">
-              {PALETTE_ORDER.map((id, idx) => {
-                const p = CARD_PALETTES[id];
-                const active = palette === id;
-                const isLastOdd =
-                  idx === PALETTE_ORDER.length - 1 && PALETTE_ORDER.length % 2 === 1;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setPalette(id)}
-                    className={`px-2.5 py-2 border text-left transition-colors cursor-pointer flex items-center gap-2 ${
-                      isLastOdd ? 'col-span-2' : ''
-                    } ${
-                      active
-                        ? 'bg-[#1A1816] text-white border-[#1A1816]'
-                        : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'
-                    }`}
-                  >
-                    <span
-                      className="w-4 h-4 shrink-0 border border-black/20"
-                      style={{ background: p.swatchGradient }}
-                    />
-                    <span className="font-sans text-xs font-semibold truncate">{p.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* 2. Color Palette & Surface Finish */}
+          <CardPalettePicker
+            palette={palette}
+            onChangePalette={setPalette}
+            texture={texture}
+            onChangeTexture={setTexture}
+          />
 
-          {/* 3. Layout Style & Language */}
+          {/* 3. Layout Style, Language & Card Details */}
           <div className="space-y-3 pt-3 border-t border-[#ECE7DE]">
             <div className="space-y-1.5">
               <span className="block font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B645A]">
@@ -646,11 +626,12 @@ export function CreatorCardCanvasDesk({
                       key={t.id}
                       type="button"
                       onClick={() => setTemplate(t.id)}
-                      className={`py-1.5 px-2 font-sans text-xs font-semibold border transition-colors cursor-pointer ${
+                      className={`py-1.5 px-1.5 font-sans text-[11px] font-semibold border transition-colors cursor-pointer truncate ${
                         active
                           ? 'bg-[#1A1816] text-white border-[#1A1816]'
                           : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'
                       }`}
+                      title={`${t.label} — ${t.sublabel}`}
                     >
                       {t.label}
                     </button>
@@ -691,6 +672,38 @@ export function CreatorCardCanvasDesk({
                 </div>
               </div>
             )}
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowKicker((v) => !v)}
+                className={`px-2.5 py-1.5 border font-sans text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                  showKicker
+                    ? 'bg-[#FAF8F4] border-[#1A1816] text-[#1A1816]'
+                    : 'bg-[#FAF8F4] border-[#E4DFD6] text-[#7D756A]'
+                }`}
+              >
+                <span className="truncate">Category</span>
+                <span className="font-mono text-[10px] uppercase">
+                  {showKicker ? 'On' : 'Off'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAttribution((v) => !v)}
+                className={`px-2.5 py-1.5 border font-sans text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                  showAttribution
+                    ? 'bg-[#FAF8F4] border-[#1A1816] text-[#1A1816]'
+                    : 'bg-[#FAF8F4] border-[#E4DFD6] text-[#7D756A]'
+                }`}
+              >
+                <span className="truncate">Speaker Line</span>
+                <span className="font-mono text-[10px] uppercase">
+                  {showAttribution ? 'On' : 'Off'}
+                </span>
+              </button>
+            </div>
 
             {hasManuscriptImage && (
               <button
@@ -785,16 +798,16 @@ export function CreatorCardCanvasDesk({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1A1816] hover:bg-[#2E2B27] text-white font-sans text-xs font-semibold uppercase tracking-[0.08em] transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isExportingZip ? (
-                <span>Packaging {layoutMeta.slideCount} Slides…</span>
+                <span>Packaging {layoutMeta.slideCount} 4K Slides…</span>
               ) : downloadDone ? (
                 <>
                   <Check className="w-4 h-4 text-[#DDA94B]" />
-                  <span>Saved {layoutMeta.slideCount} Slides (.zip)</span>
+                  <span>{downloadDone}</span>
                 </>
               ) : (
                 <>
                   <Layers className="w-4 h-4 text-[#DDA94B]" />
-                  <span>Download All {layoutMeta.slideCount} Slides (.zip)</span>
+                  <span>Download {layoutMeta.slideCount} 4K Slides (.zip)</span>
                 </>
               )}
             </button>
@@ -808,13 +821,13 @@ export function CreatorCardCanvasDesk({
               {downloadDone ? (
                 <>
                   <Check className="w-4 h-4 text-[#DDA94B]" />
-                  <span>PNG Saved</span>
+                  <span>{downloadDone}</span>
                 </>
               ) : (
                 <>
                   <Download className="w-4 h-4 text-[#DDA94B]" />
                   <span>
-                    Download {format === 'story' ? '9:16 TikTok' : activeFormatCfg.shortLabel} PNG
+                    Download 4K {format === 'story' ? '9:16 TikTok' : activeFormatCfg.shortLabel}
                   </span>
                 </>
               )}
@@ -830,7 +843,7 @@ export function CreatorCardCanvasDesk({
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:border-[#1A1816] border border-[#DCD6CA] text-[#1A1816] font-sans text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Slide {activeSlideIndex + 1} PNG</span>
+                <span>Slide {activeSlideIndex + 1} (4K)</span>
               </button>
             ) : (
               <button

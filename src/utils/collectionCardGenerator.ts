@@ -35,13 +35,18 @@ export function contentItemToCardDocument(item: ContentItem): PrintCardDocument 
   const title =
     item.title && item.title.trim() !== rawEnglish.trim() ? item.title.trim() : undefined;
 
-  const primaryAttribution =
-    item.speaker && item.author
-      ? item.speaker
-      : item.author || item.speaker || 'Classical Narration';
-
-  const attributionSubline =
-    item.speaker && item.author ? `Recorded by ${item.author}` : undefined;
+  // Never fall back to synthetic placeholders like "Classical Narration"
+  // or stitch "(Recorded by ...)" into the spoken intro line.
+  // For hadith entries where only the book compiler (author) is listed,
+  // leave attribution empty so we never print "Imām al-Bukhārī said:" over a hadith.
+  const isHadithEntry =
+    item.type === 'hadith' ||
+    /\bhadith\b/i.test(item.category || '');
+  const primaryAttribution = item.speaker?.trim()
+    ? item.speaker.trim()
+    : !isHadithEntry && item.author?.trim()
+      ? item.author.trim()
+      : '';
 
   return {
     kicker: item.category || 'Dār al-Waḥī',
@@ -49,7 +54,6 @@ export function contentItemToCardDocument(item: ContentItem): PrintCardDocument 
     arabicText: rawArabic || undefined,
     englishText: rawEnglish || undefined,
     attribution: primaryAttribution,
-    attributionSubline,
     translatorLine: getTranslatorDisplay(item),
     source: item.citation || item.source,
     manuscriptImageUrl: item.imageUrl,

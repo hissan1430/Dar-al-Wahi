@@ -13,21 +13,23 @@ import {
 } from 'lucide-react';
 import {
   CARD_FORMATS,
-  CARD_PALETTES,
   CARD_TEMPLATES,
   CardFormatId,
   CardLanguageMode,
   CardPaletteId,
   CardTemplateId,
+  CardTextureMode,
   PrintCardDocument,
   PrintCardOptions,
   RenderLayoutMeta,
   copyCanvasToClipboard,
   downloadCanvasAsPng,
   downloadCarouselAsZip,
+  formatFileSize,
   recommendDefaultFormat,
   renderPrintCard,
 } from '../utils/printCardEngine';
+import { CardPalettePicker } from './CardPalettePicker';
 import { copyTextToClipboard } from '../utils/clipboard';
 
 interface CardExportStudioProps {
@@ -47,13 +49,6 @@ interface CardExportStudioProps {
 
 const LONG_FORM_FORMATS: CardFormatId[] = ['auto', 'carousel_portrait', 'carousel_square'];
 const FIXED_FORMATS: CardFormatId[] = ['portrait', 'square', 'story', 'landscape'];
-const PALETTE_ORDER: CardPaletteId[] = [
-  'twilight_slate',
-  'burgundy_haze',
-  'midnight_amber',
-  'obsidian',
-  'ivory',
-];
 
 export function CardExportStudio({
   isOpen,
@@ -72,12 +67,15 @@ export function CardExportStudio({
   const smartDefaultFormat = useMemo(() => recommendDefaultFormat(cardDoc), [cardDoc]);
 
   const [palette, setPalette] = useState<CardPaletteId>('twilight_slate');
+  const [texture, setTexture] = useState<CardTextureMode>('subtle');
   const [template, setTemplate] = useState<CardTemplateId>('editorial');
   const [format, setFormat] = useState<CardFormatId>(smartDefaultFormat);
   const [languageMode, setLanguageMode] = useState<CardLanguageMode>(
     hasBothLanguages ? 'bilingual' : hasEnglish ? 'english' : 'arabic'
   );
   const [includeImage, setIncludeImage] = useState<boolean>(hasManuscriptImage);
+  const [showKicker, setShowKicker] = useState<boolean>(true);
+  const [showAttribution, setShowAttribution] = useState<boolean>(true);
   const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
 
   const [isRendering, setIsRendering] = useState(false);
@@ -85,13 +83,13 @@ export function CardExportStudio({
   const [layoutMeta, setLayoutMeta] = useState<RenderLayoutMeta>({
     didClamp: false,
     fontScale: 1,
-    width: 1080,
-    height: 1350,
+    width: 2160,
+    height: 2700,
     slideCount: 1,
     activeSlideIndex: 0,
   });
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [downloadDone, setDownloadDone] = useState(false);
+  const [downloadDone, setDownloadDone] = useState<string | null>(null);
   const [copiedImage, setCopiedImage] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
 
@@ -151,6 +149,9 @@ export function CardExportStudio({
       format,
       languageMode,
       includeImage: hasManuscriptImage && includeImage,
+      texture,
+      showKicker,
+      showAttribution,
     };
 
     renderPrintCard(cardDoc, opts, canvasRef.current, activeSlideIndex)
@@ -172,10 +173,13 @@ export function CardExportStudio({
     isOpen,
     cardDoc,
     palette,
+    texture,
     template,
     format,
     languageMode,
     includeImage,
+    showKicker,
+    showAttribution,
     hasManuscriptImage,
     activeSlideIndex,
   ]);
@@ -193,6 +197,9 @@ export function CardExportStudio({
     format,
     languageMode,
     includeImage: hasManuscriptImage && includeImage,
+    texture,
+    showKicker,
+    showAttribution,
   };
 
   const handleDownloadSingle = async () => {
@@ -205,11 +212,12 @@ export function CardExportStudio({
     const slidePart = activeFormatCfg.isCarousel
       ? `_slide_${activeSlideIndex + 1}_of_${layoutMeta.slideCount}`
       : '';
-    const filename = `${cleanPrefix}_${format}_${template}${slidePart}.png`;
+    const filename = `${cleanPrefix}_${format}_${template}${slidePart}`;
     const result = await downloadCanvasAsPng(canvasRef.current, filename);
     if (result.success) {
-      setDownloadDone(true);
-      setTimeout(() => setDownloadDone(false), 2800);
+      const sizeLabel = result.sizeBytes ? ` · ${formatFileSize(result.sizeBytes)}` : '';
+      setDownloadDone(`4K HD Saved${sizeLabel}`);
+      setTimeout(() => setDownloadDone(null), 3200);
     } else {
       setFeedback('Could not start download. Right-click or long-press the card to save.');
     }
@@ -221,8 +229,9 @@ export function CardExportStudio({
     try {
       const res = await downloadCarouselAsZip(cardDoc, currentOptions, filenamePrefix);
       if (res.success) {
-        setDownloadDone(true);
-        setTimeout(() => setDownloadDone(false), 3000);
+        const sizeLabel = res.totalBytes ? ` · ${formatFileSize(res.totalBytes)}` : '';
+        setDownloadDone(`${layoutMeta.slideCount} 4K Slides Saved${sizeLabel}`);
+        setTimeout(() => setDownloadDone(null), 3400);
       } else {
         setFeedback('Could not package slides. Try downloading slides individually.');
       }
@@ -314,8 +323,6 @@ export function CardExportStudio({
             >
               <canvas
                 ref={canvasRef}
-                width={layoutMeta.width}
-                height={layoutMeta.height}
                 className={
                   isTallAutoSheet
                     ? 'block w-full max-w-[440px] h-auto border border-[#CFC8BC] bg-[#0B1224]'
@@ -384,13 +391,13 @@ export function CardExportStudio({
               <div className="flex items-center justify-between text-[11px] text-[#665F55]">
                 <span>
                   {isTallAutoSheet
-                    ? 'Scroll preview to inspect full vertical sheet'
+                    ? 'Scroll preview to inspect full 4K vertical sheet'
                     : activeFormatCfg.isCarousel
-                      ? `Slide ${activeSlideIndex + 1} of ${layoutMeta.slideCount} · Full-res PNG preview`
-                      : 'Exact PNG preview · Right-click or use Download'}
+                      ? `Slide ${activeSlideIndex + 1} of ${layoutMeta.slideCount} · 4K HD compact export`
+                      : '4K HD preview · Low-storage optimized export'}
                 </span>
                 <span className="font-mono tabular-nums">
-                  {layoutMeta.width} × {layoutMeta.height}px
+                  {layoutMeta.width} × {layoutMeta.height}px · 4K
                 </span>
               </div>
 
@@ -503,43 +510,16 @@ export function CardExportStudio({
                 </div>
               </div>
 
-              {/* 2. Atmosphere / Palette */}
-              <div className="space-y-2">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B645A]">
-                  Atmosphere &amp; Grain
-                </span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {PALETTE_ORDER.map((id, idx) => {
-                    const p = CARD_PALETTES[id];
-                    const active = palette === id;
-                    const isLastOdd =
-                      idx === PALETTE_ORDER.length - 1 && PALETTE_ORDER.length % 2 === 1;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setPalette(id)}
-                        className={`px-2.5 py-2 rounded-[2px] border text-left transition-colors cursor-pointer flex items-center gap-2.5 ${
-                          isLastOdd ? 'col-span-2' : ''
-                        } ${
-                          active
-                            ? 'bg-[#1A1816] text-white border-[#1A1816]'
-                            : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'
-                        }`}
-                      >
-                        <span
-                          className="w-5 h-5 shrink-0 border border-black/20 rounded-[1px]"
-                          style={{ background: p.swatchGradient }}
-                        />
-                        <span className="text-xs font-semibold truncate">{p.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {/* 2. Color Palette & Surface Finish */}
+              <CardPalettePicker
+                palette={palette}
+                onChangePalette={setPalette}
+                texture={texture}
+                onChangeTexture={setTexture}
+              />
 
               {/* 3. Editorial Layout Style */}
-              <div className="space-y-2">
+              <div className="space-y-2 pt-2 border-t border-[#ECE7DE]">
                 <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B645A]">
                   Layout Style
                 </span>
@@ -557,7 +537,7 @@ export function CardExportStudio({
                             : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'
                         }`}
                       >
-                        <span className="text-xs font-semibold">{t.label}</span>
+                        <span className="text-xs font-semibold shrink-0">{t.label}</span>
                         <span
                           className={`text-[11px] truncate ${
                             active ? 'text-white/70' : 'text-[#736B60]'
@@ -571,62 +551,92 @@ export function CardExportStudio({
                 </div>
               </div>
 
-              {/* 4. Bilingual / Scan Toggles */}
-              {(hasBothLanguages || hasManuscriptImage) && (
-                <div className="space-y-2 pt-2 border-t border-[#ECE7DE]">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B645A]">
-                    Content
-                  </span>
+              {/* 4. Language, Scan & Card Details */}
+              <div className="space-y-2 pt-2 border-t border-[#ECE7DE]">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B645A]">
+                  Card Details
+                </span>
 
-                  {hasBothLanguages && (
-                    <div className="grid grid-cols-3 gap-1">
-                      {(
-                        [
-                          { id: 'bilingual', label: 'Bilingual' },
-                          { id: 'english', label: 'English' },
-                          { id: 'arabic', label: 'Arabic' },
-                        ] as { id: CardLanguageMode; label: string }[]
-                      ).map((opt) => {
-                        const active = languageMode === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setLanguageMode(opt.id)}
-                            className={`py-1.5 px-2 text-xs font-semibold border rounded-[2px] transition-colors cursor-pointer ${
-                              active
-                                ? 'bg-[#1A1816] text-white border-[#1A1816]'
-                                : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                {hasBothLanguages && (
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: 'bilingual', label: 'Bilingual' },
+                        { id: 'english', label: 'English' },
+                        { id: 'arabic', label: 'Arabic' },
+                      ] as { id: CardLanguageMode; label: string }[]
+                    ).map((opt) => {
+                      const active = languageMode === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setLanguageMode(opt.id)}
+                          className={`py-1.5 px-2 text-xs font-semibold border rounded-[2px] transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#1A1816] text-white border-[#1A1816]'
+                              : 'bg-[#FAF8F4] text-[#1A1816] border-[#E4DFD6] hover:border-[#8C8478]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-                  {hasManuscriptImage && (
-                    <button
-                      type="button"
-                      onClick={() => setIncludeImage((prev) => !prev)}
-                      className={`w-full px-3 py-2 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between ${
-                        includeImage
-                          ? 'bg-[#FAF8F4] border-[#1A1816] text-[#1A1816]'
-                          : 'bg-[#FAF8F4] border-[#E4DFD6] text-[#6B645A]'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <ImageIcon className="w-3.5 h-3.5" />
-                        <span>Include Manuscript Scan</span>
-                      </span>
-                      <span className="text-[10px] uppercase tracking-[0.08em]">
-                        {includeImage ? 'On' : 'Off'}
-                      </span>
-                    </button>
-                  )}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowKicker((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                      showKicker
+                        ? 'bg-[#FAF8F4] border-[#1A1816] text-[#1A1816]'
+                        : 'bg-[#FAF8F4] border-[#E4DFD6] text-[#7D756A]'
+                    }`}
+                  >
+                    <span className="truncate">Category</span>
+                    <span className="font-mono text-[10px] uppercase">
+                      {showKicker ? 'On' : 'Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAttribution((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                      showAttribution
+                        ? 'bg-[#FAF8F4] border-[#1A1816] text-[#1A1816]'
+                        : 'bg-[#FAF8F4] border-[#E4DFD6] text-[#7D756A]'
+                    }`}
+                  >
+                    <span className="truncate">Speaker Line</span>
+                    <span className="font-mono text-[10px] uppercase">
+                      {showAttribution ? 'On' : 'Off'}
+                    </span>
+                  </button>
                 </div>
-              )}
+
+                {hasManuscriptImage && (
+                  <button
+                    type="button"
+                    onClick={() => setIncludeImage((prev) => !prev)}
+                    className={`w-full px-3 py-2 rounded-[2px] border text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between ${
+                      includeImage
+                        ? 'bg-[#FAF8F4] border-[#1A1816] text-[#1A1816]'
+                        : 'bg-[#FAF8F4] border-[#E4DFD6] text-[#6B645A]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span>Include Manuscript Scan</span>
+                    </span>
+                    <span className="text-[10px] uppercase tracking-[0.08em]">
+                      {includeImage ? 'On' : 'Off'}
+                    </span>
+                  </button>
+                )}
+              </div>
 
               {feedback && (
                 <div className="px-3 py-2 bg-[#FAF8F4] border border-[#D4CBB9] text-xs text-[#3C3730] leading-snug">
@@ -645,16 +655,16 @@ export function CardExportStudio({
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#1A1816] hover:bg-[#2E2B27] text-white text-xs font-semibold uppercase tracking-[0.08em] rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isExportingZip ? (
-                    <span>Packaging {layoutMeta.slideCount} Slides…</span>
+                    <span>Packaging {layoutMeta.slideCount} 4K Slides…</span>
                   ) : downloadDone ? (
                     <>
                       <Check className="w-4 h-4 text-[#DDA94B]" />
-                      <span>All {layoutMeta.slideCount} Slides Saved (.zip)</span>
+                      <span>{downloadDone}</span>
                     </>
                   ) : (
                     <>
                       <Layers className="w-4 h-4 text-[#DDA94B]" />
-                      <span>Download All {layoutMeta.slideCount} Slides (.zip)</span>
+                      <span>Download {layoutMeta.slideCount} 4K Slides (.zip)</span>
                     </>
                   )}
                 </button>
@@ -668,12 +678,12 @@ export function CardExportStudio({
                   {downloadDone ? (
                     <>
                       <Check className="w-4 h-4 text-[#DDA94B]" />
-                      <span>PNG Saved</span>
+                      <span>{downloadDone}</span>
                     </>
                   ) : (
                     <>
                       <Download className="w-4 h-4 text-[#DDA94B]" />
-                      <span>Download {activeFormatCfg.shortLabel} PNG</span>
+                      <span>Download 4K {activeFormatCfg.shortLabel}</span>
                     </>
                   )}
                 </button>
@@ -688,7 +698,7 @@ export function CardExportStudio({
                     className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:border-[#1A1816] border border-[#DCD6CA] text-[#1A1816] text-xs font-semibold rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Slide {activeSlideIndex + 1} PNG</span>
+                    <span>Slide {activeSlideIndex + 1} (4K)</span>
                   </button>
                 ) : (
                   <button

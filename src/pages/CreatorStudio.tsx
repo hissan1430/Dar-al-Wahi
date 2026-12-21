@@ -85,10 +85,10 @@ function draftToCardDocument(draft: CreatorDraftInput): PrintCardDocument {
   return {
     kicker: draft.category?.trim() || 'Āthār as-Salaf',
     arabicText: draft.arabicText?.trim() || undefined,
-    englishText: draft.englishText?.trim() || 'Start typing your English narration…',
-    attribution: draft.speaker?.trim() || 'Scholar Attribution',
+    englishText: draft.englishText?.trim() || '',
+    attribution: draft.speaker?.trim() || '',
     attributionSubline: draft.speakerTitle?.trim() || undefined,
-    source: draft.source?.trim() || 'Book & Shamela Reference',
+    source: draft.source?.trim() || undefined,
     wrapEnglishInQuotes: true,
     brandHeader: 'Dār al-Waḥī',
     brandDomain: 'daralwahi.org',

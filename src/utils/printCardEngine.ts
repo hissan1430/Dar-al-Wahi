@@ -6,8 +6,20 @@ export type CardPaletteId =
   | 'burgundy_haze'
   | 'midnight_amber'
   | 'obsidian'
-  | 'ivory';
+  | 'emerald_forest'
+  | 'petrol_teal'
+  | 'muted_olive'
+  | 'royal_lapis'
+  | 'velvet_plum'
+  | 'graphite_silver'
+  | 'terracotta_clay'
+  | 'matte_jet'
+  | 'ivory'
+  | 'warm_limestone'
+  | 'sage_parchment'
+  | 'crisp_paper';
 export type CardTemplateId = 'editorial' | 'modern' | 'classical';
+export type CardTextureMode = 'smooth' | 'subtle' | 'film';
 export type CardFormatId =
   | 'auto'
   | 'carousel_portrait'
@@ -123,6 +135,7 @@ export interface HazeBloom {
 
 export interface CardPalette {
   id: CardPaletteId;
+  group: 'dark' | 'light';
   label: string;
   description: string;
   bg: string;
@@ -147,11 +160,34 @@ export interface CardPalette {
   isDark: boolean;
 }
 
+export const DARK_PALETTE_IDS: CardPaletteId[] = [
+  'twilight_slate',
+  'burgundy_haze',
+  'midnight_amber',
+  'obsidian',
+  'emerald_forest',
+  'petrol_teal',
+  'muted_olive',
+  'royal_lapis',
+  'velvet_plum',
+  'graphite_silver',
+  'terracotta_clay',
+  'matte_jet',
+];
+
+export const LIGHT_PALETTE_IDS: CardPaletteId[] = [
+  'ivory',
+  'warm_limestone',
+  'sage_parchment',
+  'crisp_paper',
+];
+
 export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
   twilight_slate: {
     id: 'twilight_slate',
+    group: 'dark',
     label: 'Twilight Haze',
-    description: 'Misty slate-navy, dusty indigo & soft plum-rose grain',
+    description: 'Misty slate-navy, dusty indigo & soft plum-rose',
     bg: '#0E192B',
     swatchGradient:
       'radial-gradient(ellipse at 26% 80%, rgba(146,70,96,0.72), transparent 62%), radial-gradient(ellipse at 74% 26%, rgba(78,116,164,0.68), transparent 64%), radial-gradient(ellipse at 18% 24%, rgba(126,148,184,0.34), transparent 55%), #0E192B',
@@ -249,8 +285,9 @@ export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
   },
   burgundy_haze: {
     id: 'burgundy_haze',
+    group: 'dark',
     label: 'Burgundy Haze',
-    description: 'Deep velvety wine-burgundy, dusty rose & warm gold mist',
+    description: 'Deep velvety wine-burgundy, dusty rose & warm gold',
     bg: '#1C0A12',
     swatchGradient:
       'radial-gradient(ellipse at 24% 80%, rgba(168,62,88,0.75), transparent 62%), radial-gradient(ellipse at 76% 24%, rgba(132,36,62,0.72), transparent 64%), radial-gradient(ellipse at 82% 84%, rgba(196,138,88,0.34), transparent 54%), #1C0A12',
@@ -348,8 +385,9 @@ export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
   },
   midnight_amber: {
     id: 'midnight_amber',
+    group: 'dark',
     label: 'Midnight Amber',
-    description: 'Deep midnight navy, warm amber fog & indigo mist',
+    description: 'Deep midnight navy, warm amber glow & indigo mist',
     bg: '#0B1325',
     swatchGradient:
       'radial-gradient(ellipse at 82% 84%, rgba(212,162,76,0.68), transparent 62%), radial-gradient(ellipse at 22% 24%, rgba(56,88,144,0.58), transparent 62%), #0B1325',
@@ -427,8 +465,9 @@ export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
   },
   obsidian: {
     id: 'obsidian',
+    group: 'dark',
     label: 'Obsidian Mist',
-    description: 'Smoky charcoal haze, slate fog & muted bronze grain',
+    description: 'Smoky charcoal haze, slate fog & muted bronze',
     bg: '#121318',
     swatchGradient:
       'radial-gradient(ellipse at 80% 82%, rgba(182,150,98,0.48), transparent 60%), radial-gradient(ellipse at 24% 24%, rgba(92,102,124,0.42), transparent 60%), #121318',
@@ -491,10 +530,500 @@ export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
     logoTint: '#FFFFFF',
     isDark: true,
   },
+  emerald_forest: {
+    id: 'emerald_forest',
+    group: 'dark',
+    label: 'Emerald Forest',
+    description: 'Deep forest green, moss-jade mist & antique gold',
+    bg: '#071A14',
+    swatchGradient:
+      'radial-gradient(ellipse at 74% 26%, rgba(28,108,80,0.74), transparent 64%), radial-gradient(ellipse at 24% 82%, rgba(18,74,56,0.68), transparent 62%), radial-gradient(ellipse at 82% 84%, rgba(194,158,86,0.30), transparent 54%), #071A14',
+    blooms: [
+      {
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.78,
+        scaleX: 1.32,
+        scaleY: 0.92,
+        rotation: -0.32,
+        stops: [
+          [0, 'rgba(26, 108, 78, 0.54)'],
+          [0.38, 'rgba(18, 78, 56, 0.30)'],
+          [0.72, 'rgba(10, 44, 34, 0.12)'],
+          [1, 'rgba(7, 26, 20, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.82,
+        r: 0.68,
+        scaleX: 1.36,
+        scaleY: 0.86,
+        rotation: 0.24,
+        stops: [
+          [0, 'rgba(22, 84, 66, 0.44)'],
+          [0.44, 'rgba(14, 54, 44, 0.20)'],
+          [1, 'rgba(7, 26, 20, 0)'],
+        ],
+      },
+      {
+        cx: 0.84,
+        cy: 0.84,
+        r: 0.56,
+        scaleX: 1.24,
+        scaleY: 0.88,
+        rotation: -0.2,
+        stops: [
+          [0, 'rgba(198, 160, 86, 0.22)'],
+          [0.5, 'rgba(110, 96, 56, 0.09)'],
+          [1, 'rgba(7, 26, 20, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.15,
+    speckleOpacity: 0.055,
+    vignetteStrength: 0.4,
+    ink: '#EFF4F1',
+    titleInk: '#FFFFFF',
+    arabicInk: '#E4C47A',
+    muted: '#A8BDB3',
+    rule: 'rgba(228, 196, 122, 0.26)',
+    accent: '#E4C47A',
+    attribution: '#D9E5DF',
+    imageMat: 'rgba(11, 35, 27, 0.82)',
+    medallionBg: 'rgba(6, 22, 17, 0.88)',
+    medallionRing: 'rgba(228, 196, 122, 0.46)',
+    watermarkColor: '#8FBFA9',
+    watermarkOpacity: 0.036,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  petrol_teal: {
+    id: 'petrol_teal',
+    group: 'dark',
+    label: 'Petrol Teal',
+    description: 'Deep ocean petrol, muted cyan-slate & burnished brass',
+    bg: '#071920',
+    swatchGradient:
+      'radial-gradient(ellipse at 76% 24%, rgba(28,108,128,0.72), transparent 64%), radial-gradient(ellipse at 22% 82%, rgba(22,74,94,0.66), transparent 62%), radial-gradient(ellipse at 82% 84%, rgba(202,162,92,0.28), transparent 54%), #071920',
+    blooms: [
+      {
+        cx: 0.74,
+        cy: 0.26,
+        r: 0.78,
+        scaleX: 1.32,
+        scaleY: 0.9,
+        rotation: -0.34,
+        stops: [
+          [0, 'rgba(26, 108, 126, 0.54)'],
+          [0.4, 'rgba(18, 76, 94, 0.30)'],
+          [0.74, 'rgba(10, 44, 58, 0.12)'],
+          [1, 'rgba(7, 25, 32, 0)'],
+        ],
+      },
+      {
+        cx: 0.22,
+        cy: 0.82,
+        r: 0.66,
+        scaleX: 1.35,
+        scaleY: 0.86,
+        rotation: 0.24,
+        stops: [
+          [0, 'rgba(26, 84, 102, 0.42)'],
+          [0.48, 'rgba(14, 52, 68, 0.18)'],
+          [1, 'rgba(7, 25, 32, 0)'],
+        ],
+      },
+      {
+        cx: 0.86,
+        cy: 0.84,
+        r: 0.54,
+        scaleX: 1.2,
+        scaleY: 0.88,
+        rotation: -0.22,
+        stops: [
+          [0, 'rgba(206, 166, 94, 0.20)'],
+          [0.52, 'rgba(98, 92, 66, 0.08)'],
+          [1, 'rgba(7, 25, 32, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.15,
+    speckleOpacity: 0.055,
+    vignetteStrength: 0.38,
+    ink: '#EEF4F6',
+    titleInk: '#FFFFFF',
+    arabicInk: '#E3BC73',
+    muted: '#A5BCC4',
+    rule: 'rgba(227, 188, 115, 0.26)',
+    accent: '#E3BC73',
+    attribution: '#D8E5E9',
+    imageMat: 'rgba(11, 35, 44, 0.82)',
+    medallionBg: 'rgba(6, 21, 28, 0.88)',
+    medallionRing: 'rgba(227, 188, 115, 0.46)',
+    watermarkColor: '#8FBCC9',
+    watermarkOpacity: 0.036,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  muted_olive: {
+    id: 'muted_olive',
+    group: 'dark',
+    label: 'Muted Olive',
+    description: 'Andalusian dark olive-moss, warm umber & sand gold',
+    bg: '#151911',
+    swatchGradient:
+      'radial-gradient(ellipse at 74% 26%, rgba(92,108,64,0.66), transparent 64%), radial-gradient(ellipse at 24% 82%, rgba(76,72,48,0.62), transparent 62%), #151911',
+    blooms: [
+      {
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.76,
+        scaleX: 1.32,
+        scaleY: 0.9,
+        rotation: -0.3,
+        stops: [
+          [0, 'rgba(92, 108, 64, 0.46)'],
+          [0.42, 'rgba(62, 74, 44, 0.24)'],
+          [1, 'rgba(21, 25, 17, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.8,
+        r: 0.68,
+        scaleX: 1.34,
+        scaleY: 0.86,
+        rotation: 0.22,
+        stops: [
+          [0, 'rgba(116, 98, 62, 0.32)'],
+          [0.48, 'rgba(68, 60, 40, 0.14)'],
+          [1, 'rgba(21, 25, 17, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.15,
+    speckleOpacity: 0.052,
+    vignetteStrength: 0.36,
+    ink: '#F2F1E9',
+    titleInk: '#FFFFFF',
+    arabicInk: '#DEC282',
+    muted: '#B5B6A4',
+    rule: 'rgba(222, 194, 130, 0.26)',
+    accent: '#DEC282',
+    attribution: '#E3E1D4',
+    imageMat: 'rgba(30, 35, 24, 0.82)',
+    medallionBg: 'rgba(18, 22, 14, 0.88)',
+    medallionRing: 'rgba(222, 194, 130, 0.45)',
+    watermarkColor: '#B5BC9E',
+    watermarkOpacity: 0.036,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  royal_lapis: {
+    id: 'royal_lapis',
+    group: 'dark',
+    label: 'Royal Lapis',
+    description: 'Manuscript lapis lazuli, deep sapphire & gold leaf',
+    bg: '#09142B',
+    swatchGradient:
+      'radial-gradient(ellipse at 74% 26%, rgba(44,86,178,0.74), transparent 64%), radial-gradient(ellipse at 24% 82%, rgba(30,58,138,0.68), transparent 62%), radial-gradient(ellipse at 82% 84%, rgba(214,174,94,0.30), transparent 54%), #09142B',
+    blooms: [
+      {
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.78,
+        scaleX: 1.32,
+        scaleY: 0.9,
+        rotation: -0.34,
+        stops: [
+          [0, 'rgba(42, 84, 174, 0.56)'],
+          [0.4, 'rgba(28, 58, 132, 0.30)'],
+          [0.74, 'rgba(16, 34, 82, 0.12)'],
+          [1, 'rgba(9, 20, 43, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.82,
+        r: 0.66,
+        scaleX: 1.34,
+        scaleY: 0.86,
+        rotation: 0.26,
+        stops: [
+          [0, 'rgba(36, 68, 148, 0.42)'],
+          [0.48, 'rgba(20, 42, 98, 0.18)'],
+          [1, 'rgba(9, 20, 43, 0)'],
+        ],
+      },
+      {
+        cx: 0.86,
+        cy: 0.86,
+        r: 0.52,
+        scaleX: 1.2,
+        scaleY: 0.86,
+        rotation: -0.2,
+        stops: [
+          [0, 'rgba(218, 178, 96, 0.22)'],
+          [0.52, 'rgba(110, 96, 68, 0.08)'],
+          [1, 'rgba(9, 20, 43, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.15,
+    speckleOpacity: 0.058,
+    vignetteStrength: 0.38,
+    ink: '#F0F3FA',
+    titleInk: '#FFFFFF',
+    arabicInk: '#E6C271',
+    muted: '#A8B8D6',
+    rule: 'rgba(230, 194, 113, 0.26)',
+    accent: '#E6C271',
+    attribution: '#DCE3F2',
+    imageMat: 'rgba(14, 28, 60, 0.82)',
+    medallionBg: 'rgba(8, 17, 38, 0.88)',
+    medallionRing: 'rgba(230, 194, 113, 0.46)',
+    watermarkColor: '#8CAEE6',
+    watermarkOpacity: 0.036,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  velvet_plum: {
+    id: 'velvet_plum',
+    group: 'dark',
+    label: 'Velvet Plum',
+    description: 'Deep aubergine-plum, smoky violet & rose champagne',
+    bg: '#170D1D',
+    swatchGradient:
+      'radial-gradient(ellipse at 74% 26%, rgba(114,52,132,0.72), transparent 64%), radial-gradient(ellipse at 24% 82%, rgba(92,42,102,0.66), transparent 62%), radial-gradient(ellipse at 82% 84%, rgba(208,156,118,0.28), transparent 54%), #170D1D',
+    blooms: [
+      {
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.78,
+        scaleX: 1.32,
+        scaleY: 0.92,
+        rotation: -0.32,
+        stops: [
+          [0, 'rgba(114, 52, 132, 0.52)'],
+          [0.4, 'rgba(78, 34, 96, 0.28)'],
+          [0.74, 'rgba(42, 20, 56, 0.12)'],
+          [1, 'rgba(23, 13, 29, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.82,
+        r: 0.68,
+        scaleX: 1.36,
+        scaleY: 0.86,
+        rotation: 0.24,
+        stops: [
+          [0, 'rgba(136, 62, 110, 0.38)'],
+          [0.48, 'rgba(76, 36, 68, 0.16)'],
+          [1, 'rgba(23, 13, 29, 0)'],
+        ],
+      },
+      {
+        cx: 0.84,
+        cy: 0.86,
+        r: 0.54,
+        scaleX: 1.22,
+        scaleY: 0.86,
+        rotation: -0.2,
+        stops: [
+          [0, 'rgba(208, 158, 118, 0.22)'],
+          [0.52, 'rgba(112, 74, 72, 0.08)'],
+          [1, 'rgba(23, 13, 29, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.155,
+    speckleOpacity: 0.056,
+    vignetteStrength: 0.4,
+    ink: '#F4EFF6',
+    titleInk: '#FFFFFF',
+    arabicInk: '#E6C282',
+    muted: '#BEB0C7',
+    rule: 'rgba(230, 194, 130, 0.26)',
+    accent: '#E6C282',
+    attribution: '#E4DAE8',
+    imageMat: 'rgba(34, 19, 44, 0.82)',
+    medallionBg: 'rgba(20, 11, 26, 0.88)',
+    medallionRing: 'rgba(230, 194, 130, 0.46)',
+    watermarkColor: '#BA9CC9',
+    watermarkOpacity: 0.036,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  graphite_silver: {
+    id: 'graphite_silver',
+    group: 'dark',
+    label: 'Graphite Silver',
+    description: 'Architectural cool charcoal, slate mist & crisp silver',
+    bg: '#14161A',
+    swatchGradient:
+      'radial-gradient(ellipse at 74% 26%, rgba(86,96,114,0.56), transparent 64%), radial-gradient(ellipse at 24% 82%, rgba(62,70,84,0.52), transparent 62%), #14161A',
+    blooms: [
+      {
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.76,
+        scaleX: 1.3,
+        scaleY: 0.9,
+        rotation: -0.3,
+        stops: [
+          [0, 'rgba(90, 100, 118, 0.40)'],
+          [0.44, 'rgba(54, 60, 74, 0.20)'],
+          [1, 'rgba(20, 22, 26, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.82,
+        r: 0.66,
+        scaleX: 1.32,
+        scaleY: 0.86,
+        rotation: 0.24,
+        stops: [
+          [0, 'rgba(72, 80, 96, 0.32)'],
+          [0.5, 'rgba(40, 45, 56, 0.14)'],
+          [1, 'rgba(20, 22, 26, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.135,
+    speckleOpacity: 0.048,
+    vignetteStrength: 0.34,
+    ink: '#F2F4F7',
+    titleInk: '#FFFFFF',
+    arabicInk: '#D8DFE9',
+    muted: '#9EA6B2',
+    rule: 'rgba(216, 223, 233, 0.22)',
+    accent: '#C7D0DC',
+    attribution: '#DCE1E8',
+    imageMat: 'rgba(28, 31, 38, 0.84)',
+    medallionBg: 'rgba(18, 20, 24, 0.9)',
+    medallionRing: 'rgba(216, 223, 233, 0.38)',
+    watermarkColor: '#A9B2C2',
+    watermarkOpacity: 0.036,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  terracotta_clay: {
+    id: 'terracotta_clay',
+    group: 'dark',
+    label: 'Terracotta Clay',
+    description: 'Deep kiln-baked sienna-umber, warm clay & sunlit ochre',
+    bg: '#20110D',
+    swatchGradient:
+      'radial-gradient(ellipse at 74% 26%, rgba(154,66,36,0.72), transparent 64%), radial-gradient(ellipse at 24% 82%, rgba(126,52,32,0.64), transparent 62%), radial-gradient(ellipse at 82% 84%, rgba(214,158,92,0.30), transparent 54%), #20110D',
+    blooms: [
+      {
+        cx: 0.72,
+        cy: 0.28,
+        r: 0.78,
+        scaleX: 1.32,
+        scaleY: 0.9,
+        rotation: -0.32,
+        stops: [
+          [0, 'rgba(154, 64, 34, 0.54)'],
+          [0.4, 'rgba(110, 44, 24, 0.30)'],
+          [0.74, 'rgba(62, 26, 16, 0.12)'],
+          [1, 'rgba(32, 17, 13, 0)'],
+        ],
+      },
+      {
+        cx: 0.24,
+        cy: 0.82,
+        r: 0.68,
+        scaleX: 1.34,
+        scaleY: 0.86,
+        rotation: 0.24,
+        stops: [
+          [0, 'rgba(134, 58, 36, 0.40)'],
+          [0.48, 'rgba(78, 34, 22, 0.16)'],
+          [1, 'rgba(32, 17, 13, 0)'],
+        ],
+      },
+      {
+        cx: 0.84,
+        cy: 0.84,
+        r: 0.54,
+        scaleX: 1.2,
+        scaleY: 0.88,
+        rotation: -0.2,
+        stops: [
+          [0, 'rgba(218, 162, 94, 0.24)'],
+          [0.52, 'rgba(128, 78, 44, 0.09)'],
+          [1, 'rgba(32, 17, 13, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.155,
+    speckleOpacity: 0.056,
+    vignetteStrength: 0.4,
+    ink: '#F7EFE8',
+    titleInk: '#FFFFFF',
+    arabicInk: '#EBC484',
+    muted: '#CBB5A8',
+    rule: 'rgba(235, 196, 132, 0.26)',
+    accent: '#EBC484',
+    attribution: '#EBDDD2',
+    imageMat: 'rgba(46, 24, 18, 0.82)',
+    medallionBg: 'rgba(28, 14, 10, 0.88)',
+    medallionRing: 'rgba(235, 196, 132, 0.46)',
+    watermarkColor: '#D69E7E',
+    watermarkOpacity: 0.038,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
+  matte_jet: {
+    id: 'matte_jet',
+    group: 'dark',
+    label: 'Matte Jet',
+    description: 'Pure minimal matte black, crisp white & pale gold',
+    bg: '#09090A',
+    swatchGradient:
+      'radial-gradient(ellipse at 76% 24%, rgba(44,44,48,0.42), transparent 64%), radial-gradient(ellipse at 24% 84%, rgba(30,30,34,0.36), transparent 60%), #09090A',
+    blooms: [
+      {
+        cx: 0.5,
+        cy: 0.36,
+        r: 0.72,
+        scaleX: 1.2,
+        scaleY: 0.9,
+        rotation: 0,
+        stops: [
+          [0, 'rgba(48, 48, 52, 0.20)'],
+          [0.55, 'rgba(22, 22, 25, 0.08)'],
+          [1, 'rgba(9, 9, 10, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.075,
+    speckleOpacity: 0.024,
+    vignetteStrength: 0.22,
+    ink: '#F5F5F3',
+    titleInk: '#FFFFFF',
+    arabicInk: '#DEC07C',
+    muted: '#9C9A95',
+    rule: 'rgba(222, 192, 124, 0.22)',
+    accent: '#DEC07C',
+    attribution: '#E4E2DC',
+    imageMat: 'rgba(20, 20, 22, 0.9)',
+    medallionBg: 'rgba(12, 12, 14, 0.94)',
+    medallionRing: 'rgba(222, 192, 124, 0.36)',
+    watermarkColor: '#A8A49B',
+    watermarkOpacity: 0.032,
+    logoTint: '#FFFFFF',
+    isDark: true,
+  },
   ivory: {
     id: 'ivory',
+    group: 'light',
     label: 'Archival Ivory',
-    description: 'Warm hazy parchment grain & classical crimson',
+    description: 'Warm parchment paper & classical crimson ink',
     bg: '#F5EFE4',
     swatchGradient:
       'radial-gradient(ellipse at 82% 86%, rgba(196,166,124,0.45), transparent 64%), radial-gradient(ellipse at 20% 22%, rgba(226,208,180,0.48), transparent 60%), #F5EFE4',
@@ -557,6 +1086,155 @@ export const CARD_PALETTES: Record<CardPaletteId, CardPalette> = {
     logoTint: '#1E1B18',
     isDark: false,
   },
+  warm_limestone: {
+    id: 'warm_limestone',
+    group: 'light',
+    label: 'Warm Limestone',
+    description: 'Museum stone paper, espresso ink & antique bronze',
+    bg: '#ECE5D8',
+    swatchGradient:
+      'radial-gradient(ellipse at 80% 84%, rgba(182,158,126,0.44), transparent 64%), radial-gradient(ellipse at 22% 20%, rgba(244,238,228,0.68), transparent 60%), #ECE5D8',
+    blooms: [
+      {
+        cx: 0.82,
+        cy: 0.84,
+        r: 0.72,
+        scaleX: 1.3,
+        scaleY: 0.9,
+        rotation: -0.22,
+        stops: [
+          [0, 'rgba(176, 152, 120, 0.30)'],
+          [0.52, 'rgba(204, 186, 160, 0.14)'],
+          [1, 'rgba(236, 229, 216, 0)'],
+        ],
+      },
+      {
+        cx: 0.2,
+        cy: 0.18,
+        r: 0.64,
+        scaleX: 1.24,
+        scaleY: 0.94,
+        rotation: 0.18,
+        stops: [
+          [0, 'rgba(252, 248, 241, 0.66)'],
+          [0.55, 'rgba(236, 229, 216, 0.18)'],
+          [1, 'rgba(236, 229, 216, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.085,
+    speckleOpacity: 0.03,
+    vignetteStrength: 0.07,
+    ink: '#1E1A16',
+    titleInk: '#120F0C',
+    arabicInk: '#783B1A',
+    muted: '#665D52',
+    rule: '#CFC4B2',
+    accent: '#8C4A22',
+    attribution: '#2E2822',
+    imageMat: '#E2D9C9',
+    medallionBg: '#E6DEC9',
+    medallionRing: 'rgba(140, 74, 34, 0.34)',
+    watermarkColor: '#6E5B45',
+    watermarkOpacity: 0.042,
+    logoTint: '#1E1A16',
+    isDark: false,
+  },
+  sage_parchment: {
+    id: 'sage_parchment',
+    group: 'light',
+    label: 'Sage Parchment',
+    description: 'Muted archival sage paper & deep forest ink',
+    bg: '#E9ECE4',
+    swatchGradient:
+      'radial-gradient(ellipse at 80% 84%, rgba(146,162,138,0.40), transparent 64%), radial-gradient(ellipse at 20% 20%, rgba(242,246,238,0.68), transparent 60%), #E9ECE4',
+    blooms: [
+      {
+        cx: 0.82,
+        cy: 0.84,
+        r: 0.72,
+        scaleX: 1.3,
+        scaleY: 0.9,
+        rotation: -0.22,
+        stops: [
+          [0, 'rgba(146, 162, 138, 0.28)'],
+          [0.52, 'rgba(182, 194, 174, 0.12)'],
+          [1, 'rgba(233, 236, 228, 0)'],
+        ],
+      },
+      {
+        cx: 0.2,
+        cy: 0.2,
+        r: 0.64,
+        scaleX: 1.24,
+        scaleY: 0.94,
+        rotation: 0.18,
+        stops: [
+          [0, 'rgba(248, 251, 245, 0.68)'],
+          [0.55, 'rgba(233, 236, 228, 0.18)'],
+          [1, 'rgba(233, 236, 228, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.075,
+    speckleOpacity: 0.026,
+    vignetteStrength: 0.06,
+    ink: '#17221B',
+    titleInk: '#0E1712',
+    arabicInk: '#1A4D36',
+    muted: '#55635A',
+    rule: '#C6CEC0',
+    accent: '#235940',
+    attribution: '#223128',
+    imageMat: '#DCE2D6',
+    medallionBg: '#E1E6DC',
+    medallionRing: 'rgba(35, 89, 64, 0.34)',
+    watermarkColor: '#486050',
+    watermarkOpacity: 0.042,
+    logoTint: '#17221B',
+    isDark: false,
+  },
+  crisp_paper: {
+    id: 'crisp_paper',
+    group: 'light',
+    label: 'Crisp Paper',
+    description: 'Gallery rag white, deep jet ink & refined bronze rule',
+    bg: '#FAF9F6',
+    swatchGradient:
+      'radial-gradient(ellipse at 82% 86%, rgba(226,222,214,0.45), transparent 64%), #FAF9F6',
+    blooms: [
+      {
+        cx: 0.5,
+        cy: 0.22,
+        r: 0.72,
+        scaleX: 1.2,
+        scaleY: 0.9,
+        rotation: 0,
+        stops: [
+          [0, 'rgba(255, 255, 255, 0.75)'],
+          [0.6, 'rgba(250, 249, 246, 0.2)'],
+          [1, 'rgba(250, 249, 246, 0)'],
+        ],
+      },
+    ],
+    grainOpacity: 0.042,
+    speckleOpacity: 0.015,
+    vignetteStrength: 0.025,
+    ink: '#151412',
+    titleInk: '#0A0908',
+    arabicInk: '#1F2933',
+    muted: '#66625B',
+    rule: '#DCD8D0',
+    accent: '#8B6D3F',
+    attribution: '#24221F',
+    imageMat: '#F1EFEA',
+    medallionBg: '#F4F2ED',
+    medallionRing: 'rgba(139, 109, 63, 0.34)',
+    watermarkColor: '#5C5850',
+    watermarkOpacity: 0.034,
+    logoTint: '#151412',
+    isDark: false,
+  },
 };
 
 export interface CardTemplateMeta {
@@ -569,17 +1247,17 @@ export const CARD_TEMPLATES: CardTemplateMeta[] = [
   {
     id: 'editorial',
     label: 'Editorial Seal',
-    sublabel: 'Calligraphy seal, gold Arabic & quote marks',
+    sublabel: 'Calligraphy seal, hanging quotes & gold Arabic',
   },
   {
     id: 'modern',
-    label: 'Modern Broadsheet',
-    sublabel: 'Top gold accent bars & bold headline',
+    label: 'Monograph',
+    sublabel: 'Double-rule masthead & tucked bottom seal',
   },
   {
     id: 'classical',
     label: 'Classical Plate',
-    sublabel: 'Hairline inset frame & centered text',
+    sublabel: 'Double-hairline museum frame & centered type',
   },
 ];
 
@@ -605,6 +1283,9 @@ export interface PrintCardOptions {
   format: CardFormatId;
   languageMode: CardLanguageMode;
   includeImage: boolean;
+  texture?: CardTextureMode;
+  showKicker?: boolean;
+  showAttribution?: boolean;
 }
 
 export interface RenderLayoutMeta {
@@ -734,7 +1415,7 @@ async function getTintedCalligraphyStamp(hexColor: string): Promise<HTMLCanvasEl
   const rawImg = await loadCardImage(LOGO_VERTICAL_URL);
   if (!rawImg || !rawImg.naturalWidth || !rawImg.naturalHeight) return null;
 
-  const targetH = 380;
+  const targetH = 760;
   const aspect = rawImg.naturalWidth / rawImg.naturalHeight;
   const targetW = Math.round(targetH * aspect);
 
@@ -917,7 +1598,8 @@ function paintAtmosphericSurface(
   H: number,
   palette: CardPalette,
   template: CardTemplateId,
-  watermarkStamp: HTMLCanvasElement | null
+  watermarkStamp: HTMLCanvasElement | null,
+  texture: CardTextureMode = 'subtle'
 ): void {
   ctx.save();
 
@@ -949,11 +1631,11 @@ function paintAtmosphericSurface(
     ctx.restore();
   }
 
-  // Soft diagonal atmospheric mist wash for smooth fuzzy diffusion across all templates
-  if (palette.isDark) {
+  // Soft diagonal atmospheric mist wash for smooth diffusion across dark themes
+  if (palette.isDark && palette.id !== 'matte_jet') {
     const diagGrad = ctx.createLinearGradient(0, 0, W, H);
-    diagGrad.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
-    diagGrad.addColorStop(0.5, 'rgba(180, 195, 220, 0.045)');
+    diagGrad.addColorStop(0, 'rgba(255, 255, 255, 0.025)');
+    diagGrad.addColorStop(0.5, 'rgba(180, 195, 220, 0.04)');
     diagGrad.addColorStop(1, 'rgba(0, 0, 0, 0.08)');
     ctx.fillStyle = diagGrad;
     ctx.fillRect(0, 0, W, H);
@@ -989,61 +1671,69 @@ function paintAtmosphericSurface(
     ctx.restore();
   }
 
-  // 4. Two-pass tactile analog film-grain overlay for unmistakable fuzzy velvety texture
-  const grainTile = getGrainTile();
-  if (grainTile) {
-    const pattern = ctx.createPattern(grainTile, 'repeat');
-    if (pattern) {
-      ctx.save();
-      ctx.globalAlpha = palette.grainOpacity;
-      ctx.globalCompositeOperation = palette.isDark ? 'overlay' : 'multiply';
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-    }
-  }
+  // 4. Configurable analog surface texture (Smooth = 0, Subtle = 0.55, Film = 1.0)
+  const grainMult = texture === 'smooth' ? 0 : texture === 'subtle' ? 0.55 : 1;
+  const speckleMult = texture === 'smooth' ? 0 : texture === 'subtle' ? 0.48 : 1;
 
-  const speckleTile = getFineSpeckleTile();
-  const speckleAlpha = palette.speckleOpacity ?? (palette.isDark ? 0.058 : 0.025);
-  if (speckleTile && speckleAlpha > 0) {
-    const specklePattern = ctx.createPattern(speckleTile, 'repeat');
-    if (specklePattern) {
-      ctx.save();
-      ctx.globalAlpha = speckleAlpha;
-      ctx.globalCompositeOperation = palette.isDark ? 'screen' : 'multiply';
-      ctx.fillStyle = specklePattern;
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-    }
-  }
-
-  // 5. Template structural accents
-  if (template === 'modern') {
-    const barHeights = [28, 44, 66, 52, 84, 96, 112, 126, 138];
-    const barW = Math.round(W * 0.044);
-    const barGap = Math.round(W * 0.022);
-    const totalBarsW = barHeights.length * barW + (barHeights.length - 1) * barGap;
-    const startX = W - Math.round(W * 0.075) - totalBarsW;
-    ctx.fillStyle = palette.accent;
-    ctx.strokeStyle = palette.accent;
-    ctx.lineWidth = 3;
-
-    barHeights.forEach((bh, idx) => {
-      const bx = startX + idx * (barW + barGap);
-      if (idx === barHeights.length - 1) {
-        ctx.strokeRect(bx + 1.5, -2, barW - 3, bh);
-      } else {
+  if (grainMult > 0) {
+    const grainTile = getGrainTile();
+    if (grainTile) {
+      const pattern = ctx.createPattern(grainTile, 'repeat');
+      if (pattern) {
         ctx.save();
-        ctx.globalAlpha = 0.88;
-        ctx.fillRect(bx, 0, barW, bh);
+        ctx.globalAlpha = palette.grainOpacity * grainMult;
+        ctx.globalCompositeOperation = palette.isDark ? 'overlay' : 'multiply';
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
-    });
+    }
+  }
+
+  if (speckleMult > 0) {
+    const speckleTile = getFineSpeckleTile();
+    const speckleAlpha = (palette.speckleOpacity ?? (palette.isDark ? 0.058 : 0.025)) * speckleMult;
+    if (speckleTile && speckleAlpha > 0) {
+      const specklePattern = ctx.createPattern(speckleTile, 'repeat');
+      if (specklePattern) {
+        ctx.save();
+        ctx.globalAlpha = speckleAlpha;
+        ctx.globalCompositeOperation = palette.isDark ? 'screen' : 'multiply';
+        ctx.fillStyle = specklePattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+  }
+
+  // 5. Template structural bookwork accents (restrained, museum-grade)
+  if (template === 'modern') {
+    // Architectural Monograph top accent bar (clean 4px top edge + quiet hairline margin rule)
+    const edgeMargin = W > 1400 ? 116 : 90;
+    ctx.fillStyle = palette.accent;
+    ctx.fillRect(edgeMargin, 0, 88, 5);
   } else if (template === 'classical') {
-    const inset = W > 1400 ? 58 : 46;
+    // Double-hairline museum folio border frame
+    const outerInset = W > 1400 ? 52 : 42;
+    const innerInset = outerInset + 8;
     ctx.strokeStyle = palette.rule;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(inset + 0.5, inset + 0.5, W - inset * 2 - 1, H - inset * 2 - 1);
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(
+      outerInset + 0.5,
+      outerInset + 0.5,
+      W - outerInset * 2 - 1,
+      H - outerInset * 2 - 1
+    );
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 0.75;
+    ctx.strokeRect(
+      innerInset + 0.5,
+      innerInset + 0.5,
+      W - innerInset * 2 - 1,
+      H - innerInset * 2 - 1
+    );
+    ctx.restore();
   }
 
   ctx.restore();
@@ -1449,10 +2139,93 @@ function drawEditorialQuoteGlyph(
 
 interface ColophonPlan {
   height: number;
-  lines: string[];
-  font: string;
-  lineHeight: number;
+  sourceLines: string[];
+  brandLine: string;
+  sourceFont: string;
+  brandFont: string;
+  sourceLineHeight: number;
+  brandLineHeight: number;
   hasBottomSeal: boolean;
+}
+
+const GENERIC_ATTRIBUTION_BLOCKLIST = new Set([
+  'classical narration',
+  'scholar attribution',
+  'untitled narration',
+  'unknown',
+  'anonymous',
+  'dār al-waḥī',
+  'dar al-wahi',
+]);
+
+/**
+ * Strips synthetic placeholders, parenthetical death dates (e.g. "(d. 360H)"),
+ * and "(Recorded by ...)" suffixes so scholar attributions read naturally.
+ */
+export function sanitizeAttributionName(raw?: string): string {
+  if (!raw) return '';
+  let name = toCurlyQuotes(raw)
+    .replace(/\(\s*recorded by[^)]*\)/gi, '')
+    .replace(/\(\s*d\.\s*[^)]*\)/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s,;:—–-]+$/, '')
+    .trim();
+
+  if (!name) return '';
+  if (GENERIC_ATTRIBUTION_BLOCKLIST.has(name.toLowerCase())) return '';
+  return name;
+}
+
+/**
+ * Detects if the opening of the English text already attributes the speaker
+ * or opens with a ḥadīth/athar narration chain, avoiding duplicate "X said:" lines.
+ */
+function englishAlreadyHasAttribution(englishText?: string): boolean {
+  if (!englishText) return false;
+  const clean = normalizeCardText(englishText).replace(/^[“"'\s]+/, '');
+  if (!clean) return false;
+
+  const opening = clean.slice(0, 150);
+  if (
+    /^(it\s+(was|has\s+been)\s+narrated|narrated\s+(by|from|on)|reported\s+(by|from)|on\s+the\s+authority\s+of|from\s+[A-ZʿʾĀĪŪḤṢṬḌẒ]|the\s+(messenger\s+of\s+all[āa]h|prophet))/i.test(
+      opening
+    )
+  ) {
+    return true;
+  }
+
+  // Matches "Muḥammad ibn al-Ḥusayn (al-ʾĀjurrī), may Allāh have mercy on him, said:" etc.
+  if (/\b(said|narrated|stated|wrote|replied|remarked|commented)\s*:/i.test(opening)) {
+    return true;
+  }
+  if (/\bnarrated\s+at\s+the\s+(end|beginning)\s+of\b/i.test(opening)) {
+    return true;
+  }
+
+  return false;
+}
+
+function buildAttributionIntro(
+  doc: PrintCardDocument,
+  options?: {
+    showAttribution?: boolean;
+    hasEnglish?: boolean;
+    englishText?: string;
+  }
+): string {
+  if (options?.showAttribution === false) return '';
+  const who = sanitizeAttributionName(doc.attribution);
+  if (!who) return '';
+
+  // Avoid placing an LTR English "X said:" intro above a pure Arabic-only card
+  if (options?.hasEnglish === false) return '';
+
+  // Avoid redundant "al-Imām al-ʾĀjurrī said:" when the passage already opens with it
+  if (englishAlreadyHasAttribution(options?.englishText ?? doc.englishText)) {
+    return '';
+  }
+
+  return `${who} said:`;
 }
 
 function measureColophon(
@@ -1460,38 +2233,54 @@ function measureColophon(
   doc: PrintCardDocument,
   contentWidth: number,
   template: CardTemplateId,
-  slideBadge?: string
+  slideBadge?: string,
+  arabicOnlyFallbackSpeaker?: string
 ): ColophonPlan {
   const hasBottomSeal = template === 'modern';
   const reserveRight = hasBottomSeal ? 120 : 0;
   const maxWidth = Math.max(260, contentWidth - reserveRight);
 
-  const fontSize = 20;
-  const font = `400 ${fontSize}px ${FONT_SERIF}`;
-  const lineHeight = Math.round(fontSize * 1.42);
+  const sourceFontSize = 19;
+  const sourceFont = `400 ${sourceFontSize}px ${FONT_SERIF}`;
+  const sourceLineHeight = Math.round(sourceFontSize * 1.4);
 
-  const parts: string[] = [];
-  if (doc.source) {
-    parts.push(`Source: ${toCurlyQuotes(doc.source)}`);
-  }
-  if (doc.translatorLine) {
-    parts.push(toCurlyQuotes(doc.translatorLine));
-  }
-  if (template === 'classical' && doc.attribution) {
-    parts.unshift(toCurlyQuotes(doc.attribution));
-  }
-  const brandSuffix = `${doc.brandHeader || 'Dār al-Waḥī'} · ${doc.brandDomain || 'daralwahi.org'}`;
-  parts.push(slideBadge ? `${brandSuffix}  |  ${slideBadge}` : brandSuffix);
+  const brandFontSize = 13;
+  const brandFont = `600 ${brandFontSize}px ${FONT_SANS}`;
+  const brandLineHeight = Math.round(brandFontSize * 1.5);
 
-  const joined = parts.join('  |  ');
-  const lines = wrapMetadataLines(ctx, joined, maxWidth, font, 3);
-  const textHeight = lines.length * lineHeight;
+  const sourceParts: string[] = [];
+  if (arabicOnlyFallbackSpeaker) {
+    sourceParts.push(arabicOnlyFallbackSpeaker);
+  }
+  if (doc.source && doc.source.trim().toLowerCase() !== 'book & shamela reference') {
+    sourceParts.push(`Source: ${toCurlyQuotes(doc.source.trim())}`);
+  }
+  if (doc.translatorLine?.trim()) {
+    sourceParts.push(toCurlyQuotes(doc.translatorLine.trim()));
+  }
+
+  const joinedSource = sourceParts.join('  ·  ');
+  const sourceLines = joinedSource
+    ? wrapMetadataLines(ctx, joinedSource, maxWidth, sourceFont, 2)
+    : [];
+
+  const brandBase = `${doc.brandHeader || 'Dār al-Waḥī'}  ·  ${doc.brandDomain || 'daralwahi.org'}`;
+  const brandLine = slideBadge
+    ? `${brandBase.toUpperCase()}  ·  ${slideBadge}`
+    : brandBase.toUpperCase();
+
+  const sourceBlockH = sourceLines.length * sourceLineHeight;
+  const gapBetween = sourceLines.length > 0 ? 10 : 0;
+  const totalTextH = sourceBlockH + gapBetween + brandLineHeight;
 
   return {
-    height: Math.max(hasBottomSeal ? 96 : 64, 24 + textHeight),
-    lines,
-    font,
-    lineHeight,
+    height: Math.max(hasBottomSeal ? 96 : 64, 24 + totalTextH),
+    sourceLines,
+    brandLine,
+    sourceFont,
+    brandFont,
+    sourceLineHeight,
+    brandLineHeight,
     hasBottomSeal,
   };
 }
@@ -1526,29 +2315,42 @@ function paintColophon(
   }
   ctx.stroke();
 
-  ctx.font = plan.font;
-  ctx.fillStyle = palette.muted;
+  let y = topY + 22;
+  const tx = isCentered ? centerX : leftX;
   ctx.textAlign = isCentered ? 'center' : 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.direction = 'ltr';
-  setTracking(ctx, '0px');
 
-  let y = topY + 24;
-  const tx = isCentered ? centerX : leftX;
-  for (const line of plan.lines) {
-    y += Math.round(plan.lineHeight * 0.76);
-    ctx.fillText(line, tx, y);
-    y += Math.round(plan.lineHeight * 0.24);
+  if (plan.sourceLines.length > 0) {
+    ctx.font = plan.sourceFont;
+    ctx.fillStyle = palette.muted;
+    setTracking(ctx, '0px');
+    for (const line of plan.sourceLines) {
+      y += Math.round(plan.sourceLineHeight * 0.76);
+      ctx.fillText(line, tx, y);
+      y += Math.round(plan.sourceLineHeight * 0.24);
+    }
+    y += 10;
   }
 
-  // Bottom-right circular Dār al-Waḥī seal on Editorial Haze template (Image 3)
+  // Quiet tracked archival brand signature on its own dedicated row
+  ctx.font = plan.brandFont;
+  ctx.fillStyle = palette.accent;
+  ctx.globalAlpha = palette.isDark ? 0.85 : 0.9;
+  setTracking(ctx, '2px');
+  y += Math.round(plan.brandLineHeight * 0.78);
+  ctx.fillText(plan.brandLine, tx, y);
+  setTracking(ctx, '0px');
+  ctx.globalAlpha = 1;
+
+  // Bottom-right circular Dār al-Waḥī seal on Monograph template
   if (plan.hasBottomSeal) {
-    const r = 42;
+    const r = 40;
     drawCalligraphyMedallion(
       ctx,
       logoStamp,
       rightX - r,
-      topY + Math.max(r + 8, Math.round(plan.height / 2)),
+      topY + Math.max(r + 6, Math.round(plan.height / 2)),
       r,
       palette,
       true
@@ -1556,13 +2358,6 @@ function paintColophon(
   }
 
   ctx.restore();
-}
-
-function buildAttributionIntro(doc: PrintCardDocument): string {
-  const who = toCurlyQuotes(doc.attribution || '').trim();
-  if (!who) return '';
-  const sub = doc.attributionSubline ? ` (${toCurlyQuotes(doc.attributionSubline.trim())})` : '';
-  return `${who}${sub} said:`;
 }
 
 function paintHeaderChrome(
@@ -1575,6 +2370,7 @@ function paintHeaderChrome(
     palette: CardPalette;
     logoStamp: HTMLCanvasElement | null;
     kickerText: string;
+    showKicker?: boolean;
     slideBadge?: string;
     isContinuationSlide?: boolean;
     runningTitle?: string;
@@ -1588,6 +2384,7 @@ function paintHeaderChrome(
     palette,
     logoStamp,
     kickerText,
+    showKicker = true,
     slideBadge,
     isContinuationSlide,
     runningTitle,
@@ -1602,7 +2399,7 @@ function paintHeaderChrome(
   if (isContinuationSlide) {
     // Quiet single-line running header for slides 2..N
     const baselineY = marginTop + 22;
-    ctx.font = `600 16px ${FONT_SANS}`;
+    ctx.font = `600 15px ${FONT_SANS}`;
     ctx.fillStyle = palette.accent;
     ctx.textAlign = 'right';
     setTracking(ctx, '2px');
@@ -1611,20 +2408,23 @@ function paintHeaderChrome(
       ctx.fillText(slideBadge, contentRight, baselineY);
     }
 
-    const label = toCurlyQuotes(runningTitle || kickerText).toUpperCase();
-    const maxW = Math.max(160, contentWidth - badgeW - 32);
-    ctx.font = `600 15px ${FONT_SANS}`;
-    ctx.fillStyle = palette.muted;
-    ctx.textAlign = 'left';
-    setTracking(ctx, '2px');
-    let safeLabel = label;
-    if (ctx.measureText(safeLabel).width > maxW) {
-      while (safeLabel.length > 6 && ctx.measureText(`${safeLabel}…`).width > maxW) {
-        safeLabel = safeLabel.slice(0, -1).trimEnd();
+    const cleanRunning = sanitizeAttributionName(runningTitle) || (showKicker ? kickerText : '');
+    if (cleanRunning) {
+      const label = toCurlyQuotes(cleanRunning).toUpperCase();
+      const maxW = Math.max(160, contentWidth - badgeW - 32);
+      ctx.font = `600 14px ${FONT_SANS}`;
+      ctx.fillStyle = palette.muted;
+      ctx.textAlign = 'left';
+      setTracking(ctx, '2px');
+      let safeLabel = label;
+      if (ctx.measureText(safeLabel).width > maxW) {
+        while (safeLabel.length > 6 && ctx.measureText(`${safeLabel}…`).width > maxW) {
+          safeLabel = safeLabel.slice(0, -1).trimEnd();
+        }
+        safeLabel = `${safeLabel}…`;
       }
-      safeLabel = `${safeLabel}…`;
+      ctx.fillText(safeLabel, contentLeft, baselineY);
     }
-    ctx.fillText(safeLabel, contentLeft, baselineY);
 
     const ruleY = baselineY + 20;
     ctx.strokeStyle = palette.rule;
@@ -1639,26 +2439,34 @@ function paintHeaderChrome(
     return ruleY + 34;
   }
 
+  const effectiveKicker = showKicker ? kickerText : '';
+
   if (template === 'editorial') {
     // Top-left circular Dār al-Waḥī calligraphy medallion
-    const r = 46;
+    const r = 44;
     drawCalligraphyMedallion(ctx, logoStamp, contentLeft + r, marginTop + r, r, palette, true);
 
     // Subtle right-aligned category + optional slide badge
-    const rightMeta = slideBadge ? `${kickerText}  ·  ${slideBadge}` : kickerText;
-    ctx.font = `600 15px ${FONT_SANS}`;
-    ctx.fillStyle = palette.muted;
-    ctx.textAlign = 'right';
-    setTracking(ctx, '2.2px');
-    const maxMetaW = contentWidth - r * 2 - 36;
-    let safeMeta = rightMeta;
-    if (ctx.measureText(safeMeta).width > maxMetaW) {
-      while (safeMeta.length > 6 && ctx.measureText(`${safeMeta}…`).width > maxMetaW) {
-        safeMeta = safeMeta.slice(0, -1).trimEnd();
+    const rightMeta = effectiveKicker
+      ? slideBadge
+        ? `${effectiveKicker}  ·  ${slideBadge}`
+        : effectiveKicker
+      : slideBadge || '';
+    if (rightMeta) {
+      ctx.font = `600 14px ${FONT_SANS}`;
+      ctx.fillStyle = palette.muted;
+      ctx.textAlign = 'right';
+      setTracking(ctx, '2.2px');
+      const maxMetaW = contentWidth - r * 2 - 36;
+      let safeMeta = rightMeta;
+      if (ctx.measureText(safeMeta).width > maxMetaW) {
+        while (safeMeta.length > 6 && ctx.measureText(`${safeMeta}…`).width > maxMetaW) {
+          safeMeta = safeMeta.slice(0, -1).trimEnd();
+        }
+        safeMeta = `${safeMeta}…`;
       }
-      safeMeta = `${safeMeta}…`;
+      ctx.fillText(safeMeta, contentRight, marginTop + r + 5);
     }
-    ctx.fillText(safeMeta, contentRight, marginTop + r + 6);
 
     setTracking(ctx, '0px');
     ctx.restore();
@@ -1666,38 +2474,81 @@ function paintHeaderChrome(
   }
 
   if (template === 'modern') {
-    // Top rhythm bars sit at top-right; put quiet kicker on top-left
-    const baselineY = marginTop + 24;
-    ctx.font = `600 15px ${FONT_SANS}`;
-    ctx.fillStyle = palette.accent;
-    ctx.textAlign = 'left';
-    setTracking(ctx, '2.4px');
-    const meta = slideBadge ? `${kickerText}  ·  ${slideBadge}` : kickerText;
-    ctx.fillText(meta, contentLeft, baselineY);
+    // Monograph Masthead: crisp category left, slide badge right, refined full-width hairline below
+    const baselineY = marginTop + 20;
+    if (effectiveKicker) {
+      ctx.font = `600 14px ${FONT_SANS}`;
+      ctx.fillStyle = palette.accent;
+      ctx.textAlign = 'left';
+      setTracking(ctx, '2.4px');
+      ctx.fillText(effectiveKicker, contentLeft, baselineY);
+    }
+    if (slideBadge) {
+      ctx.font = `600 14px ${FONT_SANS}`;
+      ctx.fillStyle = palette.muted;
+      ctx.textAlign = 'right';
+      setTracking(ctx, '2px');
+      ctx.fillText(slideBadge, contentRight, baselineY);
+    }
+
+    const ruleY = effectiveKicker || slideBadge ? baselineY + 20 : marginTop + 12;
+    ctx.strokeStyle = palette.rule;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(contentLeft, ruleY + 0.5);
+    ctx.lineTo(contentRight, ruleY + 0.5);
+    ctx.stroke();
+
+    // Short refined accent tick anchored on the left of the masthead hairline
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(contentLeft, ruleY + 0.5);
+    ctx.lineTo(contentLeft + 56, ruleY + 0.5);
+    ctx.stroke();
 
     setTracking(ctx, '0px');
     ctx.restore();
-    return marginTop + 98;
+    return ruleY + 38;
   }
 
-  // Classical Plate: centered kicker + small hairline
-  const baselineY = marginTop + 18;
-  ctx.font = `600 15px ${FONT_SANS}`;
-  ctx.fillStyle = palette.accent;
-  ctx.textAlign = 'center';
-  setTracking(ctx, '2.8px');
-  const meta = slideBadge ? `${kickerText}  ·  ${slideBadge}` : kickerText;
-  ctx.fillText(meta, W / 2, baselineY);
+  // Classical Plate: centered quiet kicker + delicate hairline rule
+  const meta = effectiveKicker
+    ? slideBadge
+      ? `${effectiveKicker}  ·  ${slideBadge}`
+      : effectiveKicker
+    : slideBadge || '';
 
-  const ruleY = baselineY + 22;
+  if (meta) {
+    const baselineY = marginTop + 18;
+    ctx.font = `600 14px ${FONT_SANS}`;
+    ctx.fillStyle = palette.accent;
+    ctx.textAlign = 'center';
+    setTracking(ctx, '2.8px');
+    ctx.fillText(meta, W / 2, baselineY);
+
+    const ruleY = baselineY + 22;
+    ctx.strokeStyle = palette.rule;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 44, ruleY + 0.5);
+    ctx.lineTo(W / 2 + 44, ruleY + 0.5);
+    ctx.stroke();
+
+    setTracking(ctx, '0px');
+    ctx.restore();
+    return ruleY + 34;
+  }
+
+  // Minimal ornament rule when kicker is intentionally hidden on Classical Plate
+  const ruleY = marginTop + 16;
   ctx.strokeStyle = palette.rule;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 44, ruleY + 0.5);
-  ctx.lineTo(W / 2 + 44, ruleY + 0.5);
+  ctx.moveTo(W / 2 - 36, ruleY + 0.5);
+  ctx.lineTo(W / 2 + 36, ruleY + 0.5);
   ctx.stroke();
 
-  setTracking(ctx, '0px');
   ctx.restore();
   return ruleY + 34;
 }
@@ -2020,7 +2871,7 @@ function computeCarouselDeck(
   const contentWidth = W - marginX * 2;
   const textWidth = isCentered ? Math.round(contentWidth * 0.92) : contentWidth;
 
-  const { arabic, english, title } = resolveActiveText(doc, options.languageMode);
+  const { arabic, english, title, showEnglish } = resolveActiveText(doc, options.languageMode);
 
   const arabicFontSize = H >= 1300 ? 40 : 36;
   const englishFontSize = H >= 1300 ? 29 : 26;
@@ -2038,7 +2889,11 @@ function computeCarouselDeck(
     'ltr'
   );
 
-  const introText = template !== 'classical' ? buildAttributionIntro(doc) : '';
+  const introText = buildAttributionIntro(doc, {
+    showAttribution: options.showAttribution,
+    hasEnglish: showEnglish,
+    englishText: english,
+  });
   const introBlock = measureParagraphBlock(
     ctx,
     introText,
@@ -2060,8 +2915,19 @@ function computeCarouselDeck(
     englishFirst: template === 'editorial' && !doc.isPoetry && Boolean(title),
   });
 
-  const colophonHeight = measureColophon(ctx, doc, contentWidth, template, '9 / 9').height;
-  const slide1HeaderH = template === 'editorial' ? 126 : template === 'modern' ? 98 : 74;
+  const arabicOnlySpeaker =
+    !showEnglish && options.showAttribution !== false
+      ? sanitizeAttributionName(doc.attribution)
+      : undefined;
+  const colophonHeight = measureColophon(
+    ctx,
+    doc,
+    contentWidth,
+    template,
+    '9 / 9',
+    arabicOnlySpeaker
+  ).height;
+  const slide1HeaderH = template === 'editorial' ? 122 : template === 'modern' ? 78 : 74;
   const contHeaderH = 76;
 
   const slides: CarouselSlidePlan[] = [];
@@ -2192,6 +3058,16 @@ function computeCarouselDeck(
  * 2. Multi-Slide Carousel ('carousel_portrait' / 'carousel_square') — clean paginated deck
  * 3. Fixed Single-Card Ratios ('portrait', 'square', 'story', 'landscape') — adaptive fit-to-box
  */
+const UHD_SCALE = 2;
+const MAX_CANVAS_EDGE = 8192;
+const MAX_CANVAS_PIXELS = 15_500_000;
+
+function resolveUhdScale(logicalW: number, logicalH: number): number {
+  const edgeLimit = MAX_CANVAS_EDGE / Math.max(logicalW, logicalH);
+  const pixelLimit = Math.sqrt(MAX_CANVAS_PIXELS / (logicalW * logicalH));
+  return Math.max(1, Math.min(UHD_SCALE, edgeLimit, pixelLimit));
+}
+
 export async function renderPrintCard(
   doc: PrintCardDocument,
   options: PrintCardOptions,
@@ -2203,6 +3079,9 @@ export async function renderPrintCard(
   const formatCfg = CARD_FORMATS[options.format] || CARD_FORMATS.auto;
   const palette = CARD_PALETTES[options.palette] || CARD_PALETTES.midnight_amber;
   const template = options.template || 'editorial';
+  const texture: CardTextureMode = options.texture ?? 'subtle';
+  const showKicker = options.showKicker ?? true;
+  const showAttribution = options.showAttribution ?? true;
 
   const [scanImg, logoStamp, watermarkStamp] = await Promise.all([
     options.includeImage && doc.manuscriptImageUrl
@@ -2230,7 +3109,7 @@ export async function renderPrintCard(
     const isCentered = template === 'classical';
     const textWidth = isCentered ? Math.round(contentWidth * 0.92) : contentWidth;
 
-    const { arabic, english, title } = resolveActiveText(doc, options.languageMode);
+    const { arabic, english, title, showEnglish } = resolveActiveText(doc, options.languageMode);
 
     // Measure everything first using a temporary sizing setup on canvas
     if (canvas.width !== W) canvas.width = W;
@@ -2254,7 +3133,11 @@ export async function renderPrintCard(
       'ltr'
     );
 
-    const introText = template !== 'classical' ? buildAttributionIntro(doc) : '';
+    const introText = buildAttributionIntro(doc, {
+      showAttribution,
+      hasEnglish: showEnglish,
+      englishText: english,
+    });
     const introBlock = measureParagraphBlock(
       measureCtx,
       introText,
@@ -2282,7 +3165,7 @@ export async function renderPrintCard(
         : 0;
     const scanGap = scanHeight > 0 ? 44 : 0;
 
-    const headerHeight = template === 'editorial' ? 126 : template === 'modern' ? 98 : 74;
+    const headerHeight = template === 'editorial' ? 122 : template === 'modern' ? 78 : 74;
     const titleH = titleBlock.totalLines > 0 ? titleBlock.totalHeight + 24 : 0;
     const introH = introBlock.totalLines > 0 ? introBlock.totalHeight + 22 : 0;
 
@@ -2291,7 +3174,16 @@ export async function renderPrintCard(
       flowHeight += it.height + (idx > 0 ? it.gapBefore : 0);
     });
 
-    const colophonPlan = measureColophon(measureCtx, doc, contentWidth, template);
+    const arabicOnlySpeaker =
+      !showEnglish && showAttribution ? sanitizeAttributionName(doc.attribution) : undefined;
+    const colophonPlan = measureColophon(
+      measureCtx,
+      doc,
+      contentWidth,
+      template,
+      undefined,
+      arabicOnlySpeaker
+    );
     const bodyBottomGap = 52;
 
     const naturalH =
@@ -2310,11 +3202,17 @@ export async function renderPrintCard(
     const H = Math.min(maxAutoHeight, Math.max(1080, Math.round(naturalH)));
     const didClamp = naturalH > maxAutoHeight;
 
-    canvas.width = W;
-    canvas.height = H;
+    const pixelScale = resolveUhdScale(W, H);
+    const pixelW = Math.round(W * pixelScale);
+    const pixelH = Math.round(H * pixelScale);
+    canvas.width = pixelW;
+    canvas.height = pixelH;
     const ctx = canvas.getContext('2d')!;
+    ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
-    paintAtmosphericSurface(ctx, W, H, palette, template, watermarkStamp);
+    paintAtmosphericSurface(ctx, W, H, palette, template, watermarkStamp, texture);
 
     const kickerText = toCurlyQuotes(doc.kicker || 'Dār al-Waḥī').toUpperCase();
     let cursorY = paintHeaderChrome(ctx, {
@@ -2325,6 +3223,7 @@ export async function renderPrintCard(
       palette,
       logoStamp,
       kickerText,
+      showKicker,
     });
 
     const totalBodyBlockH = introH + titleH + scanHeight + scanGap + flowHeight;
@@ -2420,13 +3319,15 @@ export async function renderPrintCard(
       logoStamp,
     });
 
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
     return {
       canvas,
       meta: {
         didClamp,
         fontScale: 1,
-        width: W,
-        height: H,
+        width: pixelW,
+        height: pixelH,
         slideCount: 1,
         activeSlideIndex: 0,
         recommendedFormat: didClamp ? 'carousel_portrait' : undefined,
@@ -2440,23 +3341,33 @@ export async function renderPrintCard(
   if (formatCfg.isCarousel) {
     const W = formatCfg.width;
     const H = formatCfg.height;
-    if (canvas.width !== W) canvas.width = W;
-    if (canvas.height !== H) canvas.height = H;
+    const pixelScale = resolveUhdScale(W, H);
+    const pixelW = Math.round(W * pixelScale);
+    const pixelH = Math.round(H * pixelScale);
+    if (canvas.width !== pixelW) canvas.width = pixelW;
+    if (canvas.height !== pixelH) canvas.height = pixelH;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not acquire 2D canvas context');
+    ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     const deck = computeCarouselDeck(ctx, { doc, options, scanImg, W, H });
     const clampedIdx = Math.max(0, Math.min(slideIndex, deck.slides.length - 1));
     const slide = deck.slides[clampedIdx];
     const slideBadge = `${slide.slideNumber} / ${slide.totalSlides}`;
 
-    paintAtmosphericSurface(ctx, W, H, palette, template, watermarkStamp);
+    paintAtmosphericSurface(ctx, W, H, palette, template, watermarkStamp, texture);
 
     const contentLeft = deck.marginX;
     const contentRight = W - deck.marginX;
     const contentWidth = contentRight - contentLeft;
     const isCentered = template === 'classical';
     const textWidth = isCentered ? Math.round(contentWidth * 0.92) : contentWidth;
+
+    const { showEnglish: carouselHasEnglish } = resolveActiveText(doc, options.languageMode);
+    const carouselArabicSpeaker =
+      !carouselHasEnglish && showAttribution ? sanitizeAttributionName(doc.attribution) : undefined;
 
     const kickerText = toCurlyQuotes(doc.kicker || 'Dār al-Waḥī').toUpperCase();
     let cursorY = paintHeaderChrome(ctx, {
@@ -2467,9 +3378,10 @@ export async function renderPrintCard(
       palette,
       logoStamp,
       kickerText,
+      showKicker,
       slideBadge,
       isContinuationSlide: slide.slideNumber > 1,
-      runningTitle: doc.title || doc.attribution || doc.kicker,
+      runningTitle: doc.title || sanitizeAttributionName(doc.attribution) || doc.kicker,
     });
 
     const alignX = isCentered ? W / 2 : contentLeft;
@@ -2504,14 +3416,22 @@ export async function renderPrintCard(
       }
 
       const footerReserve = slide.includeFooter
-        ? measureColophon(ctx, doc, contentWidth, template, slideBadge).height + 32
+        ? measureColophon(ctx, doc, contentWidth, template, slideBadge, carouselArabicSpeaker)
+            .height + 32
         : 64;
       const scanAvailH = Math.max(240, H - deck.marginBottom - footerReserve - cursorY);
 
       drawArchivalScan(ctx, scanImg, contentLeft, cursorY, contentWidth, scanAvailH, palette);
 
       if (slide.includeFooter) {
-        const colophon = measureColophon(ctx, doc, contentWidth, template, slideBadge);
+        const colophon = measureColophon(
+          ctx,
+          doc,
+          contentWidth,
+          template,
+          slideBadge,
+          carouselArabicSpeaker
+        );
         paintColophon(ctx, colophon, {
           leftX: contentLeft,
           rightX: contentRight,
@@ -2560,7 +3480,7 @@ export async function renderPrintCard(
       }
 
       const colophon = slide.includeFooter
-        ? measureColophon(ctx, doc, contentWidth, template, slideBadge)
+        ? measureColophon(ctx, doc, contentWidth, template, slideBadge, carouselArabicSpeaker)
         : null;
       const bottomLimit = colophon ? H - deck.marginBottom - colophon.height - 32 : H - deck.marginBottom - 56;
 
@@ -2606,13 +3526,15 @@ export async function renderPrintCard(
       }
     }
 
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
     return {
       canvas,
       meta: {
         didClamp: false,
         fontScale: 1,
-        width: W,
-        height: H,
+        width: pixelW,
+        height: pixelH,
         slideCount: deck.slides.length,
         activeSlideIndex: clampedIdx,
       },
@@ -2624,12 +3546,18 @@ export async function renderPrintCard(
   // =========================================================================
   const W = formatCfg.width;
   const H = formatCfg.height;
-  if (canvas.width !== W) canvas.width = W;
-  if (canvas.height !== H) canvas.height = H;
+  const pixelScale = resolveUhdScale(W, H);
+  const pixelW = Math.round(W * pixelScale);
+  const pixelH = Math.round(H * pixelScale);
+  if (canvas.width !== pixelW) canvas.width = pixelW;
+  if (canvas.height !== pixelH) canvas.height = pixelH;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Could not acquire 2D canvas context');
+  ctx.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
-  paintAtmosphericSurface(ctx, W, H, palette, template, watermarkStamp);
+  paintAtmosphericSurface(ctx, W, H, palette, template, watermarkStamp, texture);
 
   const isStory = options.format === 'story';
   const isLandscape = options.format === 'landscape';
@@ -2651,18 +3579,32 @@ export async function renderPrintCard(
     palette,
     logoStamp,
     kickerText,
+    showKicker,
   });
-
-  const colophon = measureColophon(ctx, doc, contentWidth, template);
-  const footerTopY = H - marginBottom - colophon.height;
-  const bodyBottomY = footerTopY - (isStory ? 40 : 28);
-  const availableBodyH = Math.max(120, bodyBottomY - bodyTopY);
 
   const { arabic, english, title, showArabic, showEnglish } = resolveActiveText(
     doc,
     options.languageMode
   );
-  const introText = template !== 'classical' ? buildAttributionIntro(doc) : '';
+  const arabicOnlySpeaker =
+    !showEnglish && showAttribution ? sanitizeAttributionName(doc.attribution) : undefined;
+  const colophon = measureColophon(
+    ctx,
+    doc,
+    contentWidth,
+    template,
+    undefined,
+    arabicOnlySpeaker
+  );
+  const footerTopY = H - marginBottom - colophon.height;
+  const bodyBottomY = footerTopY - (isStory ? 40 : 28);
+  const availableBodyH = Math.max(120, bodyBottomY - bodyTopY);
+
+  const introText = buildAttributionIntro(doc, {
+    showAttribution,
+    hasEnglish: showEnglish,
+    englishText: english,
+  });
 
   const useDualPane = isLandscape && Boolean(scanImg && options.includeImage);
   let didClamp = false;
@@ -2752,13 +3694,15 @@ export async function renderPrintCard(
     logoStamp,
   });
 
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
   return {
     canvas,
     meta: {
       didClamp,
       fontScale: finalScale,
-      width: W,
-      height: H,
+      width: pixelW,
+      height: pixelH,
       slideCount: 1,
       activeSlideIndex: 0,
       recommendedFormat: didClamp ? 'auto' : undefined,
@@ -3172,14 +4116,56 @@ function paintFixedSolution(
   }
 }
 
+function canvasToBlobAsync(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality: number
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+  });
+}
+
 /**
- * Renders every slide in a Carousel deck and triggers a single .zip archive download.
+ * Encodes a 4K UHD canvas at razor-sharp HD quality while keeping file storage compact.
+ * Uses high-efficiency JPEG (100% compatible with TikTok, Instagram, iOS Photos & WhatsApp)
+ * with adaptive quality targeting (~350–980 KB instead of 10–18 MB lossless PNG).
+ */
+export async function encodeOptimized4kImage(
+  canvas: HTMLCanvasElement
+): Promise<{ blob: Blob; ext: 'jpg'; sizeBytes: number } | null> {
+  const qualities = [0.92, 0.88, 0.84];
+  const targetMaxBytes = 980 * 1024;
+  let bestBlob: Blob | null = null;
+
+  for (const q of qualities) {
+    const blob = await canvasToBlobAsync(canvas, 'image/jpeg', q);
+    if (!blob) continue;
+    bestBlob = blob;
+    if (blob.size <= targetMaxBytes) {
+      break;
+    }
+  }
+
+  if (!bestBlob) return null;
+  return { blob: bestBlob, ext: 'jpg', sizeBytes: bestBlob.size };
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  return `${(kb / 1024).toFixed(2)} MB`;
+}
+
+/**
+ * Renders every slide in a Carousel deck at 4K UHD and triggers a compact .zip archive download.
  */
 export async function downloadCarouselAsZip(
   doc: PrintCardDocument,
   options: PrintCardOptions,
   filenamePrefix: string
-): Promise<{ success: boolean; count: number }> {
+): Promise<{ success: boolean; count: number; totalBytes?: number }> {
   const offscreen = document.createElement('canvas');
   const first = await renderPrintCard(doc, options, offscreen, 0);
   const total = first.meta.slideCount;
@@ -3190,18 +4176,18 @@ export async function downloadCarouselAsZip(
     .slice(0, 36);
 
   const entries: ZipEntryInput[] = [];
+  let totalBytes = 0;
 
   for (let i = 0; i < total; i++) {
     const rendered =
       i === 0 ? first : await renderPrintCard(doc, options, offscreen, i);
-    const blob = await new Promise<Blob | null>((resolve) =>
-      rendered.canvas.toBlob((b) => resolve(b), 'image/png', 1.0)
-    );
-    if (!blob) continue;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const encoded = await encodeOptimized4kImage(rendered.canvas);
+    if (!encoded) continue;
+    const bytes = new Uint8Array(await encoded.blob.arrayBuffer());
+    totalBytes += bytes.byteLength;
     const pad = String(i + 1).padStart(2, '0');
     entries.push({
-      name: `${cleanPrefix}_slide_${pad}_of_${String(total).padStart(2, '0')}.png`,
+      name: `${cleanPrefix}_4k_slide_${pad}_of_${String(total).padStart(2, '0')}.${encoded.ext}`,
       data: bytes,
     });
   }
@@ -3209,32 +4195,25 @@ export async function downloadCarouselAsZip(
   if (entries.length === 0) return { success: false, count: 0 };
 
   const zipBlob = createZipBlob(entries);
-  triggerBlobDownload(zipBlob, `${cleanPrefix}_slides.zip`);
-  return { success: true, count: entries.length };
+  triggerBlobDownload(zipBlob, `${cleanPrefix}_4k_slides.zip`);
+  return { success: true, count: entries.length, totalBytes };
 }
 
 /**
- * Downloads a canvas as a crisp PNG file.
+ * Downloads a 4K UHD canvas as a razor-sharp, low-storage JPEG file.
  */
 export async function downloadCanvasAsPng(
   canvas: HTMLCanvasElement,
   filename: string
-): Promise<{ success: boolean; blobUrl?: string }> {
-  return new Promise((resolve) => {
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) {
-          resolve({ success: false });
-          return;
-        }
-        const safeName = filename.endsWith('.png') ? filename : `${filename}.png`;
-        triggerBlobDownload(blob, safeName);
-        resolve({ success: true });
-      },
-      'image/png',
-      1.0
-    );
-  });
+): Promise<{ success: boolean; sizeBytes?: number }> {
+  const encoded = await encodeOptimized4kImage(canvas);
+  if (!encoded) {
+    return { success: false };
+  }
+  const baseName = filename.replace(/\.(png|jpe?g|webp)$/i, '');
+  const safeName = `${baseName}_4k.${encoded.ext}`;
+  triggerBlobDownload(encoded.blob, safeName);
+  return { success: true, sizeBytes: encoded.sizeBytes };
 }
 
 /**

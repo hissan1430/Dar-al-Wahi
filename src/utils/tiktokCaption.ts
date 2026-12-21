@@ -29,10 +29,15 @@ export function buildTikTokCaption(input: TikTokCaptionInput): string {
     lines.push(`“${excerpt}”`);
   }
 
-  const speakerLine = input.speakerTitle?.trim()
-    ? `— ${input.speaker.trim()} (${input.speakerTitle.trim()})`
-    : `— ${input.speaker.trim()}`;
-  lines.push(speakerLine);
+  const cleanSpeaker = input.speaker.trim();
+  const cleanTitle = input.speakerTitle?.trim();
+  if (cleanSpeaker) {
+    const speakerLine =
+      cleanTitle && !/^recorded by\b/i.test(cleanTitle)
+        ? `— ${cleanSpeaker} (${cleanTitle})`
+        : `— ${cleanSpeaker}`;
+    lines.push(speakerLine);
+  }
 
   if (input.includeArabic && input.arabicText?.trim()) {
     lines.push('');
