@@ -5,6 +5,7 @@
 
 import { ComponentType, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Layout } from './components/Layout';
 import { CreatorStudioErrorBoundary } from './components/CreatorStudioErrorBoundary';
 import { ReadingModeProvider } from './context/ReadingModeContext';
@@ -77,6 +78,7 @@ export default function App() {
           </Routes>
         </Layout>
       </ReadingModeProvider>
+      <SpeedInsights />
     </Router>
   );
 }
