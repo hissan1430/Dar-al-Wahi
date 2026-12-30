@@ -104,7 +104,7 @@ export const DAILY_ATHAR_LIST: DailyAthar[] = [
     speaker: 'Nuʿaym ibn Ḥammād al-Khuzāʿī',
     speakerTitle: 'Teacher of Imām al-Bukhārī (d. 228H)',
     arabicText:
-      'مَنْ شَبَّهَ اللَّهَ بِشَيْءٍ مِنْ خَلْقِهِ فَقَدْ كَفَرَ، وَمَنْ أَنْكَرَ مَا وَصَفَ اللَّهُ بِهِ نَفْسَهُ فَقَدْ كَفَرَ، فَلَيْسَ مَا وَصَفَ اللَّهُ بِهِ نَفْسَهُ وَرَسُولُهُ تَشْبِيهًا.',
+      'مَنْ شَبَّهَ اللَّهَ بِشَيْءٍ مِنْ خَلْقِهِ فَقَدْ كَفَرَ، وَمَنْ أَنْكَرَ مَا وَصَفَ اللَّهُ بِهِ نَفْسَهُ فَقَدْ كَفَرَ، فَلَيْسَ مَا وَصَفَ اللَّهُ بِهِ نَفْسَهُ وَرَسُولُهُ تَشْبِيه.',
     englishText:
       'Whoever likens Allāh to anything of His creation has disbelieved, and whoever denies what Allāh has described Himself with has disbelieved; for there is no likeness to creation in what Allāh described Himself with or what His Messenger described Him with.',
     source:

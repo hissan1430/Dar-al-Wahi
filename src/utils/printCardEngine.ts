@@ -1337,7 +1337,8 @@ const FONT_ARABIC = '"Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif';
 const FONT_SANS = '"Source Sans 3", system-ui, -apple-system, sans-serif';
 const LOGO_VERTICAL_URL = '/assets/aistudio/IMG_4911_f5f0987b.png';
 
-const imageCache = new Map<string, HTMLImageElement | null>();
+const imageCache = new Map<string, HTMLImageElement>();
+const inFlightImageLoads = new Map<string, Promise<HTMLImageElement | null>>();
 const tintedLogoCache = new Map<string, HTMLCanvasElement>();
 let grainTileCache: HTMLCanvasElement | null = null;
 let fineSpeckleTileCache: HTMLCanvasElement | null = null;
@@ -1379,27 +1380,87 @@ export async function ensurePrintFontsReady(): Promise<void> {
   }
 }
 
+function isSameOriginAsset(src: string): boolean {
+  if (
+    src.startsWith('/') ||
+    src.startsWith('./') ||
+    src.startsWith('data:') ||
+    src.startsWith('blob:')
+  ) {
+    return true;
+  }
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+function decodeImageElement(
+  src: string,
+  useAnonymousCors: boolean
+): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (useAnonymousCors) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.onload = () => {
+      resolve(img.naturalWidth > 0 && img.naturalHeight > 0 ? img : null);
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function fetchSameOriginImage(src: string): Promise<HTMLImageElement | null> {
+  if (typeof fetch === 'undefined' || typeof URL === 'undefined') return null;
+  try {
+    const resp = await fetch(src, { credentials: 'same-origin' });
+    if (!resp.ok) return null;
+    const contentType = resp.headers.get('content-type') || '';
+    if (contentType && !contentType.startsWith('image/')) return null;
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const decoded = await decodeImageElement(blobUrl, false);
+    URL.revokeObjectURL(blobUrl);
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Loads an image safely with memoization.
+ * Loads an image safely with memoization and in-flight deduplication.
+ * Same-origin assets load without `crossOrigin="anonymous"` so authenticated
+ * proxies retain session cookies and never break canvas drawing/export.
  */
 export async function loadCardImage(src?: string): Promise<HTMLImageElement | null> {
   if (!src) return null;
-  if (imageCache.has(src)) {
-    return imageCache.get(src) ?? null;
-  }
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
+  const cached = imageCache.get(src);
+  if (cached) return cached;
+
+  const existing = inFlightImageLoads.get(src);
+  if (existing) return existing;
+
+  const sameOrigin = isSameOriginAsset(src);
+
+  const loadPromise = (async () => {
+    let img = await decodeImageElement(src, !sameOrigin);
+    if (!img && sameOrigin) {
+      img = await fetchSameOriginImage(src);
+    }
+    if (img) {
       imageCache.set(src, img);
-      resolve(img);
-    };
-    img.onerror = () => {
-      imageCache.set(src, null);
-      resolve(null);
-    };
-    img.src = src;
+    }
+    return img;
+  })().finally(() => {
+    inFlightImageLoads.delete(src);
   });
+
+  inFlightImageLoads.set(src, loadPromise);
+  return loadPromise;
 }
 
 /**
